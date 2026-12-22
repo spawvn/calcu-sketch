@@ -1,23 +1,44 @@
 import { execSync } from 'node:child_process';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 /** The game is served from a sub-path of a shared GitHub Pages address (docs/PLAN.md §6.3). */
 export const BASE = '/calcu-sketch/';
 
-function version(): string {
-  const date = new Date().toISOString().slice(0, 16).replace('T', ' ');
+const BUILT = new Date().toISOString();
+
+function commit(): string {
   try {
-    const sha = (process.env.GITHUB_SHA ?? execSync('git rev-parse HEAD').toString()).trim().slice(0, 7);
-    return `${date} UTC, ${sha}`;
+    return (process.env.GITHUB_SHA ?? execSync('git rev-parse HEAD').toString()).trim();
   } catch {
-    return date;
+    return '';
   }
+}
+
+const COMMIT = commit();
+const VERSION = `${BUILT.slice(0, 16).replace('T', ' ')} UTC${COMMIT ? `, ${COMMIT.slice(0, 7)}` : ''}`;
+
+/**
+ * Writes version.json beside the game: which commit is live, and when it was built. It is fetched fresh,
+ * never from the offline copy, because its whole point is to say what the server has right now.
+ */
+function versionFile(): Plugin {
+  return {
+    name: 'calcu-sketch-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: `${JSON.stringify({ version: VERSION, commit: COMMIT, built: BUILT })}\n`,
+      });
+    },
+  };
 }
 
 export default defineConfig({
   base: BASE,
-  define: { __APP_VERSION__: JSON.stringify(version()) },
+  define: { __APP_VERSION__: JSON.stringify(VERSION) },
   oxc: {
     jsx: { runtime: 'automatic', importSource: 'preact' },
   },
@@ -28,6 +49,7 @@ export default defineConfig({
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
   plugins: [
+    versionFile(),
     VitePWA({
       // The new version is fetched in the background and applied on the next start,
       // never in the middle of a page (docs/PLAN.md §6.4, rule 8).
@@ -52,7 +74,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wav,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,wav,json}'],
+        globIgnores: ['version.json'],
         cleanupOutdatedCaches: true,
         navigateFallback: `${BASE}index.html`,
       },
