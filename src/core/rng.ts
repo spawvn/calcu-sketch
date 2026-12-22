@@ -18,6 +18,14 @@ export interface Rng {
   shuffle<T>(items: readonly T[]): T[];
   /** An independent generator, derived from this seed and a label. Does not advance this one. */
   fork(label: string | number): Rng;
+  /** Where the generator stands, as plain data. restoreRng() carries on from exactly here. */
+  snapshot(): RngSnapshot;
+}
+
+/** A generator's seed and position: two numbers that can be saved with the rest of a game's state. */
+export interface RngSnapshot {
+  seed: number;
+  state: number;
 }
 
 /** A 32-bit hash of a string (FNV-1a). Used to turn names into seeds. */
@@ -32,7 +40,16 @@ export function hashString(text: string): number {
 
 export function createRng(seed: number | string): Rng {
   const start = (typeof seed === 'string' ? hashString(seed) : seed) >>> 0;
-  let state = start;
+  return build(start, start);
+}
+
+/** The generator a snapshot was taken from, at the same position. */
+export function restoreRng(snapshot: RngSnapshot): Rng {
+  return build(snapshot.seed >>> 0, snapshot.state >>> 0);
+}
+
+function build(start: number, position: number): Rng {
+  let state = position;
 
   const next = (): number => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -65,5 +82,6 @@ export function createRng(seed: number | string): Rng {
       return out;
     },
     fork: (label) => createRng(hashString(`${start}:${label}`)),
+    snapshot: () => ({ seed: start, state }),
   };
 }
