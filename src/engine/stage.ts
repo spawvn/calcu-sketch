@@ -27,6 +27,8 @@ export interface PagePointer extends PointerSample {
   samples: PointerSample[];
   /** True when the point is on the page. */
   inPage: boolean;
+  /** How wide the contact is on screen, in points. A fingertip is small; a resting palm is not. */
+  contact: number;
 }
 
 export interface Scene {
@@ -308,7 +310,8 @@ export class Stage {
         if (more.length > 1) samples = more.map(sample);
       }
       const inPage = s.x >= 0 && s.y >= 0 && s.x <= PAGE_W && s.y <= PAGE_H;
-      this.scene?.pointer?.({ ...s, type, id: e.pointerId, kind, samples, inPage });
+      const contact = kind === 'touch' ? Math.max(e.width || 0, e.height || 0) : 0;
+      this.scene?.pointer?.({ ...s, type, id: e.pointerId, kind, samples, inPage, contact });
 
       // taps
       if (type === 'down')
