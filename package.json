@@ -11,8 +11,9 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "e2e": "npm run build && playwright test",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "build:icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",

@@ -1,0 +1,208 @@
+:root {
+  --desk: #2f4b57;
+  --desk-dark: #1f333c;
+  --paper: #fbf5e6;
+  --white: #fffdf6;
+  --ink: #221d2b;
+  --pencil: #85817b;
+  --coral: #ff6a3d;
+  --green: #6fc24c;
+  --ok: #8fdc78;
+  --del: #ffe0d4;
+  --note: #ffe873;
+  --font-num: "Fredoka Variable", "Fredoka", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-talk: "Patrick Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--desk);
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: none;
+}
+
+#stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: block;
+  touch-action: none;
+}
+
+/* The menus float over the canvas. Only things marked .hit take touches; the rest falls through to the page. */
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+  font-family: var(--font-talk);
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.hit {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.abs {
+  position: absolute;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.num {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- sketchy boxes ---------- */
+.sk {
+  position: relative;
+  display: block;
+}
+
+.sk > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sk.shadow > svg {
+  filter: drop-shadow(0 3px 3px rgba(11, 26, 32, 0.28));
+}
+
+.sk > .sk-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- numpad ---------- */
+.key {
+  transition: transform 70ms ease-out;
+}
+
+.key .off .sk-in {
+  opacity: 0.3;
+}
+
+.key:active:not(:disabled),
+.key.down {
+  transform: translateY(3px) scale(0.96);
+}
+
+.key .num {
+  font-size: 44px;
+  line-height: 1;
+}
+
+/* ---------- sum card ---------- */
+.sum {
+  font-size: 46px;
+  white-space: nowrap;
+}
+
+.answer-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9em;
+  height: 1.5em;
+  margin-left: 0.2em;
+  padding: 0 0.2em;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 3.5px var(--coral);
+}
+
+/* ---------- debug panel ---------- */
+.debug {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(70vh, 640px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 253, 246, 0.96);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  font:
+    14px / 1.35 ui-monospace,
+    Menlo,
+    monospace;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.debug h2 {
+  margin: 0 0 8px;
+  font: 600 16px / 1.2 var(--font-num);
+}
+
+.debug pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.debug .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.debug button {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--desk);
+  color: #fff;
+  font: 600 14px / 1 var(--font-num);
+  min-height: 40px;
+}
+
+.debug-toggle {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 253, 246, 0.9);
+  font: 600 13px / 1 var(--font-num);
+}

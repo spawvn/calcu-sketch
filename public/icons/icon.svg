@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<rect width="512" height="512" fill="#fbf5e6"/>
+<g transform="translate(0 0) scale(1)">
+  <path d="M41.9 47.4L469.7 59.4L477.9 80.0L42.6 68.0L44.6 91.2L474.2 103.2L472.4 125.9L34.6 113.9L45.5 134.0L478.4 146.0" fill="none" stroke="#8fd0f4" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+  <path d="M41.3 377.2L478.5 389.2L476.5 409.3L40.7 397.3L40.2 413.0L469.6 425.0L475.6 447.5L40.7 435.5L40.8 456.1L476.5 468.1" fill="none" stroke="#6fc24c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+  <path d="M40 366 C150 360 360 372 472 364" fill="none" stroke="#221d2b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M214 372 l-8 44 M298 372 l8 44" fill="none" stroke="#221d2b" stroke-width="11" stroke-linecap="round"/>
+  <ellipse cx="190" cy="424" rx="30" ry="15" fill="#221d2b"/><ellipse cx="322" cy="424" rx="30" ry="15" fill="#221d2b"/>
+  <path d="M383.9 262.0L379.8 290.3L368.5 316.2L351.6 338.2L330.9 356.0L307.7 369.4L282.6 378.4L256.0 382.2L229.1 380.1L203.3 371.5L180.3 356.9L161.5 337.3L147.4 314.3L138.1 288.9L133.7 262.0L134.9 234.4L142.4 207.3L156.7 182.8L177.3 163.3L202.2 150.2L229.1 144.2L256.0 144.3L281.7 149.3L306.1 157.9L329.2 170.2L350.4 186.7L367.9 208.1L379.7 233.8Z" fill="#ff6a3d"/>
+  <path d="M176 214 q20 -44 68 -56" fill="none" stroke="#ffb79e" stroke-width="18" stroke-linecap="round" opacity=".9"/>
+  <path d="M383.9 262.0L379.8 290.3L368.5 316.2L351.6 338.2L330.9 356.0L307.7 369.4L282.6 378.4L256.0 382.2L229.1 380.1L203.3 371.5L180.3 356.9L161.5 337.3L147.4 314.3L138.1 288.9L133.7 262.0L134.9 234.4L142.4 207.3L156.7 182.8L177.3 163.3L202.2 150.2L229.1 144.2L256.0 144.3L281.7 149.3L306.1 157.9L329.2 170.2L350.4 186.7L367.9 208.1L379.7 233.8Z" fill="none" stroke="#221d2b" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M381.4 259.8L382.2 291.3L368.6 315.7L351.4 336.9L331.2 357.1L306.5 367.7L283.9 378.4L254.5 381.5L228.0 380.2L202.3 373.9L179.1 358.8L160.0 335.5L145.7 313.2L138.3 290.2L131.6 264.1L135.1 235.0L143.3 209.6L157.4 184.9L178.9 161.0L200.6 149.5L228.7 141.8L253.9 145.7L281.1 148.9L306.0 160.1L330.2 171.1L349.5 186.0L366.1 206.3L381.8 232.9Z" fill="none" stroke="#221d2b" stroke-width="6" stroke-linejoin="round" opacity=".7"/>
+  <ellipse cx="220" cy="236" rx="34" ry="40" fill="#fff" stroke="#221d2b" stroke-width="7"/>
+  <ellipse cx="300" cy="232" rx="34" ry="40" fill="#fff" stroke="#221d2b" stroke-width="7"/>
+  <circle cx="230" cy="226" r="15" fill="#221d2b"/><circle cx="310" cy="222" r="15" fill="#221d2b"/>
+  <path d="M236 306 q32 36 64 -4" fill="none" stroke="#221d2b" stroke-width="10" stroke-linecap="round"/>
+</g>
+</svg>

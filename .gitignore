@@ -9,3 +9,7 @@ dist/
 .DS_Store
 .claude/worktrees/
 .claude/settings.local.json
+
+# Test output
+test-results/
+playwright-report/

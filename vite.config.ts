@@ -1,11 +1,23 @@
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 /** The game is served from a sub-path of a shared GitHub Pages address (docs/PLAN.md §6.3). */
 export const BASE = '/calcu-sketch/';
 
+function version(): string {
+  const date = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  try {
+    const sha = (process.env.GITHUB_SHA ?? execSync('git rev-parse HEAD').toString()).trim().slice(0, 7);
+    return `${date} UTC, ${sha}`;
+  } catch {
+    return date;
+  }
+}
+
 export default defineConfig({
   base: BASE,
+  define: { __APP_VERSION__: JSON.stringify(version()) },
   oxc: {
     jsx: { runtime: 'automatic', importSource: 'preact' },
   },
@@ -31,8 +43,8 @@ export default defineConfig({
         start_url: BASE,
         scope: BASE,
         display: 'standalone',
-        background_color: '#2b2622',
-        theme_color: '#2b2622',
+        background_color: '#2f4b57',
+        theme_color: '#2f4b57',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
