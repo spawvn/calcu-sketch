@@ -1,0 +1,11 @@
+# Private notes, photos and backup files. Never committed: see docs/PLAN.md §7.1.
+private/
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Local tooling
+.DS_Store
+.claude/worktrees/
+.claude/settings.local.json
