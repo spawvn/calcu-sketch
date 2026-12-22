@@ -2,13 +2,16 @@ import '@fontsource-variable/fredoka';
 import '@fontsource/patrick-hand';
 import './ui/styles.css';
 import { render } from 'preact';
-import { debugOn, layout } from './app/state';
+import { go, screen } from './app/nav';
+import { runScreens, showing } from './app/screens';
+import { boot, getStore, settings } from './app/services';
+import { debugOn, layout, param } from './app/state';
 import { Stage } from './engine/stage';
 import { APP_VERSION, watchPointers } from './platform/device';
 import { blockBrowserGestures } from './platform/gestures';
 import { readInsets } from './platform/insets';
+import { needsInstall } from './platform/install';
 import { initPwa } from './platform/pwa';
-import { DemoScene } from './scenes/demo';
 import { App } from './ui/App';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
@@ -22,11 +25,33 @@ stage.onLayout = (l) => {
   layout.value = l;
 };
 layout.value = stage.layout;
-
-const scene = new DemoScene();
-stage.setScene(scene);
 stage.start();
-render(<App stage={stage} scene={scene} />, ui);
+
+// Hooks for the debug panel, the bot and the end-to-end tests. Not present for a player.
+const hooks = debugOn || navigator.webdriver;
+if (hooks) {
+  (window as unknown as { __cs: unknown }).__cs = {
+    stage,
+    version: APP_VERSION,
+    go,
+    screen,
+    showing,
+    ready: false,
+  };
+}
+
+async function start(): Promise<void> {
+  await boot(APP_VERSION);
+  stage.setLeftHanded(settings.value.leftHanded);
+  // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
+  if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
+  else if (needsInstall() && !debugOn) go({ name: 'install' });
+  runScreens(stage);
+  render(<App stage={stage} />, ui);
+  if (hooks) Object.assign((window as unknown as { __cs: object }).__cs, { ready: true, store: getStore() });
+}
+
+void start();
 
 // Canvas text needs the fonts loaded before it is drawn; redraw once they are.
 void Promise.all([
@@ -35,8 +60,3 @@ void Promise.all([
 ]).then(() => stage.draw());
 
 void initPwa();
-
-// Hooks for the debug panel, the bot and the end-to-end tests. Not present for a player.
-if (debugOn || navigator.webdriver) {
-  (window as unknown as { __cs: unknown }).__cs = { stage, scene, version: APP_VERSION };
-}

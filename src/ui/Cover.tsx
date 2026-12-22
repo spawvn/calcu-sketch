@@ -1,0 +1,63 @@
+/** The cover's panel: Stip says hello. The two doors are on the page; invisible buttons sit over them. */
+import { useState } from 'preact/hooks';
+import { go } from '../app/nav';
+import { layout } from '../app/state';
+import { RELEASED } from '../content/release';
+import type { Rect } from '../core/layout';
+import { type Key, t } from '../i18n';
+import { DOORS } from '../scenes/cover';
+import { Bubble, Stip } from './Stip';
+
+export function Cover() {
+  const l = layout.value;
+  const p = l.panel;
+  const [line, setLine] = useState<Key>('cover.hello');
+  const onPage = (r: Rect) => ({
+    left: `${l.page.x + r.x * l.scale}px`,
+    top: `${l.page.y + r.y * l.scale}px`,
+    width: `${r.w * l.scale}px`,
+    height: `${r.h * l.scale}px`,
+  });
+  const bw = Math.min(p.w - 20, 380);
+  const land = l.orientation === 'landscape';
+  return (
+    <>
+      <button
+        type="button"
+        class="abs hit hotspot"
+        style={onPage(DOORS.adventure)}
+        aria-label={t('cover.adventure')}
+        data-testid="door-adventure"
+        onClick={() => {
+          if (RELEASED.chapters.length === 0) setLine('cover.soon');
+        }}
+      />
+      <button
+        type="button"
+        class="abs hit hotspot"
+        style={onPage(DOORS.pages)}
+        aria-label={t('cover.pages')}
+        data-testid="door-pages"
+        onClick={() => go({ name: 'pages' })}
+      />
+      <div
+        class="abs cover-panel"
+        style={{
+          left: `${p.x}px`,
+          top: `${p.y}px`,
+          width: `${p.w}px`,
+          height: `${p.h}px`,
+          flexDirection: land ? 'column' : 'row',
+        }}
+      >
+        <Stip size={land ? 150 : 120} />
+        <Bubble
+          w={land ? bw : Math.min(p.w - 220, 460)}
+          h={land ? 150 : 130}
+          text={t(line)}
+          testid="cover-line"
+        />
+      </div>
+    </>
+  );
+}

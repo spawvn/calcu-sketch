@@ -1,15 +1,61 @@
 import { useState } from 'preact/hooks';
+import { go } from '../app/nav';
+import { showing } from '../app/screens';
+import { lookingAround, removeDrawing } from '../app/services';
 import { debugOn, layout } from '../app/state';
 import { PAGE_H, PAGE_W } from '../core/layout';
+import { isEmpty } from '../draw/model';
 import type { Stage } from '../engine/stage';
 import { t } from '../i18n';
 import type { DemoScene } from '../scenes/demo';
+import type { StudioScene } from '../scenes/studio';
+import { Cover } from './Cover';
 import { DebugPanel } from './DebugPanel';
+import { DebugTools } from './DebugTools';
+import { Install, Ribbon } from './Install';
 import { Numpad } from './Numpad';
+import { Pages } from './Pages';
 import { SketchBox } from './Sketchy';
+import { Studio } from './Studio';
 
-/** The shell: a page, a sum card and a numpad. The game's own screens replace this from Milestone 3 on. */
-export function App({ stage, scene }: { stage: Stage; scene: DemoScene }) {
+/** Whatever belongs to the screen that is showing, plus the debug panel when it is asked for. */
+export function App({ stage }: { stage: Stage }) {
+  const sh = showing.value;
+  if (!sh) return null;
+  const s = sh.screen;
+  return (
+    <>
+      {s.name === 'cover' && <Cover />}
+      {s.name === 'pages' && <Pages />}
+      {s.name === 'install' && <Install />}
+      {s.name === 'studio' && (
+        <Studio
+          key={s.id}
+          scene={sh.scene as StudioScene}
+          prompt={s.prompt}
+          creature={
+            s.kind === 'hero' ||
+            s.kind === 'helper' ||
+            s.kind === 'monster' ||
+            (sh.scene as StudioScene).drawing.alive
+          }
+          onDone={() => {
+            const d = (sh.scene as StudioScene).drawing;
+            // a free page that was left empty is not kept
+            if (d.kind === 'free' && isEmpty(d)) removeDrawing(d.id);
+            go(s.back);
+          }}
+        />
+      )}
+      {s.name === 'demo' && <Shell scene={sh.scene as DemoScene} />}
+      {lookingAround.value && s.name !== 'install' && <Ribbon />}
+      {debugOn && <DebugPanel stage={stage} extra={<DebugTools />} />}
+    </>
+  );
+}
+
+/** The first shell: a page, a sum card and a numpad. Kept behind `?debug&screen=demo` for the layout checks. */
+function Shell({ scene }: { scene: DemoScene }) {
   const l = layout.value;
   const [typed, setTyped] = useState('');
   const cardW = Math.min(l.work.w - 8, 330);
@@ -44,7 +90,6 @@ export function App({ stage, scene }: { stage: Stage; scene: DemoScene }) {
           setTyped('');
         }}
       />
-      {debugOn && <DebugPanel stage={stage} />}
     </>
   );
 }

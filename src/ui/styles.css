@@ -206,3 +206,283 @@ button:disabled {
   background: rgba(255, 253, 246, 0.9);
   font: 600 13px / 1 var(--font-num);
 }
+
+/* ---------- buttons ---------- */
+.skb {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.skb.on {
+  transform: translateY(2px);
+}
+
+.skb .off .sk-in {
+  opacity: 0.3;
+}
+
+.skb .hold-fill {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--coral);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.skb.holding .hold-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold) linear;
+}
+
+.btn-text {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: 24px;
+  white-space: nowrap;
+}
+
+/* ---------- Stip and what he says ---------- */
+.stip {
+  flex: none;
+  overflow: visible;
+}
+
+.bubble {
+  flex: none;
+}
+
+.sk > .sk-in.bubble-text {
+  padding: 8px 14px 8px 30px;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 23px;
+  line-height: 1.15;
+}
+
+.cover-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.hotspot {
+  border-radius: 28px;
+}
+
+/* ---------- the studio ---------- */
+.studio {
+  display: flex;
+  gap: 8px;
+}
+
+.studio.land {
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.studio.port {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.st-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.st-last {
+  justify-content: flex-end;
+}
+
+.st-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.st-head {
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.dot {
+  display: block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(34, 29, 43, 0.55);
+}
+
+.pick {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.wobble {
+  animation: wobble 0.5s ease-in-out;
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-9deg) scale(1.08);
+  }
+  50% {
+    transform: rotate(8deg) scale(1.08);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+
+/* ---------- my pages ---------- */
+.scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.pages {
+  display: grid;
+  align-content: start;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.tile {
+  position: relative;
+  background: var(--white);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2.5px var(--ink),
+    0 4px 6px rgba(11, 26, 32, 0.25);
+}
+
+.tile.new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff3b8;
+}
+
+.tile-open {
+  position: absolute;
+  inset: 6px;
+  display: block;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.tile-open canvas {
+  display: block;
+}
+
+.tile-tools {
+  position: absolute;
+  right: -6px;
+  bottom: -8px;
+  display: flex;
+  gap: 6px;
+}
+
+/* ---------- installing ---------- */
+.install {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  font-size: 26px;
+}
+
+.install h1 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+.install ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.install li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.install .step {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--coral);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.install p {
+  margin: 0;
+  color: #4a4654;
+}
+
+.install-lang {
+  display: flex;
+  gap: 10px;
+}
+
+.install-lang button {
+  padding: 8px 16px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px var(--pencil);
+  font-size: 22px;
+  min-height: 48px;
+}
+
+.install-lang button.on {
+  background: #fff3b8;
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.ribbon {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  max-width: 96vw;
+  padding: 4px 18px 6px;
+  border-radius: 12px 12px 0 0;
+  background: var(--note);
+  box-shadow: 0 -2px 6px rgba(11, 26, 32, 0.3);
+  font-size: 18px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

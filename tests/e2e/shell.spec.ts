@@ -1,19 +1,12 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { open, settle, watchErrors } from './helpers';
 
-/** Collects page errors so a test can assert there were none. */
-function watchErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  return errors;
-}
+const DEMO = './?debug&screen=demo';
 
 test.describe('shell', () => {
   test('shows the page and a working numpad at the target iPad size', async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto('./');
+    await open(page, DEMO);
     const numpad = page.getByTestId('numpad');
     await expect(numpad).toBeVisible();
     await expect(numpad.locator('button')).toHaveCount(12);
@@ -45,7 +38,7 @@ test.describe('shell', () => {
 
   test('puts the numpad under the page in portrait', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
-    await page.goto('./');
+    await open(page, DEMO);
     const layout = await page.evaluate(
       () =>
         (
@@ -71,7 +64,7 @@ test.describe('shell', () => {
   });
 
   test('follows the window when it turns', async ({ page }) => {
-    await page.goto('./');
+    await open(page);
     await page.setViewportSize({ width: 820, height: 1180 });
     await expect
       .poll(() =>
@@ -95,7 +88,7 @@ test.describe('shell', () => {
   });
 
   test('has a device report behind ?debug', async ({ page }) => {
-    await page.goto('./?debug');
+    await open(page, './?debug');
     await page.getByTestId('debug-open').click();
     const report = page.getByTestId('device-report');
     await expect(report).toContainText('Calcu-Sketch');
@@ -122,7 +115,7 @@ test.describe('shell', () => {
   });
 
   test('starts with the network off once it has been opened', async ({ page, context, browserName }) => {
-    await page.goto('./');
+    await open(page);
     const hasSw = await page.evaluate(() => 'serviceWorker' in navigator);
     test.skip(!hasSw, `${browserName} in this test runner has no service workers`);
     await page.evaluate(async () => {
@@ -133,9 +126,11 @@ test.describe('shell', () => {
     await page.waitForTimeout(500);
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByTestId('numpad')).toBeVisible();
-    await page.locator('[data-key="7"]').click();
-    await expect(page.getByTestId('answer')).toHaveText('7');
+    await settle(page);
+    // the cover is there, and so is the way into the pages and the studio
+    await page.getByTestId('door-pages').click();
+    await page.getByTestId('page-new').click();
+    await expect(page.getByTestId('studio')).toBeVisible();
     await context.setOffline(false);
   });
 });
