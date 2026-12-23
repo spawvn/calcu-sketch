@@ -28,6 +28,20 @@ export interface CutHooks {
   jar?(n: number): void;
 }
 
+/** How many chunks the row beside the monster holds at its ordinary spacing. */
+const ROW = 5;
+/** The width of that row, from its first chunk to its last. */
+const ROW_WIDTH = 396;
+
+/**
+ * How far along the row chunk `i` lies when the row has `places` places. Five lie 99 apart; a monster cut into
+ * more keeps the same row, and its chunks lie closer together instead of on top of each other.
+ */
+export function chunkOffset(i: number, places: number): number {
+  const n = Math.max(ROW, places);
+  return (Math.min(Math.max(i, 0), n - 1) * ROW_WIDTH) / (n - 1);
+}
+
 interface Piece {
   /** Its place in the monster's list of chunks. */
   slot: number;
@@ -105,6 +119,8 @@ export class CutView {
   private drops: Drop[] = [];
   /** True for a sum that may leave something over: the jar stands ready. */
   private hasRest = false;
+  /** How many places the row of chunks has now. */
+  private places = ROW;
 
   constructor(
     private frames: FrameCache,
@@ -120,6 +136,7 @@ export class CutView {
     this.scene = null;
     this.empty = true;
     this.pieces = [];
+    this.places = ROW;
     this.beds = [];
     this.lumps = [];
     this.pencil = null;
@@ -154,7 +171,14 @@ export class CutView {
   }
 
   private slot(i: number): { x: number; y: number } {
-    return { x: this.area.x + 62 + Math.min(i, 4) * 99, y: this.area.y + 268 };
+    return { x: this.area.x + 62 + chunkOffset(i, this.places), y: this.area.y + 268 };
+  }
+
+  /** Makes room in the row for this many chunks: the ones that lie there move closer together. */
+  private makeRoom(n: number): void {
+    if (n <= this.places) return;
+    this.places = n;
+    for (const p of this.pieces) if (p.slot >= 0) p.x = this.slot(p.slot).x;
   }
 
   /** Where Stip's jar stands: under the ladder's corner. */
@@ -234,6 +258,7 @@ export class CutView {
     m.belly = pending > 0 ? '?' : mon.left > 0 ? String(mon.left) : '';
     this.shape(mon.left - pending, mon.whole);
     this.pieces = [];
+    this.places = Math.max(ROW, mon.chunks.length + (pending > 0 ? 1 : 0));
     const shares: number[] = [];
     mon.chunks.forEach((c, i) => {
       if (c.share === null) {
@@ -299,6 +324,7 @@ export class CutView {
         hooks.cut?.();
         await this.slice(scope, cutX);
         const slot = this.pieces.filter((p) => p.slot >= 0).length;
+        this.makeRoom(slot + 1);
         const piece: Piece = { slot, size: e.chunk, x: m.x - m.rx * 0.5, y: m.y, k: 0.6, rot: 0 };
         this.pieces.push(piece);
         m.belly = '';
@@ -361,6 +387,7 @@ export class CutView {
           break;
         }
         if (this.pieces.some((p) => p.slot === slot) || m.alpha === 0) break;
+        this.makeRoom(slot + 1);
         const piece: Piece = { slot, size: rest, x: m.x, y: m.y, k: 1, rot: 0 };
         const to = this.slot(slot);
         m.alpha = 0;

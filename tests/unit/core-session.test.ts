@@ -1,7 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pageById } from '../../src/content/curriculum';
+import { dueFacts, firstSplitSize, opensAtCeiling } from '../../src/core/builder';
 import { isTrackedFact, parseItem } from '../../src/core/items';
-import { factOf, type Learner, markTablesKnown, newLearner } from '../../src/core/learner';
+import {
+  factOf,
+  highestLevelPlayed,
+  inFocus,
+  type Learner,
+  markTablesKnown,
+  newLearner,
+  recordDivision,
+  setFocusTables,
+} from '../../src/core/learner';
 import { pageDef } from '../../src/core/pages';
 import { currentView, pageStatus, startPage, useTool } from '../../src/core/session';
 import { TUNING } from '../../src/core/tuning';
@@ -674,6 +684,38 @@ describe('divisions on a page', () => {
   });
 });
 
+describe('a page that eases off', () => {
+  it('still ends with the monster it was leading up to: nobody misses the cut of 936 : 4', () => {
+    const d = open('c5boss', knowsTables(), 4);
+    // Three sums in a row end with Stip showing the answer.
+    for (let sum = 0; sum < 3; sum++) {
+      for (let n = 0; n < 8 && !view(d).shown; n++) hint(d);
+      expect(view(d).shown).toBe(true);
+      right(d);
+    }
+    expect(eventsOf(d.all, 'easeOff')).toHaveLength(1);
+    finish(d);
+    const problems = problemsOf(d);
+    expect(problems.at(-1)?.problem).toBe('sp:936:4');
+    expect(problems.filter((p) => p.problem === 'sp:936:4')).toHaveLength(1);
+    expect(d.session.end).toBe('painted');
+    // After the easing off there were easy wins, and no more than the few that were promised.
+    const afterEase = d.all.slice(d.all.findIndex((e) => e.type === 'easeOff'));
+    const next = afterEase.filter((e) => e.type === 'next').length;
+    expect(next).toBeLessThanOrEqual(TUNING.neverStuck.easeOffActions + 2);
+  });
+
+  it('ends early where there is no such monster, as before', () => {
+    const d = open('c1p1', newLearner(), 3);
+    for (let sum = 0; sum < 3; sum++) {
+      for (let n = 0; n < 8 && !view(d).shown; n++) hint(d);
+      right(d);
+    }
+    finish(d);
+    expect(d.session.end).toBe('easedOff');
+  });
+});
+
 describe('divisions with a rest', () => {
   it('26 : 4 takes two numbers: the answer and the rest', () => {
     const d = open('c6p1', knowsTables(), 1);
@@ -709,6 +751,133 @@ describe('divisions with a rest', () => {
   });
 });
 
+describe('help with a division typed in one box', () => {
+  it('behind a quotient that was too small, Stip helps with the quotient, never with the rest', () => {
+    const d = open('c6p1', knowsTables(), 1);
+    while (view(d).problem !== 'rd:26:4') right(d);
+    type(d, 5);
+    expect(view(d)).toMatchObject({ step: 'rest', tokens: ['26', ':', '4', '=', '5', 'rest', '?'] });
+    // A tap on Stip: the 5 is taken back, and the hint is the one for 26 : 4.
+    const events = hint(d);
+    expect(eventsOf(events, 'backToAnswer')).toHaveLength(1);
+    expect(view(d)).toMatchObject({ step: 'share', tokens: ['26', ':', '4'], expected: 6 });
+    expect(eventsOf(events, 'hint')[0]?.steps.map((x) => x.tokens.join(' '))).toEqual(['6 × 4', '26 − 24']);
+    // Asked until Stip shows the answer, the line never reads "26 : 4 = 5 rest 2".
+    for (let n = 0; n < 8 && !view(d).shown; n++) {
+      hint(d);
+      const v = view(d);
+      if (v.step === 'rest') expect(v.tokens[4]).toBe('6');
+    }
+    expect(view(d)).toMatchObject({ shown: true, step: 'share', expected: 6 });
+    type(d, 6);
+    expect(view(d)).toMatchObject({ step: 'rest', tokens: ['26', ':', '4', '=', '6', 'rest', '?'] });
+  });
+
+  it('a big division at level 5 gets the rungs of its first cut as a hint', () => {
+    const l = knowsTables();
+    l.method.big.level = 5;
+    const d = open(pageDef({ ...oneDivision('sp:156:4'), id: 'test-one-box', kind: 'workshop' }), l, 1);
+    expect(view(d)).toMatchObject({ step: 'answer', tokens: ['156', ':', '4'], expected: 39 });
+    const events = hint(d);
+    expect(eventsOf(events, 'hint')[0]).toMatchObject({ move: 'rungs' });
+    expect(eventsOf(events, 'hint')[0]?.steps.map((x) => x.tokens.join(' '))).toEqual(['10 × 4', '30 × 4']);
+  });
+});
+
+describe('what a page may say about the way of working', () => {
+  it('a page opens the way it was written for only once the player has reached that level', () => {
+    const fresh = knowsTables();
+    const c4p2 = pageById('c4p2');
+    const c5p2 = pageById('c5p2');
+    expect(firstSplitSize(c4p2)).toBe('small');
+    expect(firstSplitSize(c5p2)).toBe('big');
+    expect(firstSplitSize(pageById('c5boss'))).toBe('big');
+    expect(firstSplitSize(pageById('c1p1'))).toBeNull();
+    // a rest behind one table fact is never cut in chunks
+    expect(firstSplitSize(pageById('c6p1'))).toBeNull();
+
+    // Fresh from the first cutting page with shaky cuts: still on dotted lines, and the page must not say
+    // that they are gone.
+    expect(opensAtCeiling(fresh, c4p2)).toBe(false);
+    expect(highestLevelPlayed(fresh, 'small')).toBe(1);
+    const d = open('c4p2', fresh, 3);
+    while (!view(d).division) right(d);
+    expect(view(d).division).toMatchObject({ level: 1 });
+    expect(view(d).division?.notches.length).toBeGreaterThan(0);
+
+    // Two clean divisions later the player's own level is 2: the same page now opens without dotted lines.
+    recordDivision(fresh, 'small', 1, true);
+    recordDivision(fresh, 'small', 1, true);
+    expect(fresh.method.small.level).toBe(2);
+    expect(opensAtCeiling(fresh, c4p2)).toBe(true);
+    expect(opensAtCeiling(fresh, pageById('c4p3'))).toBe(false);
+    // what was finished so far was at level 1: level 2 is news the first time it is shown
+    expect(highestLevelPlayed(fresh, 'small')).toBe(1);
+    recordDivision(fresh, 'small', 2, true);
+    expect(highestLevelPlayed(fresh, 'small')).toBe(2);
+    expect(highestLevelPlayed(fresh, 'big')).toBe(1);
+    expect(opensAtCeiling(fresh, c5p2)).toBe(false);
+    // a page without divisions has nothing to wait for
+    expect(opensAtCeiling(newLearner(), pageById('c1p1'))).toBe(true);
+  });
+});
+
+describe('the pages where a picture of division is met', () => {
+  it('open with a division shown with that picture, whatever the player knows', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      // after the Polder: the tables are there, no division has been asked yet
+      const boats = open('c2p1', knowsTables(), seed);
+      expect(view(boats), `c2p1, seed ${seed}`).toMatchObject({
+        kind: 'fact',
+        support: 'see',
+        picture: 'sharing',
+        role: 'easy',
+      });
+      expect(view(boats).tokens[1]).toBe(':');
+
+      // a player who knows every division fact by heart still fills the boats by hand once
+      const strong = knowsTables();
+      for (const id of Object.keys(strong.facts)) {
+        const item = parseItem(id);
+        if (item.kind !== 'mul') continue;
+        for (const d of [`d:${item.product}:${item.a}`, `d:${item.product}:${item.b}`])
+          strong.facts[d] = { ...factOf(strong, id), support: 'bare' };
+      }
+      const lock = open('c2p3', strong, seed);
+      expect(view(lock), `c2p3, seed ${seed}`).toMatchObject({ support: 'see', picture: 'measuring' });
+      expect(view(lock).tokens[1]).toBe(':');
+      right(lock);
+      // and after that one, the page is as it was: what the player knows comes at the page's own ceiling
+      const later = [];
+      for (let n = 0; n < 4; n++) {
+        later.push(view(lock).support);
+        right(lock);
+      }
+      expect(later).toContain('half');
+    }
+  });
+});
+
+describe('tens sums', () => {
+  it('answered with the helper strip on the page, a tens sum is not an unaided answer', () => {
+    const l = knowsTables();
+    l.tens.mul.support = 'half';
+    l.tens.div.support = 'half';
+    const d = open('c3p1', l, 2);
+    for (let guard = 0; guard < 60; guard++) {
+      const v = view(d);
+      if (/^t[md]:/.test(v.problem) && v.support === 'half' && v.firstTry) break;
+      right(d);
+    }
+    expect(view(d)).toMatchObject({ support: 'half', picture: 'none' });
+    expect(view(d).strip).not.toBeNull();
+    const before = { bare: d.learner.tens.bare.length, all: d.learner.tens.all.length };
+    right(d);
+    expect(d.learner.tens.all.length).toBe(before.all + 1);
+    expect(d.learner.tens.bare.length).toBe(before.bare);
+  });
+});
+
 describe('placement on a page', () => {
   it('instant answers to both probes place a table', () => {
     const d = finish(open('c1p1', newLearner(), 1), (v) => ({ typed: v.expected, ms: 2500 }));
@@ -725,6 +894,40 @@ describe('placement on a page', () => {
     expect(eventsOf(d.all, 'tablePlaced')).toEqual([]);
     expect(problemsOf(d).filter((p) => p.role === 'probe')).toHaveLength(2);
     expect(d.learner.placement.mul.done).toBe(true);
+  });
+});
+
+describe('the tables a parent wants practised first', () => {
+  it('lead the due reviews and the facts being learned, also when every fact has been asked before', () => {
+    const l = knowsTables();
+    // everything is due, and nothing is new any more
+    for (const id of Object.keys(l.facts)) {
+      const f = l.facts[id];
+      if (f) l.facts[id] = { ...f, dueDay: CLOCK.day - 1 };
+    }
+    const sevens = (list: string[]): boolean[] => list.map((id) => inFocus(setFocusTables(l, [7]), id));
+    const plain = dueFacts(l, ['mul', 'div'], CLOCK.day);
+    const focused = dueFacts(setFocusTables(l, [7]), ['mul', 'div'], CLOCK.day);
+    expect(focused.slice().sort()).toEqual(plain.slice().sort());
+    const of7 = sevens(focused).filter(Boolean).length;
+    expect(of7).toBeGreaterThanOrEqual(8);
+    expect(sevens(focused).slice(0, of7).every(Boolean)).toBe(true);
+    expect(sevens(plain).slice(0, of7).every(Boolean)).toBe(false);
+    expect(inFocus(setFocusTables(l, [7]), 'm:7:8')).toBe(true);
+    expect(inFocus(setFocusTables(l, [7]), 'm:3:7')).toBe(true);
+    expect(inFocus(setFocusTables(l, [7]), 'd:42:6')).toBe(true);
+    expect(inFocus(setFocusTables(l, [7]), 'd:42:7')).toBe(true);
+    expect(inFocus(setFocusTables(l, [7]), 'm:6:8')).toBe(false);
+    expect(inFocus(l, 'm:7:8')).toBe(false);
+
+    // On a page, the first reviews that come are sevens.
+    const d = open('c1p4', setFocusTables(l, [7]), 3);
+    const firstFive: string[] = [];
+    while (firstFive.length < 5) {
+      firstFive.push(view(d).problem);
+      right(d);
+    }
+    expect(firstFive.filter((id) => inFocus(setFocusTables(l, [7]), id)).length).toBeGreaterThanOrEqual(4);
   });
 });
 

@@ -107,6 +107,24 @@ describe('strength boxes', () => {
     expect(factOf(low, FACT).box).toBe(1);
   });
 
+  it('a fact first met with a hint has been met: it is not brought in as new again', () => {
+    const l = newLearner();
+    expect(newFactsFor(l, 'mul')).toContain(FACT);
+    // Stip is asked before any answer; the answer that follows is not a first try and moves nothing.
+    expect(recordHint(l, FACT, DAY)).toBeNull();
+    expect(recordFact(l, FACT, first({ attempt: 'retry' }), DAY)).toBeNull();
+    expect(factOf(l, FACT)).toMatchObject({ asked: 1, box: 0, misses: 0 });
+    expect(newFactsFor(l, 'mul')).not.toContain(FACT);
+    // It is still to be learned, and due again soon.
+    expect(weakestFacts(l, 'mul')).toContain(FACT);
+    l.pageNo += TUNING.due.lowPages;
+    expect(isDue(l, factOf(l, FACT), DAY)).toBe(true);
+    // The same goes for a fact whose answer had to be shown.
+    const shown = newLearner();
+    recordMissAgainst(shown, FACT, DAY);
+    expect(newFactsFor(shown, 'mul')).not.toContain(FACT);
+  });
+
   it('wrong, and not a guess: becomes 1 if it was higher', () => {
     const high = withBox(FACT, 5);
     expect(recordFact(high, FACT, first({ right: false }), DAY)).toMatchObject({ from: 5, to: 1 });

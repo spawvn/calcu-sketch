@@ -9,6 +9,7 @@ import {
   askHint,
   beginPage,
   giveAnswer,
+  learner,
   markTool,
   type PlayEvent,
   session,
@@ -17,10 +18,13 @@ import {
 } from '../app/game';
 import { saveDrawing, settings } from '../app/services';
 import { newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
+import { firstSplitSize, opensAtCeiling } from '../core/builder';
 import type { ErrorType } from '../core/errors';
 import { ladderRungs } from '../core/generate';
 import type { HintMove } from '../core/hints';
+import { type SplitSize, splitSizeOf } from '../core/items';
 import { PAGE_H, PAGE_W, type Rect } from '../core/layout';
+import { highestLevelPlayed } from '../core/learner';
 import type { PageDef } from '../core/pages';
 import { createRng } from '../core/rng';
 import type { StepView } from '../core/session';
@@ -315,6 +319,10 @@ export class PlayScene implements Scene {
   /** A step of a division was completed: when its effects have been acted out, the next step is shown. */
   private pendingStep = false;
   private cutPrompts = 0;
+  /** The method level this page's intro has spoken of, by size of division. */
+  private toldTo: Record<SplitSize, number> = { small: 1, big: 1 };
+  /** What Stip has said on this page about a way of working that is new to the player. */
+  private told = new Set<string>();
   /** Split rows: 6 × 14 in two colours. */
   private split: SplitView;
   /** Stip's ladder, filled in rung by rung. */
@@ -499,8 +507,17 @@ export class PlayScene implements Scene {
   private async start(events: PlayEvent[], resumed: boolean): Promise<void> {
     if (this.boss) void this.snoring();
     if (!resumed) {
+      const table = tableOf('en');
       const own = `page.${this.page.id}.intro`;
-      const text = say(own in tableOf('en') ? (own as Key) : 'play.intro');
+      const early = `${own}.early`;
+      // An intro that speaks of a way of working ("no more dotted lines") is only said when the page really
+      // opens that way. A player who is not there yet hears the page's other line, and the news comes at the
+      // monster it is true for (see `news`).
+      const size = firstSplitSize(this.page);
+      const there = opensAtCeiling(learner.peek(), this.page);
+      if (early in table && size && there) this.toldTo[size] = this.page.ceiling[size];
+      const key = early in table && !there ? early : own in table ? own : 'play.intro';
+      const text = say(key as Key);
       await this.beat(readingMs(text));
     } else say('play.resume');
     if (events.length) await this.play(events);
@@ -732,15 +749,18 @@ export class PlayScene implements Scene {
       const first = this.cutPrompts++ === 0;
       if (v.step === 'cut') {
         const begun = d.monster.chunks.length > 0;
-        const key = begun
-          ? 'prompt.cut.more'
-          : !first
-            ? 'prompt.cut'
-            : d.notches.length
-              ? 'prompt.cut.first'
-              : 'prompt.cut.first.own';
+        const key =
+          (begun ? null : this.news(d, 'cut')) ??
+          (begun
+            ? 'prompt.cut.more'
+            : !first
+              ? 'prompt.cut'
+              : d.notches.length
+                ? 'prompt.cut.first'
+                : 'prompt.cut.first.own');
         say(key, { x: d.monster.left, y });
-      } else if (v.step === 'left') say('prompt.left', { x: v.tokens[0] ?? '', y: v.tokens[2] ?? '' });
+      } else if (v.step === 'left')
+        say(this.news(d, 'left') ?? 'prompt.left', { x: v.tokens[0] ?? '', y: v.tokens[2] ?? '' });
       else if (v.step === 'rest') say('prompt.rest', { x: v.tokens[0] ?? '', y, q: v.tokens[4] ?? '' });
       else if (v.step === 'share')
         say(Number(v.tokens[0]) % y === 0 ? 'prompt.share' : 'prompt.share.rest', {
@@ -764,6 +784,31 @@ export class PlayScene implements Scene {
       if (v.values.length === 0) say('prompt.ladder', { y: s.divisor });
       else if (next === 100) say('prompt.ladder.big', { y: s.divisor });
     }
+  }
+
+  /**
+   * The line for a way of working the player meets for the first time: a monster without dotted lines, working
+   * out what is left, the paper alone. Null when it is not new, or was said on this page already. What is new
+   * is read from the divisions the player has finished, so it holds on any page and when a level rises in the
+   * middle of one.
+   */
+  private news(d: NonNullable<StepView['division']>, step: 'cut' | 'left'): Key | null {
+    if (d.depth > 0 || d.reopened || d.level > 4) return null;
+    const size = splitSizeOf(Math.floor(d.whole / d.divisor));
+    const seen = Math.max(highestLevelPlayed(learner.peek(), size), this.toldTo[size]);
+    const what =
+      step === 'left'
+        ? d.level >= 3 && seen < 3 && 'left'
+        : d.level === 4 && seen < 4
+          ? 'paper'
+          : d.level >= 2 && seen < 2 && 'own';
+    if (!what || this.told.has(`${size}:${what}`)) return null;
+    this.told.add(`${size}:${what}`);
+    return what === 'left'
+      ? 'prompt.left.news'
+      : what === 'paper'
+        ? 'prompt.cut.news.paper'
+        : 'prompt.cut.news.own';
   }
 
   /**
@@ -922,9 +967,8 @@ export class PlayScene implements Scene {
         break;
       }
       case 'accepted':
-        // a fair chunk that is not the tidy one: every fair cut is a good cut
-        this.verdict.value = 'right';
-        sfx('right');
+        // A quotient that may be too small is taken as typed and judged when its rest is typed. It gets no
+        // tick and no sound of being right: Stip may have to say a moment later that it was not.
         this.pendingStep = true;
         break;
       case 'division':
@@ -999,10 +1043,19 @@ export class PlayScene implements Scene {
             e.actOut === 'chunkNotFair'
               ? unfair
               : (WRONG[e.actOut as ErrorType] ?? WRONG[e.error] ?? 'play.wrong.other');
-          const text = say(SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key, {
+          const y = d?.divisor ?? 0;
+          // a wrong rest behind a right answer: the balance has just shown it, and the line names its numbers
+          const restKey: Key | null =
+            rest && e.actOut === 'wrongLeft'
+              ? e.typed >= y
+                ? 'play.wrong.rest.rule'
+                : 'play.wrong.rest.balance'
+              : null;
+          const text = say(restKey ?? (SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key), {
             typed: e.typed,
-            x: v?.division?.monster.left ?? 0,
-            y: v?.division?.divisor ?? 0,
+            x: restKey && rest ? rest.size : (d?.monster.left ?? 0),
+            y,
+            q: rest?.share ?? 0,
           });
           await this.beat(readingMs(text));
           this.refresh();
@@ -1048,8 +1101,13 @@ export class PlayScene implements Scene {
         // "count row by row" is only said where rows are on the page
         const rowsShown =
           this.mech === 'stamp' && !this.stamp.empty && this.stamp.setupNow.support !== 'bare';
-        say(lines.length ? 'play.hint.lead' : rowsShown ? 'play.hint.none' : 'play.hint.plain');
         const v = this.card.peek();
+        // the rungs of a cut need a word on what they are for: an easy chunk is so many times the divisor
+        const lead: Key =
+          e.move === 'rungs' && this.mech === 'cut' ? 'play.hint.lead.rungs' : 'play.hint.lead';
+        say(lines.length ? lead : rowsShown ? 'play.hint.none' : 'play.hint.plain', {
+          y: v?.division?.divisor ?? 0,
+        });
         const rows = v?.x ? anchorRows(e.move, v.x) : 0;
         if (this.mech === 'stamp' && !this.stamp.empty && rows > 0)
           await this.stamp.showTints(scope, rows, this.hooks);

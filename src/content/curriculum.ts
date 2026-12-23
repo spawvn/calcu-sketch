@@ -92,6 +92,7 @@ const canals: PageDef[] = [
     newFacts: true,
     ceiling: { support: 'see', small: 1, big: 1 },
     pictures: { mul: 'rows', div: 'sharing' },
+    opensWithPicture: true,
     probes: { op: 'div', untilTable: 4 },
     drawing: true,
     examples: ['d:42:7'],
@@ -117,6 +118,7 @@ const canals: PageDef[] = [
     newFacts: true,
     ceiling: { support: 'half', small: 1, big: 1 },
     pictures: { mul: 'rows', div: 'measuring' },
+    opensWithPicture: true,
     drawing: true,
   }),
   pageDef({

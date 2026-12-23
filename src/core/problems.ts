@@ -351,6 +351,12 @@ export function hintOf(p: ProblemState): Hint {
           return hintForTotal(d.chunks.map((c) => c.share ?? 0));
         case 'answerRest':
           return hintForRest(d.whole, divisor);
+        case 'answer': {
+          // The whole division in one box: a small one goes through the table, a big one starts with a cut.
+          const q = Math.floor(d.whole / divisor);
+          if (q > 10) return hintForCut(d.whole, divisor);
+          return d.whole % divisor === 0 ? hintForQuotient(d.whole, divisor) : hintForRest(d.whole, divisor);
+        }
         default:
           return none;
       }

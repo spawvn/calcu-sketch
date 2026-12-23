@@ -21,12 +21,14 @@ import {
   mulId,
   mulOfDiv,
   parseItem,
+  type SplitSize,
   type Support,
   splitSizeOf,
 } from './items';
 import {
   allFacts,
   factOf,
+  inFocus,
   isDue,
   isKnown,
   type Learner,
@@ -56,7 +58,10 @@ export interface Plan {
 // ---------------------------------------------------------------------------------------------------------
 // Reading the learner
 
-/** Due reviews of the kinds a page may show: box 0 and 1 first, oldest first; then the rest, lowest box first. */
+/**
+ * Due reviews of the kinds a page may show: box 0 and 1 first, then the rest, lowest box first; the oldest first
+ * among equals, and the facts of this week's focus tables before the others of their group.
+ */
 export function dueFacts(l: Learner, kinds: readonly ('mul' | 'div')[], day: number): string[] {
   const out: string[] = [];
   for (const op of kinds) {
@@ -67,9 +72,13 @@ export function dueFacts(l: Learner, kinds: readonly ('mul' | 'div')[], day: num
     const b = factOf(l, y);
     const lowA = a.box <= 1 ? 0 : 1;
     const lowB = b.box <= 1 ? 0 : 1;
-    return lowA - lowB || a.box - b.box || a.last - b.last;
+    return lowA - lowB || focusFirst(l, x, y) || a.box - b.box || a.last - b.last;
   });
 }
+
+/** Sorts the facts of this week's focus tables in front of the others; 0 when the two are alike in that. */
+const focusFirst = (l: Learner, x: string, y: string): number =>
+  (inFocus(l, x) ? 0 : 1) - (inFocus(l, y) ? 0 : 1);
 
 /** How many due reviews may still be offered today. */
 export function reviewsLeftToday(l: Learner, day: number): number {
@@ -78,7 +87,8 @@ export function reviewsLeftToday(l: Learner, day: number): number {
 
 /** Facts of one kind that are being learned: asked before and not yet past box 2, weakest first. */
 function learningFacts(l: Learner, op: 'mul' | 'div', weakest: boolean): string[] {
-  const facts = weakestFacts(l, op);
+  // the facts of this week's focus tables first, and within each group the weakest first (the sort is stable)
+  const facts = weakestFacts(l, op).sort((x, y) => focusFirst(l, x, y));
   return weakest ? facts : facts.filter((id) => factOf(l, id).box <= TUNING.gates.minBox);
 }
 
@@ -89,6 +99,25 @@ export function levelFor(l: Learner, page: PageDef, item: string): MethodLevel {
   if (parsed.quotient < 11) return 1;
   const size = splitSizeOf(parsed.quotient);
   return Math.min(page.ceiling[size], l.method[size].level) as MethodLevel;
+}
+
+/** The size of the first division a page plans that is cut in chunks, or null when it plans none. */
+export function firstSplitSize(page: PageDef): SplitSize | null {
+  const kinds = page.script
+    ? page.script.flatMap((slot) => (slot.r === 'division' ? [slot.kind] : []))
+    : page.divisions.map((d) => d.kind);
+  const kind = kinds.find((k) => k !== 'remFact');
+  if (!kind) return null;
+  return kind === 'small' || kind === 'remSmall' ? 'small' : 'big';
+}
+
+/**
+ * True when a page's first division is shown the way the page was written for: the player's own level has
+ * reached the page's ceiling. Only then may the page's intro speak of that way of working.
+ */
+export function opensAtCeiling(l: Learner, page: PageDef): boolean {
+  const size = firstSplitSize(page);
+  return size === null || l.method[size].level >= page.ceiling[size];
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -478,6 +507,8 @@ function easyWin(
   l: Learner,
   rng: Rng,
   kinds: readonly ('mul' | 'div')[] = s.page.reviews,
+  /** Never a sum with 1 or 10 while a table fact will do. */
+  tableFact = false,
 ): FactSpec {
   const fresh = (id: string): boolean => id !== s.lastItem && s.asked[id] === undefined && !isPending(s, id);
   const strong: string[] = [];
@@ -497,7 +528,7 @@ function easyWin(
     }
   }
   const trivial = trivialWins(kinds.length > 0 ? kinds : ['mul']).filter(fresh);
-  const useStrong = strong.length > 0 && (trivial.length === 0 || rng.chance(0.7));
+  const useStrong = strong.length > 0 && (tableFact || trivial.length === 0 || rng.chance(0.7));
   const fallback = trivialWins(['mul']).filter((id) => id !== s.lastItem);
   const pool = useStrong ? strong : trivial.length > 0 ? trivial : fallback;
   return factSpec(l, s.page, rng.pick(pool), 'easy', rng);
@@ -517,7 +548,10 @@ function dueReview(s: PageSession, l: Learner, rng: Rng, day: number): FactSpec 
   return factSpec(l, s.page, id, 'review', rng);
 }
 
-/** Mult facts that are solid enough to hang their division facts on, families with the most to learn first. */
+/**
+ * Mult facts that are solid enough to hang their division facts on and whose family still has a division fact
+ * to learn. In table order: a page that shows what a fact family is starts with the small ones.
+ */
 function familyCandidates(l: Learner, asked: Record<string, number>): string[] {
   return allFacts('mul').filter((id) => {
     if (asked[id] !== undefined) return false;
@@ -693,8 +727,17 @@ function bossFact(s: PageSession, l: Learner, rng: Rng, op: 'mul' | 'div'): Fact
 function fromSlot(s: PageSession, l: Learner, rng: Rng, slot: Slot, day: number): ProblemSpec[] {
   const page = s.page;
   switch (slot.r) {
-    case 'easy':
+    case 'easy': {
+      if (page.opensWithPicture && s.seq === 0) {
+        // The page's picture of division comes before anything is asked without it: a bare probe is no way
+        // to meet the first sharing sum, and whoever knows every fact would never see the boats being filled.
+        const first = easyWin(s, l, rng, ['div'], true);
+        if (first.op === 'div' && isTrackedFact(first.item))
+          return [{ ...first, support: 'see', picture: page.pictures.div }];
+        return [first];
+      }
       return [easyWin(s, l, rng)];
+    }
     case 'probe': {
       const id = page.probes ? nextProbe(l, page.probes.op, page.probes.untilTable, day) : null;
       if (id && id !== s.lastItem) return [factSpec(l, page, id, 'probe', rng)];
@@ -765,6 +808,12 @@ function whatFits(specs: ProblemSpec[], halvesLeft: number): ProblemSpec[] {
   return [main.kind === 'fact' ? { ...main, beside: null } : main];
 }
 
+/** Where in the plan the monster stands that the page ends with, when it has one that has not come yet. */
+export function finaleAhead(s: PageSession): number {
+  if (s.finale !== null) return -1;
+  return s.plan.findIndex((x, i) => i >= s.planAt && x.r === 'division' && x.finale === true);
+}
+
 /**
  * The next problem or problems (a turn-around, an anchor pair and a fact family come as two or three, played
  * straight after one another). Changes the session and the learner it is given: probes move on, the day's
@@ -773,7 +822,18 @@ function whatFits(specs: ProblemSpec[], halvesLeft: number): ProblemSpec[] {
 export function pickNext(s: PageSession, l: Learner, rng: Rng, day: number): ProblemSpec[] {
   const page = s.page;
   const halvesLeft = s.dabs.planned * 2 - s.dabs.halves;
-  if (s.ease) return [easyWin(s, l, rng)];
+  if (s.ease) {
+    // The easy wins are over, and the page has a monster it ends with: that monster still comes. Whoever
+    // found the page hard is not sent home without the cut the whole page was leading up to.
+    const finaleAt = finaleAhead(s);
+    const last = s.plan[finaleAt];
+    if (s.ease.left <= 0 && last) {
+      s.planAt = finaleAt + 1;
+      s.finale = s.seq + 1;
+      return fromSlot(s, l, rng, last, day);
+    }
+    return [easyWin(s, l, rng)];
+  }
   if (page.kind === 'tower') return [towerProblem(s, l, rng)];
 
   const slot = s.plan[s.planAt];

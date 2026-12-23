@@ -97,9 +97,10 @@ describe('error types', () => {
     });
   });
 
-  it('a rest that could still be shared is too big; a smaller wrong one is a wrong subtraction', () => {
-    expect(classifyRest(6, 4)).toEqual({ error: 'restTooBig', actOut: 'restTooBig' });
-    expect(classifyRest(4, 4)).toEqual({ error: 'restTooBig', actOut: 'restTooBig' });
+  it('a wrong rest behind a right answer is a wrong subtraction: the balance shows it, whatever its size', () => {
+    // 26 : 4 = 6 rest 6? No bed can have one more: 6 × 4 and 6 are simply not 26.
+    expect(classifyRest(6, 4)).toEqual({ error: 'restTooBig', actOut: 'wrongLeft' });
+    expect(classifyRest(4, 4)).toEqual({ error: 'restTooBig', actOut: 'wrongLeft' });
     expect(classifyRest(3, 4)).toEqual({ error: 'wrongLeft', actOut: 'wrongLeft' });
   });
 });

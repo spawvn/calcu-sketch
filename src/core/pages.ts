@@ -82,6 +82,11 @@ export interface PageDef {
   divisions: { kind: DivisionKind; item?: string }[];
   /** The last planned division is dropped when the page's estimate runs over its budget. */
   lastDivisionOptional: boolean;
+  /**
+   * The page is where a picture of division is met (sharing out, or filling boats). Its first sum is an easy
+   * division shown with that picture, whatever the player already knows by heart.
+   */
+  opensWithPicture: boolean;
   /** A plan written out slot by slot (the prologue, the bosses, the mini page). Null: the builder plans. */
   script: Slot[] | null;
   /** Which kinds of fact may come back as reviews and easy wins. */
@@ -108,6 +113,7 @@ export function pageDef(
     probes: null,
     divisions: [],
     lastDivisionOptional: false,
+    opensWithPicture: false,
     script: null,
     reviews: ['mul', 'div'],
     timeStop: true,

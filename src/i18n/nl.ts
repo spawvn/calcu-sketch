@@ -244,6 +244,7 @@ export const nl: Record<Key, string> = {
   'play.wrong.low': 'Net niet: het is meer dan {typed}.',
   'play.wrong.high': 'Net niet: het is minder dan {typed}.',
   'play.hint.lead': 'Probeer het eens zo:',
+  'play.hint.lead.rungs': 'Een makkelijk stuk is een keersom met {y}. Probeer deze:',
   'play.hint.none': 'Tel één rij en ga dan rij voor rij verder.',
   'play.hint.plain': 'Neem rustig de tijd. Stap voor stap kom je er.',
   'play.small': 'Eén klein stapje tegelijk.',
@@ -369,9 +370,15 @@ export const nl: Record<Key, string> = {
     'De Tulpenvelden! Deze monsters zijn te groot om in één keer te verdelen. Dus snijden we ze eerst in stukken.',
   'page.c4p2.intro':
     'Geen stippellijntjes meer op de monsters. Je kiest de snee nu zelf. Mijn ladder staat in de hoek!',
+  'page.c4p2.intro.early':
+    'Nog meer monsters in de tulpen! Gaat het snijden goed, dan verdwijnen de stippellijntjes en kies jij de snee zelf.',
   'page.c4p3.intro': 'Vanaf nu reken je ook zelf uit wat er na jouw snee van het monster over is.',
+  'page.c4p3.intro.early':
+    'Je weet hoe het gaat: snijden, verdelen, optellen. Stap voor stap doe jij er steeds meer van zelf.',
   'page.c4p4.intro':
     'Nu zoals het in je schrift gaat: jij vult het blaadje in, en het monster doet wat jij schrijft.',
+  'page.c4p4.intro.early':
+    'Kijk ook eens naar het blaadje naast het monster: zo schrijf je deze sommen in je schrift.',
   'page.c4boss.intro':
     'Mijn en Dijn. Een tweeling die niets kan delen. Zelfs hun ene hoed niet. Laat ze zien hoe delen gaat!',
   'page.c4detour.intro': 'Een omweggetje tussen de tulpen door, om het snijden te oefenen.',
@@ -383,7 +390,12 @@ export const nl: Record<Key, string> = {
     '{x} is te groot om in één keer te verdelen. Snijd er een stuk af dat je makkelijk door {y} kunt delen.',
   'prompt.cut': 'Welk stuk van {x} kun je makkelijk door {y} delen?',
   'prompt.cut.more': 'Er is nog {x} over. Welk stuk kun je nu makkelijk door {y} delen?',
+  'prompt.cut.news.own':
+    'Kijk: geen stippellijntjes meer. Kies zelf een stuk van {x} dat je makkelijk door {y} kunt delen. Mijn ladder in de hoek helpt.',
+  'prompt.cut.news.paper':
+    'Nu zoals in je schrift, zonder ladder: het monster doet wat jij op het blaadje schrijft. Welk stuk van {x} kun je makkelijk door {y} delen?',
   'prompt.left': 'Hoeveel is er over van het monster? {x} − {y}.',
+  'prompt.left.news': 'Dit is nieuw: nu reken jij uit hoeveel er van het monster over is. {x} − {y}.',
   'prompt.share': 'Verdeel het stuk van {x} over de {y} bloembedden. Hoeveel krijgt elk bed?',
   'prompt.total': 'Hoeveel heeft elk bed nu bij elkaar?',
   'prompt.answer': '{x} : {y}. Reken het uit op jouw manier. Het kladblaadje is van jou.',
@@ -409,10 +421,14 @@ export const nl: Record<Key, string> = {
     'Het Inktkasteel! De monsters hier zijn groot: honderden. Snijd eerst het grote stuk eraf, en verdeel dan zoals altijd.',
   'page.c5p2.intro':
     'De trap. Hier zijn geen stippellijntjes: jij kiest de sneden. Mijn ladder gaat nu tot de honderden.',
+  'page.c5p2.intro.early':
+    'De trap. Op elke tree staat een groot monster! Snijd eerst het grote stuk eraf, en dan de rest.',
   'page.c5p3.intro':
     'De inktkelder. Sommige monsters hebben hier twee sneden nodig: drie stukken. Gewoon één voor één.',
   'page.c5p4.intro':
     'De troonzaal. Bijna! Hier gaat het zoals in je schrift: eerst het blaadje, dan het monster.',
+  'page.c5p4.intro.early':
+    'De troonzaal. Bijna! Nog een paar grote monsters, en dan staan we voor de Gemene Gum.',
   'page.c5boss.intro':
     'Daar is hij. De Gemene Gum, met 936 op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan … snijden we hem.',
   'boss.eraser.wakes':
@@ -437,6 +453,10 @@ export const nl: Record<Key, string> = {
     'Verdeel {x} over de {y} bloembedden. Hoeveel krijgt elk bed? Er mag iets overblijven.',
   'play.jar': '{n} voor mijn pot! Dat zijn er al {total}. Prachtig.',
   'play.wrong.restTooBig': '{typed} over? Dan kan elk bed er nog één bij krijgen.',
+  'play.wrong.rest.rule':
+    '{typed} over kan niet: de rest is altijd kleiner dan {y}. Reken na: {q} × {y}, en hoeveel is het dan nog tot {x}?',
+  'play.wrong.rest.balance':
+    'De weegschaal hangt scheef! {q} × {y} met {typed} erbij is samen geen {x}. Reken het nog eens na.',
   'cover.back': 'Achterin',
   'back.title': 'Achter in het schetsboek',
   'back.hello': 'Dit is de achterkant van je schetsboek. Hier wonen je wezens!',
