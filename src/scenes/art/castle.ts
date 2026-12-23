@@ -132,8 +132,8 @@ function throne(art: Art): void {
   art.ground(FLOOR, '#cdbfe6');
 }
 
-/** The Great Blot's own page: the top of the castle, with room for all of him. */
-function greatBlot(art: Art): void {
+/** The Evil Eraser's own page: the top of the castle, with room for all of him. */
+function eraserRoof(art: Art): void {
   art.sky(FLOOR, C.violet);
   art.cloud(120, 56, 0.6);
   art.cloud(880, 70, 0.6);
@@ -150,5 +150,5 @@ export const CASTLE_THEMES: Record<string, (art: Art) => void> = {
   'castle-stairs': stairs,
   'ink-cellar': cellar,
   'throne-room': throne,
-  'great-blot': greatBlot,
+  'evil-eraser': eraserRoof,
 };

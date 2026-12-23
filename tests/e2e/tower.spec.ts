@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { open, screenName, speedUp, typeAnswer, untilReady, watchErrors } from './helpers';
 
-/** The story as it stands after the Great Blot: every page done, nothing next. */
+/** The story as it stands after the Evil Eraser: every page done, nothing next. */
 const endTheStory = (page: Page): Promise<void> =>
   page.evaluate(() => {
     const g = window.__cs.game;

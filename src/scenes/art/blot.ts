@@ -1,5 +1,5 @@
 /**
- * A blot: one of the Great Blot's ink creatures. A wobbly body with a face and, for the ones that get cut,
+ * A blot: one of the ink creatures that keep the colours for the Evil Eraser. A wobbly body with a face and, for the ones that get cut,
  * an ink number on the belly. Drawn frame by frame, so it can breathe, snore, giggle and wake up.
  */
 import { createRng } from '../../core/rng';

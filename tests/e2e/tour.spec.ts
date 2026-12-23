@@ -29,7 +29,7 @@ const DOCS_SET: Record<string, string[]> = {
     'cut-unfair',
     'share-too-big',
     'total-with-layout',
-    'great-blot',
+    'evil-eraser',
     'ending',
     'map-end',
     'back-pages',
@@ -259,7 +259,7 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
 
   if (v.full) {
     await play(page, 'c5boss');
-    await shot('great-blot');
+    await shot('evil-eraser');
     await endStory();
     await go(page, { name: 'scene', id: 'ending' });
     await page.waitForTimeout(1800);

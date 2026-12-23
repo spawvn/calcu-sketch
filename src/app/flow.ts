@@ -27,8 +27,8 @@ export const INTRO = {
   name: 4,
   /** The cover, with the name on it. The adventure door leads on. */
   cover: 5,
-  /** The Great Blot, asleep, 936 on his belly. */
-  blot: 6,
+  /** The Evil Eraser, asleep, 936 on his belly. */
+  eraser: 6,
   done: 7,
 } as const;
 
@@ -92,8 +92,8 @@ function introScreen(step: number): Screen {
       return { name: 'studio', id: 'hero', kind: 'hero', prompt: 'studio.hero', back: cover };
     case INTRO.name:
       return { name: 'studio', id: 'name', kind: 'name', prompt: 'studio.name', back: cover };
-    case INTRO.blot:
-      return { name: 'scene', id: 'blot' };
+    case INTRO.eraser:
+      return { name: 'scene', id: 'eraser' };
     default:
       return cover;
   }
@@ -117,7 +117,8 @@ function advanceIntro(): void {
 export function afterScene(id: string): void {
   if (id === 'ending' && !settings.peek().endingSeen) updateSettings({ endingSeen: true });
   const step = settings.peek().intro;
-  if ((id === 'arrive' && step === INTRO.arrive) || (id === 'blot' && step === INTRO.blot)) advanceIntro();
+  if ((id === 'arrive' && step === INTRO.arrive) || (id === 'eraser' && step === INTRO.eraser))
+    advanceIntro();
   else go({ name: 'map' });
 }
 
@@ -138,8 +139,8 @@ export function openAdventure(): boolean {
   const step = settings.peek().intro;
   if (step < INTRO.cover) go(introScreen(step));
   else if (step < INTRO.done) {
-    updateSettings({ intro: INTRO.blot });
-    go(introScreen(INTRO.blot));
+    updateSettings({ intro: INTRO.eraser });
+    go(introScreen(INTRO.eraser));
   } else if (story.peek().ended && !settings.peek().endingSeen) {
     // the last boss was beaten and the game was closed before the ending could play: it plays now
     go({ name: 'scene', id: 'ending' });

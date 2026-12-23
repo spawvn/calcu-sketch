@@ -46,7 +46,7 @@ export function castle(art: Art, cx: number, base: number, s = 1): void {
   }
 }
 
-/** The Great Blot's castle on its hill, for the end of the prologue. The blot himself is drawn by the scene. */
+/** The Evil Eraser's castle on its hill, for the end of the prologue. The eraser himself is drawn by the scene. */
 export function castleArt(): Art {
   const art = new Art(new Sketcher(createRng(936)));
   art.sky(560, C.violet);

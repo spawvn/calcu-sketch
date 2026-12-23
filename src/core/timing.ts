@@ -105,7 +105,7 @@ export const TIMING = {
     /** A boss's entrance and exit: 20 seconds at most each. */
     bossIntroMs: 18_000,
     bossOutroMs: 18_000,
-    /** The prologue: Stip arrives, the name on the cover, the Great Blot asleep. Drawing is counted apart. */
+    /** The prologue: Stip arrives, the name on the cover, the Evil Eraser asleep. Drawing is counted apart. */
     prologueMs: 60_000,
   },
 } as const;

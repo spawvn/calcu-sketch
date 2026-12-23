@@ -42,6 +42,7 @@ import { SplitView } from '../mechanics/split';
 import { type StampHooks, StampView } from '../mechanics/stamp';
 import { sfx } from '../platform/audio';
 import { Blot } from './art/blot';
+import { Eraser, RUBBER } from './art/eraser';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
 import { TowerClimb } from './towerclimb';
 
@@ -140,18 +141,17 @@ BOSSES[4] = {
   twins: true,
 };
 
-// De Grote Klodder: muddy from all the colours at once, 936 on his belly. The last sum of his page is him.
-const MUD = '#4a3728';
+// De Gemene Gum, the Evil Eraser: 936 on his belly, all the colour he rubbed out. The last sum of his page is him.
 BOSSES[5] = {
-  color: MUD,
+  color: RUBBER,
   snores: false,
-  wakes: 'boss.blot.wakes',
-  done: 'boss.blot.done',
+  wakes: 'boss.eraser.wakes',
+  done: 'boss.eraser.done',
   rx: 214,
-  ry: 84,
+  ry: 72,
 };
 
-/** The way up to the Great Blot: this many sums before the cut, the first of them stairs, the rest locks. */
+/** The way up to the Evil Eraser: this many sums before the cut, the first of them stairs, the rest locks. */
 const CLIMB = 7;
 const STAIRS = 4;
 
@@ -345,9 +345,6 @@ export class PlayScene implements Scene {
   /** Mijn & Dijn: the second twin, and where their one hat is (0 on the first twin, 1 on the second). */
   private twin: Blot | null = null;
   private hat = 0;
-  /** The Great Blot after his sum: every colour, one after the other. */
-  private rainbow = false;
-  private clock = 0;
   /** The way up to him: four stairs and three locks, one for every sum done before the cut. */
   private climb = 0;
   private climbPop = 0;
@@ -421,7 +418,7 @@ export class PlayScene implements Scene {
     this.helper.facing = -1;
     const bossLook = this.page.kind === 'boss' ? BOSSES[this.page.chapter] : undefined;
     if (bossLook) {
-      const b = new Blot(11 * this.page.chapter);
+      const b = this.page.chapter === 5 ? new Eraser(55) : new Blot(11 * this.page.chapter);
       b.x = 500;
       b.y = 160;
       b.rx = bossLook.rx;
@@ -430,6 +427,11 @@ export class PlayScene implements Scene {
       b.mood = bossLook.snores ? 'asleep' : 'grumpy';
       this.bossLook = bossLook;
       this.boss = b;
+      if (b instanceof Eraser) {
+        // his horns stay under the row of stars, and the stairs and locks right under him stay clear
+        b.y = 172;
+        b.crumbs = false;
+      }
       if (bossLook.twins) {
         b.x = 400;
         const twin = new Blot(47);
@@ -555,9 +557,9 @@ export class PlayScene implements Scene {
       this.ladder.clear();
       this.mech = 'cut';
       if (this.boss && this.page.chapter === 5 && this.boss.alpha > 0) {
-        // the Great Blot comes down from his castle: the monster to cut is him
+        // the Evil Eraser comes down from his castle: the monster to cut is him
         this.boss.alpha = 0;
-        this.cut.ink = MUD;
+        this.cut.villain();
       }
       this.syncCut(v);
       this.promptStep(v);
@@ -1340,14 +1342,14 @@ export class PlayScene implements Scene {
     b.mood = 'giggle';
     sfx('wake');
     if (this.page.chapter === 5) {
-      // cut down to size: small, in every colour, and relieved
+      // cut down to size: small, tame, and relieved
       b.belly = '';
       b.rx = 86;
-      b.ry = 58;
-      b.y = 150;
+      b.ry = 52;
+      b.y = 156;
       b.alpha = 1;
-      this.rainbow = true;
-      const line = say('boss.blot.wakes');
+      if (b instanceof Eraser) b.tamed = true;
+      const line = say('boss.eraser.wakes');
       await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
       await this.beat(readingMs(line));
       return;
@@ -1422,10 +1424,6 @@ export class PlayScene implements Scene {
     }
     this.boss?.update(dt);
     this.twin?.update(dt);
-    if (this.rainbow && this.boss) {
-      this.clock += dt;
-      this.boss.color = `hsl(${Math.round(this.clock / 14) % 360}, 82%, 60%)`;
-    }
     this.bits.update(dt);
   }
 
@@ -1433,7 +1431,8 @@ export class PlayScene implements Scene {
     this.layers?.draw(ctx);
     this.towerClimb?.draw(ctx, stage.pagePixelScale);
     const b = this.boss;
-    if (this.page.id === 'c5boss') this.drawClimb(ctx);
+    // the way up to him is drawn while he is up there; when he comes down to be cut, the board is his alone
+    if (this.page.id === 'c5boss' && (b?.alpha ?? 1) > 0) this.drawClimb(ctx);
     if (b) {
       if (this.bossLook?.tower && b.alpha > 0) this.drawTower(ctx, b.x);
       b.draw(ctx);

@@ -235,7 +235,7 @@ describe('story progress', () => {
     expect(after.learner.moreSupport).toBe(false);
   });
 
-  it('there is no gate after the Great Blot: the story ends', () => {
+  it('there is no gate after the Evil Eraser: the story ends', () => {
     const result = finishStoryPage(upToBoss(5), newLearner(), 'c5boss');
     expect(result.story).toMatchObject({ next: null, ended: true });
     expect(result.events).toEqual([{ type: 'storyEnded' }]);
