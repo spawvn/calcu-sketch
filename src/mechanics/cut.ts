@@ -107,8 +107,11 @@ export class CutView {
 
   // ---------- where things are ----------
 
+  /** The monster stands a little to the right while Stip's ladder has its corner (levels 2 and 3). */
   private get mx(): number {
-    return this.area.x + SCENE_W / 2;
+    const s = this.scene;
+    const ladder = !!s && s.depth === 0 && (s.level === 2 || s.level === 3);
+    return this.area.x + SCENE_W / 2 + (ladder ? 76 : 0);
   }
 
   private get my(): number {
@@ -152,8 +155,11 @@ export class CutView {
 
   // ---------- following the maths ----------
 
-  /** Puts the picture where the maths is: after every step, and when a page is picked up again. */
-  sync(scene: DivisionScene): void {
+  /**
+   * Puts the picture where the maths is: after every step, and when a page is picked up again.
+   * `pending` is a chunk that is cut off while what is left has still to be typed.
+   */
+  sync(scene: DivisionScene, pending = 0): void {
     const key = `${scene.whole}:${scene.divisor}:${scene.depth}:${scene.monster.whole}`;
     const fresh = key !== this.key;
     this.key = key;
@@ -175,8 +181,8 @@ export class CutView {
     m.sy = 1;
     m.rot = 0;
     m.alpha = mon.left > 0 ? 1 : 0;
-    m.belly = mon.left > 0 ? String(mon.left) : '';
-    this.shape(mon.left, mon.whole);
+    m.belly = pending > 0 ? '?' : mon.left > 0 ? String(mon.left) : '';
+    this.shape(mon.left - pending, mon.whole);
     this.pieces = [];
     const shares: number[] = [];
     mon.chunks.forEach((c, i) => {
@@ -185,6 +191,11 @@ export class CutView {
         this.pieces.push({ slot: i, size: c.size, x: p.x, y: p.y, k: 1, rot: 0 });
       } else shares.push(c.share);
     });
+    if (pending > 0) {
+      const slot = mon.chunks.length;
+      const p = this.slot(slot);
+      this.pieces.push({ slot, size: pending, x: p.x, y: p.y, k: 1, rot: 0 });
+    }
     const done = scene.layout.some(
       (l) =>
         l.type === 'head' &&
@@ -470,6 +481,7 @@ export class CutView {
         const last = this.pieces[this.pieces.length - 1];
         const chunk = last?.size ?? 0;
         const whole = mon.left;
+        m.belly = String(typed);
         const balance = { left: `${chunk} + ${typed}`, right: String(whole), tilt: 0 };
         this.balance = balance;
         const way = chunk + typed > whole ? -1 : 1;

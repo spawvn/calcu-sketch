@@ -96,3 +96,16 @@ A reviewer read storage, backup, migrations and the saved shapes without having 
 72. **De Kaasbaas's tower has one wheel for every sum on his page.** A finished sum rolls the top wheel down to the market and he sinks by one wheel, so the tower is the page's progress.
 73. **With no page left to play, the map says "still being drawn" rather than yawning**: "the rest tomorrow" is an odd thing to say when there is no rest.
 
+## The Tulip Fields (M6)
+
+74. **The cut picture always follows the maths.** After every step the view is put where the core's state is (`CutView.sync`); what a right answer changes and what a wrong one acts out are movements on top of that. A page picked up in the middle of a sum therefore looks exactly as it was left.
+75. **Notches are dotted lines across the monster**, each at its share of the monster's width, with the number above. The pencil cuts where the typed chunk ends.
+76. **A chunk shows the stolen colour on its cut face** (the chapter's colour) and keeps the place of its turn in the row, so the row reads in the order of the cuts.
+77. **The written layout is a taped card beside the monster**, every `=` in one column, the roof under the number it cuts and a second roof under what was left. The box in hand is coral; blanks still to come are thin lines. It is drawn from the core's layout lines and nothing else, so school notation (§4.2) stays a matter of swapping this one drawing.
+78. **A cut is asked with a pair of scissors and the box**, the sum small above it. `52 : 4 = ▢` is never shown while the box means "the chunk".
+79. **Stip's ladder is a button in the corner of the page** at levels 2 and 3. Tapping it opens the rungs that fit; tapping again closes them. Opening counts as using the tool.
+80. **Scratch paper is a lined sheet over the page**, opened from the corner of the sum card. What is scribbled stays while the sum is on the page and is thrown away after; nothing on it is read, judged or stored.
+81. **A wrong total never shows the right one.** The typed number wobbles and trails off; the count does not run on to the answer.
+82. **While what is left is being typed (level 3) the chunk is already off** and the monster's belly shows a question mark. A wrong number goes on the balance with the chunk, against the monster as it was.
+83. **Mijn & Dijn have one hat**, and it changes heads with every finished sum. They leave together with the hat between them.
+

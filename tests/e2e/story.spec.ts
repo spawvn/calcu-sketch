@@ -254,6 +254,99 @@ test.describe('the story', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the Tulip Fields: a monster is cut, its chunks are shared out and added up; any fair cut is accepted', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => {
+      window.__cs.setAnswerMs(2500);
+      window.__cs.go({ name: 'play', page: 'c4p1' });
+    });
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    const card = () =>
+      page.evaluate(() => {
+        const s = window.__cs.showing.value?.scene as unknown as {
+          card: {
+            value: {
+              problem: string;
+              step: string;
+              tokens: string[];
+              division: {
+                divisor: number;
+                notches: number[];
+                monster: { left: number; chunks: { size: number; share: number | null }[] };
+                layout: { type: string }[];
+              } | null;
+            } | null;
+          };
+        };
+        const v = s.card.value;
+        return {
+          sum: v?.problem ?? '',
+          step: v?.step ?? '',
+          tokens: v?.tokens.join(' ') ?? '',
+          divisor: v?.division?.divisor ?? 0,
+          notches: v?.division?.notches ?? [],
+          left: v?.division?.monster.left ?? 0,
+          chunks: v?.division?.monster.chunks ?? [],
+          lines: v?.division?.layout.map((l) => l.type) ?? [],
+        };
+      });
+    let st = await untilReady(page);
+    for (let n = 0; n < 40 && (await card()).step !== 'cut'; n++) {
+      await typeAnswer(page, st.expected as number);
+      st = await untilReady(page);
+    }
+    const first = await card();
+    expect(first.sum).toMatch(/^sp:/);
+    // guided: the monster has notches at the easy cuts, and the paper shows the sum, the roof and two blanks
+    expect(first.notches.length).toBeGreaterThan(0);
+    expect(first.lines).toEqual(['head', 'roof', 'parts']);
+    // the sum card asks for the chunk, with the sum itself above it
+    await expect(page.getByTestId('sum-parent')).toContainText(':');
+    // a chunk the divisor cannot share fairly is undone and asked again: it is never trimmed to fit
+    await typeAnswer(page, first.divisor + 1);
+    const again = await untilReady(page);
+    expect((await card()).step).toBe('cut');
+    expect((await card()).chunks).toHaveLength(0);
+    expect(again.dabs.filled).toBe(st.dabs.filled);
+    // any fair chunk is a good cut: here the smallest one there is
+    await typeAnswer(page, first.divisor);
+    st = await untilReady(page);
+    const cut = await card();
+    expect(cut.sum).toBe(first.sum);
+    expect(cut.chunks[0]?.size).toBe(first.divisor);
+    // the scratch paper opens over the page, takes a scribble, and closes again
+    await page.getByTestId('scratch').click();
+    const paper = page.getByTestId('scratch-paper');
+    await expect(paper).toBeVisible();
+    const box = (await paper.boundingBox()) as { x: number; y: number; width: number; height: number };
+    await page.mouse.move(box.x + 100, box.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 260, box.y + 260, { steps: 5 });
+    await page.mouse.up();
+    await page.getByTestId('scratch-close').click();
+    await expect(paper).toHaveCount(0);
+
+    // from here on the tidy way: every step right, until the sum is done
+    const before = st.dabs.filled;
+    const steps: string[] = [];
+    for (let n = 0; n < 30 && (await card()).sum === first.sum; n++) {
+      steps.push((await card()).step);
+      await typeAnswer(page, st.expected as number);
+      st = await untilReady(page);
+    }
+    expect(steps).toContain('share');
+    expect(steps[steps.length - 1]).toBe('total');
+    expect(st.dabs.filled).toBeGreaterThan(before);
+
+    await playPage(page);
+    await expect(page.getByTestId('play-next')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('a page of the Canals: ink is dealt by hand, a wrong share is acted out, and the page can be painted', async ({
     page,
   }) => {

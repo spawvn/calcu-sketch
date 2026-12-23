@@ -78,7 +78,7 @@ function onPaper(art: Art): void {
   field(art, 380, 760, 4);
 }
 
-/** Mijn & Dijn's corner: one field with a fence down the middle of it. */
+/** Mijn & Dijn's corner: a field on either side, and the two of them in the middle. */
 function twins(art: Art): void {
   art.sky(HORIZON);
   art.cloud(130, 64, 0.6);
@@ -86,15 +86,6 @@ function twins(art: Art): void {
   art.ground(HORIZON, C.green);
   field(art, 30, 250, 0);
   field(art, 760, 970, 1);
-  for (let y = 320; y < 1000; y += 150) {
-    const plank: Pt[] = [
-      [492, y],
-      [508, y],
-      [508, y + 96],
-      [492, y + 96],
-    ];
-    art.shape(plank, { fill: '#c9a27a', gap: 6, w: 5, angle: 80, smooth: false });
-  }
 }
 
 function detour(art: Art): void {

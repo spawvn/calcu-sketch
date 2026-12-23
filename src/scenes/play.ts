@@ -428,7 +428,7 @@ export class PlayScene implements Scene {
       this.split.clear();
       this.ladder.clear();
       this.mech = 'cut';
-      this.cut.sync(v.division);
+      this.syncCut(v);
       this.promptStep(v);
       return;
     }
@@ -563,6 +563,12 @@ export class PlayScene implements Scene {
     say(key, { x: v.x, y: v.y }, 'stip', this.prompts > 2 && v.support !== 'see');
   }
 
+  /** The monster as the maths has it. While what is left is being typed, the chunk is off already. */
+  private syncCut(v: StepView): void {
+    if (!v.division) return;
+    this.cut.sync(v.division, v.step === 'left' ? Number(v.tokens[2]) || 0 : 0);
+  }
+
   /** What Stip says about the step in hand of a split multiplication or a ladder. */
   private promptStep(v: StepView): void {
     if (this.mech === 'cut' && v.division) {
@@ -620,7 +626,7 @@ export class PlayScene implements Scene {
   private nextStep(): void {
     this.refresh();
     const v = this.card.peek();
-    if (this.mech === 'cut' && v?.division) this.cut.sync(v.division);
+    if (this.mech === 'cut' && v?.division) this.syncCut(v);
     if (v) this.promptStep(v);
   }
 
@@ -811,8 +817,8 @@ export class PlayScene implements Scene {
           });
           await this.beat(readingMs(text));
           this.refresh();
-          const now = this.card.peek()?.division;
-          if (now) this.cut.sync(now);
+          const now = this.card.peek();
+          if (now) this.syncCut(now);
           this.mood.value = 'happy';
           break;
         }
