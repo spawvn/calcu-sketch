@@ -15,6 +15,7 @@ import {
   type MoveStyle,
   visibleMarks,
 } from './model';
+import { type Bearing, gaitFor, isPuppet, limbAngle, type Pt, type Rig, type RigLimb, rigOf } from './puppet';
 import {
   buildFrames,
   drawEye,
@@ -113,6 +114,12 @@ export class Living {
   private rattle = 0;
   private wander = { x: 0, y: 0.15, until: 0 };
   private scratch: { ink: HTMLCanvasElement; marker: HTMLCanvasElement; scale: number } | null = null;
+  /** A puppet: arms and legs drawn as parts of their own, each swinging from its joint (src/draw/puppet.ts). */
+  puppet = false;
+  private rig: Rig = { body: [], limbs: [] };
+  private bearing: Bearing = { gait: 0, stride: 0, raise: 0, t: 0 };
+  private was: Pt | null = null;
+  private cheering = false;
 
   constructor(
     public drawing: Drawing,
@@ -125,6 +132,7 @@ export class Living {
     this.marks = visibleMarks(drawing);
     this.box = bounds(drawing);
     this.eyes = eyesOf(this.marks);
+    this.joint();
   }
 
   /** Call after the drawing was edited. */
@@ -134,6 +142,21 @@ export class Living {
     this.box = bounds(this.drawing);
     this.eyes = eyesOf(this.marks);
     this.scratch = null;
+    this.joint();
+  }
+
+  /** Sorts the lines of a puppet into its body and its limbs, and finds where each limb hangs from. */
+  private joint(): void {
+    this.puppet = isPuppet(this.marks);
+    this.rig = this.puppet ? rigOf(this.marks) : { body: [], limbs: [] };
+  }
+
+  /** How a puppet holds its limbs right now: an angle for each limb it has, in radians. */
+  get pose(): Partial<Record<RigLimb['limb'], number>> {
+    const bearing = { ...this.bearing, t: this.alive ? this.t : 0 };
+    const pose: Partial<Record<RigLimb['limb'], number>> = {};
+    for (const l of this.rig.limbs) pose[l.limb] = limbAngle(l, bearing);
+    return pose;
   }
 
   get fit(): number {
@@ -153,6 +176,7 @@ export class Living {
     if (!this.alive) return;
     this.t += dt;
     this.rattle = Math.max(0, this.rattle - dt);
+    if (this.puppet) this.carry(dt);
     if (this.asleep) {
       this.blink = 1;
       return;
@@ -170,6 +194,24 @@ export class Living {
         y: 0.1 + Math.sin(a * 1.7) * 0.35,
         until: this.t + 900 + ((this.t * 3) % 1800),
       };
+    }
+  }
+
+  /** A puppet's legs go with the ground it covers, and its arms go up when it is in the air or cheering. */
+  private carry(dt: number): void {
+    const b = this.bearing;
+    const moved = this.was ? Math.hypot(this.x - this.was.x, this.y - this.was.y) : 0;
+    this.was = { x: this.x, y: this.y };
+    const walking = moved > 0.05 && !this.asleep;
+    if (walking) b.gait += gaitFor(moved, this.size);
+    const inAir = Math.min(1, Math.max(0, this.lift) / Math.max(1, this.height * 0.25));
+    const raise = this.asleep ? 0 : this.cheering ? 1 : inAir;
+    b.stride += ((walking ? 1 : 0) - b.stride) * Math.min(1, dt / 90);
+    b.raise += (raise - b.raise) * Math.min(1, dt / 110);
+    // come to rest with both feet under it
+    if (!walking && b.stride < 0.02) {
+      b.stride = 0;
+      b.gait = 0;
     }
   }
 
@@ -221,16 +263,39 @@ export class Living {
     ctx.translate(-(b.x + b.w / 2), -(b.y + b.h));
     if (this.drawn < 1) this.drawPartial(ctx, pagePx * fit);
     else {
-      const frames = this.cache.get(this.drawing.id, this.drawing.rev, this.marks, pagePx * fit, this.alive);
-      if (frames) {
-        const i =
-          frames.canvases.length > 1 && !isCalm() ? Math.floor(this.t / BOIL_MS) % frames.canvases.length : 0;
-        const c = frames.canvases[i] as HTMLCanvasElement;
-        ctx.drawImage(c, frames.box.x, frames.box.y, frames.box.w, frames.box.h);
-      }
+      if (this.puppet) this.drawParts(ctx, pagePx * fit);
+      else this.drawLayer(ctx, this.drawing.id, this.marks, pagePx * fit);
       for (const e of this.eyes) drawEye(ctx, e, this.eyeLook(e));
     }
     ctx.restore();
+  }
+
+  /** One cached picture of some of the drawing's lines, shimmering if it is alive. */
+  private drawLayer(ctx: Ctx, id: string, marks: readonly Mark[], pxPerUnit: number): void {
+    const frames = this.cache.get(id, this.drawing.rev, marks, pxPerUnit, this.alive);
+    if (!frames) return;
+    const i =
+      frames.canvases.length > 1 && !isCalm() ? Math.floor(this.t / BOIL_MS) % frames.canvases.length : 0;
+    const c = frames.canvases[i] as HTMLCanvasElement;
+    ctx.drawImage(c, frames.box.x, frames.box.y, frames.box.w, frames.box.h);
+  }
+
+  /** A puppet: the legs behind the body, the arms in front of it, each turned about its joint. */
+  private drawParts(ctx: Ctx, pxPerUnit: number): void {
+    // a still picture holds its limbs exactly as they were drawn
+    const bearing = { ...this.bearing, t: this.alive ? this.t : 0 };
+    const id = this.drawing.id;
+    const limb = (l: RigLimb): void => {
+      ctx.save();
+      ctx.translate(l.joint.x, l.joint.y);
+      ctx.rotate(limbAngle(l, bearing));
+      ctx.translate(-l.joint.x, -l.joint.y);
+      this.drawLayer(ctx, `${id}#${l.limb}`, l.marks, pxPerUnit);
+      ctx.restore();
+    };
+    for (const l of this.rig.limbs) if (l.limb === 'legL' || l.limb === 'legR') limb(l);
+    this.drawLayer(ctx, `${id}#body`, this.rig.body, pxPerUnit);
+    for (const l of this.rig.limbs) if (l.limb === 'armL' || l.limb === 'armR') limb(l);
   }
 
   private drawPartial(ctx: Ctx, pxPerUnit: number): void {
@@ -340,7 +405,9 @@ export class Living {
     if (dist < 2) return;
     if (Math.abs(toX - x0) > 4) this.facing = toX < x0 ? -1 : 1;
     const step = Math.max(40, this.width * 0.9);
-    if (this.move === 'hop') {
+    // a puppet with legs of its own walks on them where it would have hopped
+    const onLegs = this.puppet && this.rig.limbs.some((l) => l.limb === 'legL' || l.limb === 'legR');
+    if (this.move === 'hop' && !onLegs) {
       const hops = Math.max(1, Math.round(dist / step));
       for (let i = 1; i <= hops; i++) {
         await this.jump(
@@ -365,7 +432,9 @@ export class Living {
         this.x = x0 + (toX - x0) * e;
         this.y = y0 + (toY - y0) * e;
         const cycles = dist / step;
-        if (this.move === 'waddle') {
+        if (this.move === 'hop') {
+          this.lift = Math.abs(Math.sin(k * cycles * Math.PI * 2)) * this.height * 0.035;
+        } else if (this.move === 'waddle') {
           this.rot = rot0 + 0.13 * Math.sin(k * cycles * Math.PI * 2);
           this.lift = Math.abs(Math.sin(k * cycles * Math.PI * 2)) * this.height * 0.04;
         } else if (this.move === 'wiggle') {
@@ -395,12 +464,29 @@ export class Living {
     this.rot = rot0;
   }
 
+  /** A puppet throws its arms up and waves where it stands; any other drawing gives a little bounce. */
+  async wave(scope: Scope, ms = 900): Promise<void> {
+    this.cheering = true;
+    try {
+      await this.pop(scope, 0.07);
+      await scope.wait(ms);
+    } finally {
+      this.cheering = false;
+    }
+    await scope.wait(220);
+  }
+
   async react(scope: Scope, kind: Reaction): Promise<void> {
     if (kind === 'cheer') {
       this.asleep = false;
+      this.cheering = true;
       this.look = { x: this.x, y: this.y - this.height * 3 };
-      await this.jump(scope, this.x, this.y, this.height * 0.5, 240);
-      await this.jump(scope, this.x, this.y, this.height * 0.3, 200);
+      try {
+        await this.jump(scope, this.x, this.y, this.height * 0.5, 240);
+        await this.jump(scope, this.x, this.y, this.height * 0.3, 200);
+      } finally {
+        this.cheering = false;
+      }
       this.look = null;
     } else if (kind === 'oops') {
       this.look = { x: this.x, y: this.y + 200 };

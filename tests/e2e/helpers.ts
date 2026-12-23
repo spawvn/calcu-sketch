@@ -244,6 +244,72 @@ export async function openStudio(page: Page, id: string, kind = 'helper'): Promi
   await expect(page.getByTestId('studio')).toBeVisible();
 }
 
+/** A ring of points in page units, for a head or a body. */
+const ring = (cx: number, cy: number, rx: number, ry: number, n = 18): [number, number][] =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 - 1.2;
+    return [Math.round(cx + rx * Math.cos(a)), Math.round(cy + ry * Math.sin(a))] as [number, number];
+  });
+
+/** The limbs `drawPuppet` draws, each from its joint outward, in page units. */
+export const PUPPET_LIMBS: Record<'armL' | 'armR' | 'legL' | 'legR', [number, number][]> = {
+  armL: [
+    [392, 468],
+    [340, 560],
+    [300, 650],
+    [280, 640],
+  ],
+  armR: [
+    [608, 468],
+    [660, 560],
+    [700, 650],
+    [722, 640],
+  ],
+  legL: [
+    [446, 686],
+    [436, 800],
+    [426, 896],
+    [390, 900],
+  ],
+  legR: [
+    [554, 686],
+    [564, 800],
+    [574, 896],
+    [610, 900],
+  ],
+};
+
+/**
+ * Draws a puppet in the studio that is open, over the workshop's mannequin: a head with two eyes and a mouth,
+ * a body, and two arms and two legs, each as a part of its own. Whatever was on the page is wiped first.
+ * Leaves the workshop open, with the last leg in hand.
+ */
+export async function drawPuppet(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const scene = window.__cs.showing.value?.scene as unknown as { clear(): void };
+    scene.clear();
+  });
+  if ((await page.getByTestId('puppet-parts').count()) === 0) await page.getByTestId('tool-puppet').click();
+  await expect(page.getByTestId('puppet-parts')).toBeVisible();
+  await page.getByTestId('part-body').click();
+  await page.getByTestId('colour-10').click();
+  await mouseStroke(page, ring(500, 290, 105, 105));
+  await mouseStroke(page, ring(500, 545, 120, 150));
+  await page.getByTestId('tool-eye').click();
+  for (const x of [462, 538]) await page.mouse.click(...(await at(page, x, 270)));
+  await page.getByTestId('tool-pen').click();
+  await page.getByTestId('colour-0').click();
+  await mouseStroke(page, [
+    [460, 330],
+    [500, 350],
+    [540, 330],
+  ]);
+  for (const [part, pts] of Object.entries(PUPPET_LIMBS)) {
+    await page.getByTestId(`part-${part}`).click();
+    await mouseStroke(page, pts);
+  }
+}
+
 /** Lets game time run on, however fast the machine is. */
 export const fastForward = (page: Page, ms: number): Promise<void> =>
   page.evaluate((ms) => window.__cs.stage.fastForward(ms), ms);

@@ -4,11 +4,12 @@ import { clockNow } from '../app/game';
 import { addDrawTime } from '../app/services';
 import { layout } from '../app/state';
 import { MOVES, PALETTE, type SizeIndex } from '../draw/model';
+import { PARTS } from '../draw/puppet';
 import { C } from '../engine/sketch';
 import { type Key, t } from '../i18n';
 import type { StudioScene, StudioTool } from '../scenes/studio';
 import { SkButton } from './Button';
-import { Icon } from './Icons';
+import { Icon, PuppetIcon } from './Icons';
 import { Bubble, Stip } from './Stip';
 
 const TOOLS: StudioTool[] = ['pen', 'marker', 'eraser', 'eye'];
@@ -51,6 +52,9 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
   const size = scene.size.value;
   // read so the buttons follow what the page is doing
   void scene.busy.value;
+  // the puppet workshop: creatures only, and while it is open its parts take the place of the ways to move
+  const puppet = creature && scene.puppet.value;
+  const part = scene.part.value;
   const latched = scene.latched.value;
   const ignored = scene.ignored.value;
   const [wobble, setWobble] = useState(false);
@@ -69,7 +73,8 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
   const w2 = land ? iw : Math.floor((iw - 2 * G) * 0.36);
   const w3 = land ? iw : iw - 2 * G - w1 - w2;
   const headH = land ? 96 : 84;
-  const toolW = Math.floor((w1 - 3 * G) / 4);
+  const toolN = creature ? 5 : 4;
+  const toolW = Math.floor((w1 - (toolN - 1) * G) / toolN);
   const toolH = Math.min(toolW, land ? 72 : 64);
   const fiveW = Math.floor((w1 - 4 * G) / 5);
   const fiveH = land ? 54 : 50;
@@ -89,7 +94,22 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
   const head = (
     <div class="st-row st-head" style={{ height: `${headH}px` }}>
       <Stip size={land ? 76 : 62} />
-      <Bubble w={w1 - (land ? 92 : 76)} h={headH - 8} text={t(prompt)} testid="studio-prompt" />
+      <Bubble
+        w={w1 - (land ? 92 : 76)}
+        h={headH - 8}
+        text={
+          puppet
+            ? t(
+                part === 'body'
+                  ? 'puppet.say.body'
+                  : part.startsWith('arm')
+                    ? 'puppet.say.arm'
+                    : 'puppet.say.leg',
+              )
+            : t(prompt)
+        }
+        testid="studio-prompt"
+      />
     </div>
   );
   const tools = (
@@ -111,6 +131,20 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
           <Icon name={k} size={Math.min(44, toolH - 14)} />
         </SkButton>
       ))}
+      {creature && (
+        <SkButton
+          w={toolW}
+          h={toolH}
+          seed={44}
+          label={t('tool.puppet')}
+          testid="tool-puppet"
+          active={puppet}
+          fill={puppet ? '#d7efff' : C.white}
+          onPress={() => void scene.setPuppet(!scene.puppet.value)}
+        >
+          <PuppetIcon part="all" size={Math.min(44, toolH - 12)} />
+        </SkButton>
+      )}
     </div>
   );
   const sizes = (
@@ -195,25 +229,49 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
       ))}
     </div>
   );
-  const moves = creature && (
-    <div class="st-row">
-      {MOVES.map((m, i) => (
+  const moves = puppet ? (
+    <div class="st-row" data-testid="puppet-parts">
+      {PARTS.map((k, i) => (
         <SkButton
-          key={m}
+          key={k}
           w={moveW}
           h={moveH}
-          seed={80 + i}
-          label={t(`move.${m}` as Key)}
-          testid={`move-${m}`}
-          active={scene.drawing.move === m}
-          disabled={scene.empty}
-          fill={scene.drawing.move === m ? '#d7efff' : C.white}
-          onPress={() => void scene.setMove(m)}
+          seed={85 + i}
+          label={t(`puppet.part.${k}` as Key)}
+          testid={`part-${k}`}
+          active={part === k}
+          fill={part === k ? '#d7efff' : C.white}
+          onPress={() => {
+            scene.part.value = k;
+            // a part is drawn, not rubbed out or given eyes: back to the pen unless a marker is in hand
+            if (scene.tool.value === 'eraser' || scene.tool.value === 'eye') scene.tool.value = 'pen';
+          }}
         >
-          <Icon name={m} size={Math.min(38, moveH - 12)} />
+          <PuppetIcon part={k} size={Math.min(40, moveH - 10)} />
         </SkButton>
       ))}
     </div>
+  ) : (
+    creature && (
+      <div class="st-row">
+        {MOVES.map((m, i) => (
+          <SkButton
+            key={m}
+            w={moveW}
+            h={moveH}
+            seed={80 + i}
+            label={t(`move.${m}` as Key)}
+            testid={`move-${m}`}
+            active={scene.drawing.move === m}
+            disabled={scene.empty}
+            fill={scene.drawing.move === m ? '#d7efff' : C.white}
+            onPress={() => void scene.setMove(m)}
+          >
+            <Icon name={m} size={Math.min(38, moveH - 12)} />
+          </SkButton>
+        ))}
+      </div>
+    )
   );
   const actions = (
     <div class="st-row">

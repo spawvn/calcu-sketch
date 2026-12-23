@@ -1,9 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
+  drawPuppet,
   firstClosedChapter,
   lineOf,
   mouseStroke,
   open,
+  openStudio,
   playPage,
   releasedPages,
   screenName,
@@ -192,6 +194,13 @@ test.describe('a bot plays the released story', () => {
     }) => {
       const errors = watchErrors(page);
       await open(page, './', { lang });
+      if (lang === 'en') {
+        // this bot's hero is a puppet from the workshop: the whole story is played with arms and legs that swing
+        await openStudio(page, 'hero', 'hero');
+        await drawPuppet(page);
+        await page.getByTestId('done').click();
+        await expect.poll(() => screenName(page)).toBe('cover');
+      }
       await page.evaluate(() => window.__cs.setAnswerMs(2500));
       await speedUp(page);
       const lines: string[] = [];

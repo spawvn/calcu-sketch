@@ -9,8 +9,8 @@
  * Every drawing in them is a stand-in the game draws itself, and the player is a script.
  */
 import { mkdirSync } from 'node:fs';
-import { type Browser, type Page, test } from '@playwright/test';
-import { fastForward, mouseStroke, open, speedUp, typeAnswer, untilReady } from './helpers';
+import { type Browser, expect, type Page, test } from '@playwright/test';
+import { drawPuppet, fastForward, mouseStroke, open, speedUp, typeAnswer, untilReady } from './helpers';
 
 const OUT = process.env.TOUR ?? '';
 const DOCS = process.env.TOUR_DOCS === '1';
@@ -43,12 +43,23 @@ const DOCS_SET: Record<string, string[]> = {
     'homework-found',
     'homework-right',
     'studio',
+    'puppet-workshop',
+    'puppet-waves',
     'my-pages',
     'parent',
     'parent-grid',
     'parent-settings',
   ],
-  'port-nl': ['cover', 'cut', 'total-with-layout', 'workshop', 'tower-high', 'homework-found', 'studio'],
+  'port-nl': [
+    'cover',
+    'cut',
+    'total-with-layout',
+    'workshop',
+    'tower-high',
+    'homework-found',
+    'studio',
+    'puppet-workshop',
+  ],
   'land-en': [
     'cover',
     'map-start',
@@ -58,6 +69,7 @@ const DOCS_SET: Record<string, string[]> = {
     'workshop-cut',
     'tower-high',
     'homework-found',
+    'puppet-workshop',
     'parent',
   ],
 };
@@ -159,8 +171,19 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
     if (DOCS && !DOCS_SET[v.name]?.includes(name)) return;
     await speedUp(page, 1);
     await page.waitForTimeout(settle);
-    if (DOCS) await page.screenshot({ path: `${OUT}/${v.name}-${name}.jpg`, type: 'jpeg', quality: 72 });
-    else await page.screenshot({ path: `${OUT}/${v.name}/${String(n).padStart(2, '0')}-${name}.png` });
+    // little movements are stilled for the picture: what came in has arrived, and Stip is not caught blinking
+    if (DOCS)
+      await page.screenshot({
+        path: `${OUT}/${v.name}-${name}.jpg`,
+        type: 'jpeg',
+        quality: 72,
+        animations: 'disabled',
+      });
+    else
+      await page.screenshot({
+        path: `${OUT}/${v.name}/${String(n).padStart(2, '0')}-${name}.png`,
+        animations: 'disabled',
+      });
     await speedUp(page, 12);
   };
   // an answer typed at once counts as a slip of the finger: the tour wants the real act-outs
@@ -435,6 +458,34 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
     [580, 780],
   ]);
   await shot('studio');
+
+  // the puppet workshop: the hero drawn again, part by part over the mannequin
+  await go(page, {
+    name: 'studio',
+    id: 'hero',
+    kind: 'hero',
+    prompt: 'studio.hero',
+    back: { name: 'cover' },
+  });
+  await expect(page.getByTestId('studio')).toBeVisible();
+  await drawPuppet(page);
+  await shot('puppet-workshop');
+  if (v.full) {
+    // closing the workshop: the puppet walks a little way and waves
+    await speedUp(page, 1);
+    await page.getByTestId('tool-puppet').click();
+    await page.waitForFunction(() => {
+      const scene = window.__cs.showing.value?.scene as unknown as {
+        sprite: { pose: { armL?: number } } | null;
+      };
+      return Math.abs(scene.sprite?.pose.armL ?? 0) > 1.6;
+    });
+    await shot('puppet-waves', 0);
+    await page.waitForFunction(() => {
+      const scene = window.__cs.showing.value?.scene as unknown as { busy: { value: boolean } };
+      return !scene.busy.value;
+    });
+  }
   if (v.full) {
     await go(page, { name: 'pages' });
     await shot('my-pages', 900);

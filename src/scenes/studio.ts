@@ -27,6 +27,7 @@ import {
   undo,
   visibleMarks,
 } from '../draw/model';
+import { isPuppet, MANNEQUIN, type Part } from '../draw/puppet';
 import {
   drawEye,
   eyesOf,
@@ -59,6 +60,13 @@ export class StudioScene implements Scene {
   readonly ignored = signal(0);
   /** True while the page is showing something off (a doodle drawing itself, a creature trying its walk). */
   readonly busy = signal(false);
+  /**
+   * The puppet workshop: a faint mannequin on the page, and arms and legs drawn as parts of their own, so
+   * the drawing walks and waves from real joints (src/draw/puppet.ts).
+   */
+  readonly puppet = signal(false);
+  /** The part that is being drawn while the workshop is open. */
+  readonly part = signal<Part>('body');
 
   private scope: Scope | null = null;
   private ink: Layer | null = null;
@@ -75,6 +83,8 @@ export class StudioScene implements Scene {
     private onPen: (hasPressure: boolean) => void = () => {},
   ) {
     this.capture.penHasPressure = penHasPressure;
+    // a drawing that is a puppet already opens with its workshop
+    this.puppet.value = isPuppet(visibleMarks(drawing));
   }
 
   get canUndo(): boolean {
@@ -204,6 +214,9 @@ export class StudioScene implements Scene {
   }
 
   private commit(mark: StrokeMark): void {
+    // in the puppet workshop a line belongs to the part that is being drawn; the eraser rubs out any of them
+    const part = this.part.value;
+    if (this.puppet.value && part !== 'body' && mark.tool !== 'eraser') mark.limb = part;
     addMark(this.drawing, mark, Date.now());
     if (this.ink && this.marker) paintStroke(mark, this.ink.ctx, this.marker.ctx);
     this.touched();
@@ -287,14 +300,28 @@ export class StudioScene implements Scene {
 
   /** Sets how the creature moves and lets it show it, once, on the page. */
   async setMove(style: MoveStyle): Promise<void> {
-    const scope = this.scope;
-    if (this.busy.value || !scope) return;
+    if (this.busy.value || !this.scope) return;
     const keep = this.drawing.builtin;
     this.drawing.move = style;
     this.drawing.rev++;
     this.drawing.updated = Date.now();
     this.drawing.builtin = keep;
     this.touched();
+    await this.showOff(false);
+  }
+
+  /** Opens or closes the puppet workshop. A puppet shows what it can do when the workshop closes. */
+  async setPuppet(on: boolean): Promise<void> {
+    if (this.busy.value || this.puppet.value === on) return;
+    this.puppet.value = on;
+    this.part.value = 'body';
+    if (!on && isPuppet(visibleMarks(this.drawing))) await this.showOff(true);
+  }
+
+  /** The drawing walks a little way and back on the page; a puppet also throws its arms up on the way. */
+  private async showOff(wave: boolean): Promise<void> {
+    const scope = this.scope;
+    if (this.busy.value || !scope) return;
     const b = bounds(this.drawing);
     if (!b) return;
     const sprite = new Living(this.drawing, this.frames);
@@ -309,7 +336,8 @@ export class StudioScene implements Scene {
     const dir = right >= b.x ? 1 : -1;
     const room = Math.min(220, Math.max(70, (dir > 0 ? right : b.x) - 16));
     await sprite.travel(scope, home.x + dir * room, home.y);
-    await scope.wait(140);
+    if (wave) await sprite.wave(scope);
+    else await scope.wait(140);
     await sprite.travel(scope, home.x, home.y);
     sprite.facing = 1;
     await scope.wait(60);
@@ -334,6 +362,7 @@ export class StudioScene implements Scene {
       for (let i = 0; i < eyes && i < all.length; i++) drawEye(ctx, all[i] as EyeMark);
       return;
     }
+    if (this.puppet.value) this.mannequin(ctx);
     const pv = this.capture.preview();
     ctx.save();
     ctx.globalAlpha = MARKER_ALPHA;
@@ -344,6 +373,46 @@ export class StudioScene implements Scene {
     if (pv && pv.tool === 'pen') this.fillLive(ctx, pv);
     for (const e of eyesOf(marks)) drawEye(ctx, e);
     if (this.liveEye) drawEye(ctx, this.liveEye);
+  }
+
+  /** The mannequin of the puppet workshop, in faint blue pencil under the drawing. It is never part of it. */
+  private mannequin(ctx: CanvasRenderingContext2D): void {
+    const m = MANNEQUIN;
+    const part = this.part.value;
+    const faint = 'rgba(86, 134, 204, 0.3)';
+    const strong = 'rgba(63, 111, 224, 0.8)';
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // arms and legs: a soft band from the joint to where a hand or a foot would be
+    for (const limb of ['legL', 'legR', 'armL', 'armR'] as const) {
+      const on = part === limb;
+      const j = m.joints[limb];
+      const e = m.ends[limb];
+      ctx.setLineDash([]);
+      ctx.strokeStyle = on ? 'rgba(63, 111, 224, 0.2)' : 'rgba(86, 134, 204, 0.1)';
+      ctx.lineWidth = 58;
+      ctx.beginPath();
+      ctx.moveTo(j.x, j.y);
+      ctx.lineTo(e.x, e.y);
+      ctx.stroke();
+      ctx.fillStyle = on ? strong : faint;
+      ctx.beginPath();
+      ctx.arc(j.x, j.y, on ? 11 : 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // head and body: a dashed outline
+    const on = part === 'body';
+    ctx.strokeStyle = on ? strong : faint;
+    ctx.lineWidth = on ? 5 : 4;
+    ctx.setLineDash([14, 14]);
+    ctx.beginPath();
+    ctx.arc(m.head.x, m.head.y, m.head.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(m.body.x, m.body.y, m.body.rx, m.body.ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   private blit(ctx: CanvasRenderingContext2D): void {

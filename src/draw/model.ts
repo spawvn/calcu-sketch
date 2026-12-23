@@ -34,9 +34,15 @@ export const TOOL_SIZES: Record<Tool, readonly [number, number, number]> = {
   eraser: [24, 40, 64],
 };
 
+/** The parts of a puppet that swing from a joint. A stroke without one belongs to the body. */
+export const LIMBS = ['legL', 'legR', 'armL', 'armR'] as const;
+export type Limb = (typeof LIMBS)[number];
+
 export interface StrokeMark {
   k: 's';
   tool: Tool;
+  /** Set when the stroke was drawn as an arm or a leg in the puppet workshop (src/draw/puppet.ts). */
+  limb?: Limb;
   /** Index into PALETTE (ignored for the eraser). */
   c: number;
   /** Width in page units. */
@@ -257,13 +263,15 @@ export function sanitizeDrawing(raw: unknown): Drawing | null {
         }
         if (p.length >= 3) {
           const c = typeof q.c === 'number' ? Math.max(0, Math.min(PALETTE.length - 1, Math.round(q.c))) : 0;
-          out.push({
+          const stroke: StrokeMark = {
             k: 's',
             tool: q.tool,
             c,
             w: typeof q.w === 'number' && q.w > 0 ? Math.min(200, q.w) : 9,
             p,
-          });
+          };
+          if (LIMBS.includes(q.limb as Limb)) stroke.limb = q.limb as Limb;
+          out.push(stroke);
         }
       }
     }

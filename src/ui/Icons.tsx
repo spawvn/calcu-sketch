@@ -162,6 +162,58 @@ const paths: Record<IconName, ComponentChildren> = {
   ),
 };
 
+/**
+ * The little mannequin of the puppet workshop. With a part named, that part is in ink and the rest is faint:
+ * the button for "now draw this arm". With 'all' it is the whole figure with its joints, for the workshop's own button.
+ */
+export function PuppetIcon({
+  part,
+  size = 40,
+}: {
+  part: 'all' | 'body' | 'armL' | 'armR' | 'legL' | 'legR';
+  size?: number;
+}) {
+  const FAINT = '#c9c4d2';
+  const ink = (p: typeof part) => (part === 'all' || part === p ? INK : FAINT);
+  const wide = (p: typeof part) => (part === p ? 4.6 : 3.2);
+  const limb = (p: 'armL' | 'armR' | 'legL' | 'legR', d: string) => (
+    <path d={d} stroke={ink(p)} stroke-width={wide(p)} />
+  );
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      width={size}
+      height={size}
+      fill="none"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      {limb('legL', 'M21 33l-3 11')}
+      {limb('legR', 'M27 33l3 11')}
+      <ellipse
+        cx="24"
+        cy="25"
+        rx="7.5"
+        ry="9.5"
+        fill="#fffdf6"
+        stroke={ink('body')}
+        stroke-width={wide('body')}
+      />
+      <circle cx="24" cy="9" r="6" fill="#fffdf6" stroke={ink('body')} stroke-width={wide('body')} />
+      {limb('armL', 'M17 20l-9 9')}
+      {limb('armR', 'M31 20l9 9')}
+      {part === 'all' &&
+        [
+          [17, 20],
+          [31, 20],
+          [21, 33],
+          [27, 33],
+        ].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6" fill="#ff6a3d" stroke="none" />)}
+    </svg>
+  );
+}
+
 export function Icon({ name, size = 40 }: { name: IconName; size?: number }) {
   return (
     <svg
