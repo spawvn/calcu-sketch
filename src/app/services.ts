@@ -2,12 +2,17 @@
 import { signal } from '@preact/signals';
 import { type Drawing, type DrawingKind, newDrawing } from '../draw/model';
 import { type Lang, lang } from '../i18n';
+import { setSound } from '../platform/audio';
 import { Store } from '../platform/storage';
 
 export interface Settings {
   /** Null until it has been chosen at first launch. */
   lang: Lang | null;
   sound: boolean;
+  /** The device voice reads the captions out. */
+  voice: boolean;
+  /** A voice picked on the grown-ups page; null lets the game choose one for the language. */
+  voiceName: string | null;
   music: boolean;
   leftHanded: boolean;
   /** True once a pen has shown real pressure on this device. */
@@ -17,6 +22,8 @@ export interface Settings {
 const DEFAULTS: Settings = {
   lang: null,
   sound: true,
+  voice: true,
+  voiceName: null,
   music: false,
   leftHanded: false,
   penHasPressure: false,
@@ -49,6 +56,7 @@ export async function boot(appVersion: string): Promise<void> {
     for (const d of await store.listDrawings()) drawings.set(d.id, d);
     const saved = await store.get<Partial<Settings>>('settings');
     settings.value = { ...DEFAULTS, ...saved };
+    setSound(settings.value.sound);
   } catch {
     // no storage at all (a private window, a locked-down browser): the game still runs, for this visit only
     store = null;
@@ -68,6 +76,7 @@ export async function boot(appVersion: string): Promise<void> {
 export function updateSettings(patch: Partial<Settings>): void {
   settings.value = { ...settings.value, ...patch };
   if (patch.lang) lang.value = patch.lang;
+  if (patch.sound !== undefined) setSound(patch.sound);
   void store?.set('settings', settings.value);
 }
 

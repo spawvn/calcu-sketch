@@ -8,6 +8,7 @@ import { boot, getStore, settings } from './app/services';
 import { debugOn, layout, param } from './app/state';
 import { watchForUpdate } from './app/update';
 import { Stage } from './engine/stage';
+import { initAudio } from './platform/audio';
 import { APP_VERSION, watchPointers } from './platform/device';
 import { blockBrowserGestures } from './platform/gestures';
 import { readInsets } from './platform/insets';
@@ -19,6 +20,7 @@ const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 
 blockBrowserGestures();
+initAudio();
 watchPointers();
 
 const stage = new Stage(canvas, { insets: readInsets });
