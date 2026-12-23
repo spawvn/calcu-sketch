@@ -25,6 +25,7 @@ export class MapScene implements Scene {
   private frames = new FrameCache();
   private hero: Living;
   private blot = new Blot(936);
+  private rainbow = false;
   private time = 0;
 
   constructor(
@@ -54,6 +55,15 @@ export class MapScene implements Scene {
     b.ry = 44;
     b.mood = 'asleep';
     b.belly = '936';
+    if (story.ended) {
+      // cut down to size: small, awake, and every colour in turn
+      b.rx = 56;
+      b.ry = 36;
+      b.y = 52;
+      b.mood = 'giggle';
+      b.belly = '';
+      this.rainbow = true;
+    }
   }
 
   enter(stage: Stage): void {
@@ -102,6 +112,7 @@ export class MapScene implements Scene {
     this.time += dt;
     this.hero.update(dt);
     this.blot.update(dt);
+    if (this.rainbow) this.blot.color = `hsl(${Math.round(this.time / 14) % 360}, 82%, 60%)`;
   }
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {

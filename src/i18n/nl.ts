@@ -248,7 +248,9 @@ export const nl: Record<Key, string> = {
   'boss.twins.wakes': 'Van mij! … Nee, wacht. Van ons. Jij krijgt de hoed op maandag.',
   'boss.twins.done': 'De Tulpenvelden zijn weer rood, en de tweeling deelt de hoed. Meestal.',
   'prompt.cut.first':
-    '{x} is te groot om in één keer te verdelen. Snijd er een stuk af dat {y} makkelijk kan delen. De stippellijntjes zijn goede plekken. Typ het stuk!',
+    '{x} is te groot om zo te verdelen. Snijd er bij een stippellijn een stuk af. Typ het stuk!',
+  'prompt.cut.first.own':
+    '{x} is te groot om zo te verdelen. Snijd er een stuk af dat {y} makkelijk kan delen.',
   'prompt.cut': 'Welk stuk van {x} kan {y} makkelijk delen?',
   'prompt.cut.more': 'Er is nog {x} over. Welk stuk kan {y} nu makkelijk delen?',
   'prompt.left': 'Hoeveel is er over van het monster? {x} − {y}.',
@@ -267,6 +269,25 @@ export const nl: Record<Key, string> = {
   'play.wrong.wrongTotal': 'Tel de stukjes nog eens op: elk bed kreeg ze allemaal.',
   'studio.c4p1': 'Wat groeit er in de bloembedden? Teken een tulp!',
   'studio.c4p3': 'Wie houdt de vogels bij de tulpen weg? Teken een vogelverschrikker!',
+  'page.c5p1.intro':
+    'Het Inktkasteel! De monsters hier zijn groot: honderden. Snijd eerst het grote stuk eraf, en verdeel dan zoals altijd.',
+  'page.c5p2.intro':
+    'De trap. Hier zijn geen stippellijntjes: jij kiest de sneden. Mijn ladder gaat nu tot de honderden.',
+  'page.c5p3.intro':
+    'De inktkelder. Sommige monsters hebben hier twee sneden nodig: drie stukken. Gewoon één voor één.',
+  'page.c5p4.intro':
+    'De troonzaal. Bijna! Hier gaat het zoals in je schrift: eerst het blaadje, dan het monster.',
+  'page.c5boss.intro':
+    'Daar is hij. De Grote Klodder, met 936 op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan … snijden we hem.',
+  'boss.blot.wakes': 'Oooh. Dat lucht op. Ik zat ZO vol. Ben ik dat? Ik heb alle kleuren!',
+  'boss.blot.done': '936 : 4 = 234. Je hebt de Grote Klodder op maat gesneden. Alle kleuren zijn vrij!',
+  'ending.1': 'Het is je gelukt! De Grote Klodder is weer klein. En kijk hem eens: alle kleuren tegelijk.',
+  'ending.2':
+    'Hij zegt dat hij ZO vol zat. Nu wil hij alleen nog met ons verven. Eerlijk gedeeld, natuurlijk.',
+  'ending.3': 'Krabbelland heeft al zijn kleuren terug. En iedereen in deze optocht is door jou getekend!',
+  'ending.4': 'Einde! … Nou ja, bijna. Je schetsboek heeft nog bladzijden over. Tot zo op de kaart!',
+  'studio.c5p1': 'De kasteelpoort zit op slot. Teken een sleutel!',
+  'studio.c5boss': 'Wie de Grote Klodder op maat snijdt, verdient een kroon. Teken die van jou!',
   'play.scratch': 'Kladblaadje',
   'play.scratch.wipe': 'Wissen',
   'play.scratch.close': 'Klaar',

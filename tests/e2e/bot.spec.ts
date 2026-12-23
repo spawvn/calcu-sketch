@@ -17,6 +17,7 @@ async function playChapters(
   page: Page,
   answer: (expected: number, n: number) => number,
   lines: string[] = [],
+  seen: { ending?: boolean } = {},
 ): Promise<string[]> {
   const played: string[] = [];
   await page.getByTestId('door-adventure').click();
@@ -32,6 +33,15 @@ async function playChapters(
     await expect.poll(() => screenName(page)).toBe('play');
     await playPage(page, answer);
     await page.getByTestId('play-next').click();
+    await expect.poll(() => screenName(page)).not.toBe('play');
+    if ((await screenName(page)) === 'scene') {
+      // after the last page of the story: the ending, line by line
+      seen.ending = true;
+      for (let n = 0; n < 8 && (await screenName(page)) === 'scene'; n++) {
+        await page.getByTestId('scene-next').click();
+        await page.waitForTimeout(150);
+      }
+    }
     await expect.poll(() => screenName(page)).toBe('map');
     // what Stip says on the map after this page
     await expect(page.getByTestId('caption')).not.toBeEmpty();
@@ -54,7 +64,8 @@ test.describe('a bot plays the released story', () => {
       await page.evaluate(() => window.__cs.setAnswerMs(2500));
       await speedUp(page);
       const lines: string[] = [];
-      const played = await playChapters(page, (e) => e, lines);
+      const seen: { ending?: boolean } = {};
+      const played = await playChapters(page, (e) => e, lines, seen);
       // every released page was played, in order; a detour may come between two places
       expect(story(played)).toEqual(releasedPages());
       // after the third page of the day Stip yawns and suggests keeping the rest for tomorrow; it is only a suggestion
@@ -67,6 +78,14 @@ test.describe('a bot plays the released story', () => {
         expect(now.next).toBe(`c${closed}p1`);
         await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'false');
         await expect(page.getByTestId('caption')).toContainText(lang === 'nl' ? 'getekend' : 'being drawn');
+      } else {
+        // the whole story is out: the Great Blot is cut down to size, the ending was shown, the map says so
+        expect(seen.ending).toBe(true);
+        expect(now.ended).toBe(true);
+        expect(now.next).toBeNull();
+        await expect(page.getByTestId('caption')).toContainText(
+          lang === 'nl' ? 'kleur terug' : 'colour back',
+        );
       }
       expect(errors).toEqual([]);
     });
@@ -82,6 +101,7 @@ test.describe('a bot plays the released story', () => {
     expect(story(played)).toEqual(releasedPages());
     const now = await page.evaluate(() => window.__cs.game.story.value);
     expect(now.done).toContain(`c${closed - 1}boss`);
+    if (closed > 5) expect(now.ended).toBe(true);
     expect(errors).toEqual([]);
   });
 });

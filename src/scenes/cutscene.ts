@@ -22,11 +22,14 @@ export interface CutsceneDef {
   drop?: boolean;
   /** The Great Blot lies on the castle. */
   blot?: boolean;
+  /** The ending: the castle in colour, the Blot small and in every colour, and a parade of the player's drawings. */
+  ending?: boolean;
 }
 
 export const CUTSCENES: Record<string, CutsceneDef> = {
   arrive: { lines: ['intro.1', 'intro.2', 'intro.3', 'intro.4'], picture: 'blank-page', drop: true },
   blot: { lines: ['blot.1', 'blot.2', 'blot.3', 'blot.4'], picture: 'castle', blot: true },
+  ending: { lines: ['ending.1', 'ending.2', 'ending.3', 'ending.4'], picture: 'castle', ending: true },
 };
 
 export class CutScene implements Scene {
@@ -39,12 +42,36 @@ export class CutScene implements Scene {
   private cast: Living[] = [];
   private dot = { x: PAGE_W / 2, y: -60, r: 30, on: false, sx: 1, sy: 1 };
   private over = false;
+  /** The ending's parade: everything the player drew, walking past in a row that never ends. */
+  private parade: Living[] = [];
+  private t = 0;
 
   constructor(
     readonly def: CutsceneDef,
-    drawings: { hero?: Drawing; helper?: Drawing },
+    drawings: { hero?: Drawing; helper?: Drawing; all?: Drawing[] },
     private onEnd: () => void,
   ) {
+    if (def.ending) {
+      // small, in every colour, and relieved
+      const b = new Blot(936);
+      b.x = 500;
+      b.y = 250;
+      b.rx = 92;
+      b.ry = 62;
+      b.mood = 'giggle';
+      this.blot = b;
+      const all = (drawings.all ?? []).filter((d) => d.marks.length > 0);
+      const cast = all.length ? all : [drawings.hero, drawings.helper].filter((d): d is Drawing => !!d);
+      cast.forEach((d, i) => {
+        const l = new Living(d, this.frames);
+        l.alive = true;
+        l.size = d.kind === 'hero' ? 170 : 130;
+        l.x = 1100 + i * 190;
+        l.y = 930 - (i % 2) * 26;
+        l.facing = -1;
+        this.parade.push(l);
+      });
+    }
     if (def.blot) {
       const b = new Blot(936);
       b.x = 500;
@@ -76,6 +103,10 @@ export class CutScene implements Scene {
     this.frames.pagePx = stage.pagePixelScale;
     const art = this.def.picture === 'castle' ? castleArt() : pageArt(this.def.picture);
     this.layers = new RevealLayers(stage, art.props, 5);
+    if (this.def.ending) {
+      sfx('win');
+      void this.layers.revealAll(scope, 1600);
+    }
     clearCaption();
     void this.begin(scope);
   }
@@ -146,12 +177,24 @@ export class CutScene implements Scene {
   update(dt: number): void {
     this.blot?.update(dt);
     for (const l of this.cast) l.update(dt);
+    if (this.def.ending) {
+      this.t += dt;
+      if (this.blot) this.blot.color = `hsl(${Math.round(this.t / 14) % 360}, 82%, 60%)`;
+      // the parade walks from right to left and comes round again
+      const span = Math.max(1300, this.parade.length * 190 + 200);
+      for (const l of this.parade) {
+        l.update(dt);
+        l.x -= dt * 0.09;
+        if (l.x < -140) l.x += span;
+      }
+    }
   }
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
     this.layers?.draw(ctx);
     this.blot?.draw(ctx);
     for (const l of this.cast) l.draw(ctx, stage.pagePixelScale);
+    for (const l of this.parade) if (l.x < 1140) l.draw(ctx, stage.pagePixelScale);
     const d = this.dot;
     if (d.on) {
       ctx.save();

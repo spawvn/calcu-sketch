@@ -1,5 +1,5 @@
 /** Stip, the last drop of colour, and what he says. Drawn as inline SVG for the panel beside the page. */
-import { useMemo } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { createRng } from '../core/rng';
 import { C, rrectPts, Sketcher, smoothPath } from '../engine/sketch';
 
@@ -95,6 +95,18 @@ export function Bubble({
     pts.splice(at, 1, [x, h * 0.72], [0, h * 0.62], [x, h * 0.46]);
     return { fill: smoothPath(pts, true), line: sk.curve(pts, { amp: 0.8, passes: 2 }) };
   }, [Math.round(w), Math.round(h), seed]);
+  // a long line is written smaller, so that it never runs out of the bubble
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let size = 23;
+    el.style.fontSize = `${size}px`;
+    while (size > 14 && el.scrollHeight > el.clientHeight) {
+      size -= 1;
+      el.style.fontSize = `${size}px`;
+    }
+  }, [text, Math.round(w), Math.round(h)]);
   return (
     <div class="bubble sk shadow" style={{ width: `${w}px`, height: `${h}px` }}>
       <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
@@ -108,7 +120,7 @@ export function Bubble({
           stroke-linejoin="round"
         />
       </svg>
-      <div class="sk-in bubble-text" data-testid={testid}>
+      <div class="sk-in bubble-text" data-testid={testid} ref={box}>
         {text}
       </div>
     </div>

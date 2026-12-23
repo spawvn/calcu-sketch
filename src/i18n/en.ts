@@ -241,8 +241,8 @@ export const en = {
   'page.c4detour.intro': 'A little detour between the tulips, to practise the cutting.',
   'boss.twins.wakes': 'Mine! … No, wait. Ours. You have the hat on Mondays.',
   'boss.twins.done': 'The Tulip Fields are red again, and the twins share their hat. Mostly.',
-  'prompt.cut.first':
-    '{x} is too big to share in one go. Cut off a chunk that {y} can share easily. The dotted lines show good places. Type the chunk!',
+  'prompt.cut.first': '{x} is too big to share in one go. Cut off a chunk at a dotted line. Type the chunk!',
+  'prompt.cut.first.own': '{x} is too big to share in one go. Cut off a chunk that {y} can share easily.',
   'prompt.cut': 'Which chunk of {x} can {y} share easily?',
   'prompt.cut.more': 'There is still {x} left. Which chunk can {y} share easily now?',
   'prompt.left': 'How much is left of the monster? {x} − {y}.',
@@ -261,6 +261,24 @@ export const en = {
   'play.wrong.wrongTotal': 'Add the shares once more: every bed got them all.',
   'studio.c4p1': 'What grows in the flowerbeds? Draw a tulip!',
   'studio.c4p3': 'Who keeps the birds off the tulips? Draw a scarecrow!',
+  'page.c5p1.intro':
+    'The Ink Castle! The monsters here are big: hundreds. Cut off the big chunk first, then share as always.',
+  'page.c5p2.intro':
+    'The stairs. No dotted lines here: you choose the cuts. My ladder goes up to the hundreds now.',
+  'page.c5p3.intro':
+    'The ink cellar. Some monsters need two cuts here: three chunks. Just take them one at a time.',
+  'page.c5p4.intro':
+    'The throne room. Nearly there! Here it goes the way of the workbook: paper first, monster after.',
+  'page.c5boss.intro':
+    'There he is. The Great Blot, 936 on his belly. Stamp to climb the stairs, share to open the locks. And then … we cut him.',
+  'boss.blot.wakes': 'Oooh. That is better. I was SO full. Is that … me? I am every colour!',
+  'boss.blot.done': '936 : 4 = 234. You cut the Great Blot down to size. All the colours are free!',
+  'ending.1': 'You did it! The Great Blot is small again. And look at him: every colour at once.',
+  'ending.2': 'He says he was SO full. Now he only wants to paint with us. Fairly shared, of course.',
+  'ending.3': 'Scribbleland has all its colours back. And everybody in this parade was drawn by you!',
+  'ending.4': 'The end! … Well, almost. Your sketchbook still has pages left. See you on the map!',
+  'studio.c5p1': 'The castle gate is locked. Draw a key!',
+  'studio.c5boss': 'Whoever cuts the Great Blot down to size earns a crown. Draw yours!',
   'play.scratch': 'Scratch paper',
   'play.scratch.wipe': 'Wipe',
   'play.scratch.close': 'Done',

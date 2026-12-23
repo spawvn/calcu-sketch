@@ -128,6 +128,21 @@ BOSSES[4] = {
   twins: true,
 };
 
+// De Grote Klodder: muddy from all the colours at once, 936 on his belly. The last sum of his page is him.
+const MUD = '#4a3728';
+BOSSES[5] = {
+  color: MUD,
+  snores: false,
+  wakes: 'boss.blot.wakes',
+  done: 'boss.blot.done',
+  rx: 214,
+  ry: 84,
+};
+
+/** The way up to the Great Blot: this many sums before the cut, the first of them stairs, the rest locks. */
+const CLIMB = 7;
+const STAIRS = 4;
+
 /** Where the Kaasbaas's tower stands. */
 const TOWER_BASE = 252;
 
@@ -264,6 +279,12 @@ export class PlayScene implements Scene {
   /** Mijn & Dijn: the second twin, and where their one hat is (0 on the first twin, 1 on the second). */
   private twin: Blot | null = null;
   private hat = 0;
+  /** The Great Blot after his sum: every colour, one after the other. */
+  private rainbow = false;
+  private clock = 0;
+  /** The way up to him: four stairs and three locks, one for every sum done before the cut. */
+  private climb = 0;
+  private climbPop = 0;
   private spots: Spot[] = [];
   private bits = new Particles(17);
   private spotPlan: Spot[] = [];
@@ -327,6 +348,7 @@ export class PlayScene implements Scene {
         twin.mood = 'grumpy';
         this.twin = twin;
       }
+      if (this.page.chapter === 5) b.belly = '936';
       this.snore.x = b.x + b.rx * 0.7;
       this.snore.y = b.y - 10;
     }
@@ -415,6 +437,7 @@ export class PlayScene implements Scene {
   private showSum(): void {
     const v = view.peek();
     this.card.value = v;
+    if (v && this.page.id === 'c5boss') this.climb = Math.max(this.climb, Math.min(CLIMB, v.n - 1));
     this.typed.value = '';
     this.verdict.value = 'none';
     this.hint.value = null;
@@ -428,6 +451,11 @@ export class PlayScene implements Scene {
       this.split.clear();
       this.ladder.clear();
       this.mech = 'cut';
+      if (this.boss && this.page.chapter === 5 && this.boss.alpha > 0) {
+        // the Great Blot comes down from his castle: the monster to cut is him
+        this.boss.alpha = 0;
+        this.cut.ink = MUD;
+      }
       this.syncCut(v);
       this.promptStep(v);
       return;
@@ -577,7 +605,14 @@ export class PlayScene implements Scene {
       const first = this.cutPrompts++ === 0;
       if (v.step === 'cut') {
         const begun = d.monster.chunks.length > 0;
-        say(begun ? 'prompt.cut.more' : first ? 'prompt.cut.first' : 'prompt.cut', { x: d.monster.left, y });
+        const key = begun
+          ? 'prompt.cut.more'
+          : !first
+            ? 'prompt.cut'
+            : d.notches.length
+              ? 'prompt.cut.first'
+              : 'prompt.cut.first.own';
+        say(key, { x: d.monster.left, y });
       } else if (v.step === 'left') say('prompt.left', { x: v.tokens[0] ?? '', y: v.tokens[2] ?? '' });
       else if (v.step === 'share') say('prompt.share', { x: v.tokens[0] ?? '', y });
       else if (v.step === 'total') say('prompt.total');
@@ -780,6 +815,12 @@ export class PlayScene implements Scene {
         this.pendingStep = true;
         break;
       case 'problemDone':
+        if (this.page.id === 'c5boss' && this.climb < CLIMB) {
+          // one stair climbed, or one lock open
+          this.climb++;
+          sfx('pop');
+          await scope.run(320, (k) => (this.climbPop = 1 - k));
+        }
         if (this.bossLook?.tower) await this.rollWheel(scope);
         if (this.twin) {
           // the hat changes heads
@@ -1015,7 +1056,7 @@ export class PlayScene implements Scene {
     const before = b.mood;
     b.mood = 'giggle';
     if (this.bossLook?.snores) this.snore.text = `z z … ${product} …`;
-    else if (!this.bossLook?.tower) {
+    else if (this.page.chapter === 2) {
       // every share drains a bucket of the bath he sits in
       b.ry = Math.max(40, b.ry - 3);
       b.y += 2;
@@ -1050,11 +1091,64 @@ export class PlayScene implements Scene {
     this.rolling = null;
   }
 
+  /** Four stairs and three locks under the castle wall: the done ones in colour. */
+  private drawClimb(ctx: CanvasRenderingContext2D): void {
+    const slot = 50;
+    const x0 = 500 - ((CLIMB - 1) * slot) / 2;
+    const base = 282;
+    ctx.save();
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < CLIMB; i++) {
+      const done = i < this.climb;
+      const pop = i === this.climb - 1 ? 1 + this.climbPop * 0.35 : 1;
+      ctx.save();
+      ctx.translate(x0 + i * slot, base);
+      ctx.scale(pop, pop);
+      ctx.strokeStyle = done ? C.ink : C.pencil;
+      if (i < STAIRS) {
+        const h = 12 + i * 8;
+        ctx.fillStyle = done ? C.yellow : C.white;
+        ctx.fillRect(-19, -h, 38, h);
+        ctx.strokeRect(-19, -h, 38, h);
+      } else {
+        // a padlock: shut and grey, or open and green
+        ctx.beginPath();
+        if (done) ctx.arc(9, -24, 9, Math.PI, Math.PI * 2.1);
+        else ctx.arc(0, -22, 9, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = done ? C.green : C.greyWash;
+        ctx.fillRect(-14, -22, 28, 22);
+        ctx.strokeRect(-14, -22, 28, 22);
+        ctx.fillStyle = done ? C.ink : C.pencil;
+        ctx.beginPath();
+        ctx.arc(0, -11, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   private async bossWakes(scope: Scope): Promise<void> {
     const b = this.boss;
     if (!b) return;
     b.mood = 'giggle';
     sfx('wake');
+    if (this.page.chapter === 5) {
+      // cut down to size: small, in every colour, and relieved
+      b.belly = '';
+      b.rx = 86;
+      b.ry = 58;
+      b.y = 150;
+      b.alpha = 1;
+      this.rainbow = true;
+      const line = say('boss.blot.wakes');
+      await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
+      await this.beat(readingMs(line));
+      return;
+    }
     const text = say(this.bossLook?.wakes ?? 'boss.snurk.wakes');
     await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
     b.mood = 'awake';
@@ -1118,12 +1212,17 @@ export class PlayScene implements Scene {
     this.sleeper?.update(dt);
     this.boss?.update(dt);
     this.twin?.update(dt);
+    if (this.rainbow && this.boss) {
+      this.clock += dt;
+      this.boss.color = `hsl(${Math.round(this.clock / 14) % 360}, 82%, 60%)`;
+    }
     this.bits.update(dt);
   }
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
     this.layers?.draw(ctx);
     const b = this.boss;
+    if (this.page.id === 'c5boss') this.drawClimb(ctx);
     if (b) {
       if (this.bossLook?.tower && b.alpha > 0) this.drawTower(ctx, b.x);
       b.draw(ctx);

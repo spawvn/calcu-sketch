@@ -110,6 +110,8 @@ export const PAGE_DRAWINGS: Record<string, { id: string; kind: DrawingKind; prom
   c3p4: { id: 'c3.flag', kind: 'prop', prompt: 'studio.c3p4' },
   c4p1: { id: 'c4.tulip', kind: 'prop', prompt: 'studio.c4p1' },
   c4p3: { id: 'c4.scarecrow', kind: 'prop', prompt: 'studio.c4p3' },
+  c5p1: { id: 'c5.key', kind: 'prop', prompt: 'studio.c5p1' },
+  c5boss: { id: 'c5.crown', kind: 'prop', prompt: 'studio.c5boss' },
 };
 
 /** Pages that stamp a drawing made on an earlier page. */
@@ -122,6 +124,9 @@ export const PAGE_STAMPS: Record<string, string> = {
   c4p4: 'c4.tulip',
   c4boss: 'c4.tulip',
   c4detour: 'c4.tulip',
+  c5p2: 'c5.key',
+  c5p3: 'c5.key',
+  c5p4: 'c5.key',
 };
 
 /** Into a page from the map: through the studio first when the page asks for a drawing it does not have yet. */
@@ -153,6 +158,12 @@ export function afterPage(id: string): void {
   }
   if (id === 'p0' && settings.peek().intro === INTRO.stamp) {
     advanceIntro();
+    return;
+  }
+  if (id === 'c5boss') {
+    // the story is over: the ending, with everything the player drew
+    countPage();
+    go({ name: 'scene', id: 'ending' });
     return;
   }
   const yawn = countPage();

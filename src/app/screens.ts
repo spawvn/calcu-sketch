@@ -15,7 +15,7 @@ import { StudioScene } from '../scenes/studio';
 import { afterScene, isReleased, mapLine, PAGE_DRAWINGS, PAGE_STAMPS } from './flow';
 import { resolvePage, story } from './game';
 import { type Screen, screen } from './nav';
-import { ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
+import { allDrawings, ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
 import { say } from './talk';
 
 export interface Showing {
@@ -67,8 +67,10 @@ function makeScene(s: Screen): Scene {
     }
     case 'scene': {
       const def = CUTSCENES[s.id] ?? (CUTSCENES.arrive as CutsceneDef);
-      return new CutScene(def, { hero: own('hero', 'hero'), helper: own('helper', 'helper') }, () =>
-        afterScene(s.id),
+      return new CutScene(
+        def,
+        { hero: own('hero', 'hero'), helper: own('helper', 'helper'), all: def.ending ? allDrawings() : [] },
+        () => afterScene(s.id),
       );
     }
     case 'map': {

@@ -78,6 +78,8 @@ export class CutView {
   ladderOpen = false;
   /** The colour inside the monster: the one this place lost. */
   colour: string = C.red;
+  /** The monster's own colour: ink, or mud for the Great Blot. */
+  ink: string = INK;
   private away = 0;
   private key = '';
 
@@ -103,6 +105,7 @@ export class CutView {
     this.ladderOpen = false;
     this.key = '';
     this.away = 0;
+    this.ink = INK;
   }
 
   // ---------- where things are ----------
@@ -175,7 +178,7 @@ export class CutView {
     const m = this.monster;
     m.x = this.mx;
     m.y = this.my;
-    m.color = INK;
+    m.color = this.ink;
     m.mood = 'grumpy';
     m.sx = 1;
     m.sy = 1;
@@ -590,7 +593,7 @@ export class CutView {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
-      ctx.fillStyle = INK;
+      ctx.fillStyle = this.ink;
       ctx.beginPath();
       ctx.ellipse(0, 0, r * 1.2, r, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -607,7 +610,7 @@ export class CutView {
         color: '#ffffff',
       });
     }
-    ctx.fillStyle = INK;
+    ctx.fillStyle = this.ink;
     for (const l of this.lumps) {
       ctx.beginPath();
       ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
@@ -721,7 +724,7 @@ export class CutView {
     ctx.restore();
     if (!this.ladderOpen) return;
     const rungs = [...s.ladder].reverse();
-    const step = Math.min(44, 380 / rungs.length);
+    const step = Math.min(44, 330 / rungs.length);
     const w = 250;
     const h = rungs.length * step + 30;
     ctx.save();
@@ -759,8 +762,17 @@ export class CutView {
     ctx.restore();
     ctx.save();
     ctx.font = `700 ${size}px ${FONT_NUM}`;
-    const eq = x + w * 0.6;
     const gap = size * 0.34;
+    // the '=' column: at three fifths of the card, or further right when a long line needs the room
+    const width = (t: string): number => (t === '?' || t === '_' ? size * 1.5 : ctx.measureText(t).width);
+    let before = 0;
+    for (const line of lines) {
+      if (line.type !== 'head' && line.type !== 'share' && line.type !== 'total') continue;
+      const at = line.cells.indexOf('=');
+      const cells = at < 0 ? line.cells : line.cells.slice(0, at);
+      before = Math.max(before, cells.reduce((sum, c) => sum + width(c) + gap, 0) + line.sub * 12);
+    }
+    const eq = Math.min(Math.max(x + w * 0.6, x + 16 + before + gap * 2), x + w - 20 - size * 2.4);
     const cell = (text: string, cx: number, cy: number, align: 'left' | 'right' | 'center'): number => {
       const blank = text === '?' || text === '_';
       const tw = blank ? size * 1.5 : ctx.measureText(text).width;

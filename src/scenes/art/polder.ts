@@ -3,6 +3,7 @@
 import { createRng } from '../../core/rng';
 import { C, type Pt, Sketcher } from '../../engine/sketch';
 import { CANAL_THEMES } from './canals';
+import { CASTLE_THEMES } from './castle';
 import { CHEESE_THEMES } from './cheese';
 import { Art } from './scenery';
 import { TULIP_THEMES } from './tulips';
@@ -185,6 +186,7 @@ const THEMES: Record<string, (art: Art) => void> = {
   ...CANAL_THEMES,
   ...CHEESE_THEMES,
   ...TULIP_THEMES,
+  ...CASTLE_THEMES,
 };
 
 /** The picture for a page's theme. A theme without a picture of its own gets the meadow. */

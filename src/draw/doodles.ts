@@ -551,6 +551,59 @@ export function scarecrow(seed: number | string = 'scarecrow'): Doodle {
   };
 }
 
+/** A key for the castle gate: a ring, a shaft and two teeth. */
+export function key(seed: number | string = 'key'): Doodle {
+  const rng = createRng(seed);
+  const ring = blobRing(rng, 330, 500, 110, 110, 0.03);
+  const hole = blobRing(rng, 330, 500, 48, 48, 0.03);
+  const shaft: Pt[] = [
+    [440, 500],
+    [780, 500],
+  ];
+  const teeth: Pt[] = [
+    [700, 500],
+    [700, 590],
+    [740, 590],
+    [740, 520],
+    [780, 520],
+    [780, 600],
+  ];
+  return {
+    marks: [
+      scribble(rng, ring, 5, 34, 0.4),
+      loop(rng, ring, INK, 11),
+      loop(rng, hole, INK, 9),
+      line(rng, shaft, 'pen', INK, 14),
+      line(rng, teeth, 'pen', INK, 12),
+    ],
+    move: 'float',
+  };
+}
+
+/** A crown with three points and a jewel. */
+export function crown(seed: number | string = 'crown'): Doodle {
+  const rng = createRng(seed);
+  const band: Pt[] = [
+    [280, 640],
+    [250, 380],
+    [380, 500],
+    [500, 330],
+    [620, 500],
+    [750, 380],
+    [720, 640],
+  ];
+  const jewel = blobRing(rng, 500, 570, 36, 36, 0.03);
+  return {
+    marks: [
+      scribble(rng, band, 5, 36, 0.2),
+      scribble(rng, jewel, 3, 20, 0.6),
+      loop(rng, band, INK, 11),
+      loop(rng, jewel, INK, 8),
+    ],
+    move: 'wiggle',
+  };
+}
+
 /** The built-in doodle for a prompt of the adventure, or a creature when the prompt has none of its own. */
 export function doodleFor(id: string, seed: number | string = id): Doodle {
   if (id === 'hero') return hero(seed);
@@ -561,6 +614,8 @@ export function doodleFor(id: string, seed: number | string = id): Doodle {
   if (id === 'c3.flag') return flag(seed);
   if (id === 'c4.tulip') return tulip(seed);
   if (id === 'c4.scarecrow') return scarecrow(seed);
+  if (id === 'c5.key') return key(seed);
+  if (id === 'c5.crown') return crown(seed);
   return creature(seed);
 }
 

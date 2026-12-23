@@ -24,7 +24,7 @@ interface Hooks {
   updateWaiting(): boolean;
   settings: { value: { lang: string | null; intro: number } };
   game: {
-    story: { value: { next: string | null; done: string[] } };
+    story: { value: { next: string | null; done: string[]; ended: boolean } };
     session: { value: unknown };
   };
   played: string[];
