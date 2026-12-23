@@ -49,6 +49,8 @@ export interface Plan {
   slots: Slot[];
   /** One dab per planned action or problem. */
   planned: number;
+  /** What the builder expects the page to take, by the timing table. 0 when its length is not planned by time. */
+  estimateMs: number;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -314,11 +316,14 @@ function planFactPage(page: PageDef, l: Learner, day: number): Plan {
   const bareMs = estimateFactMs('bare', 5, l.pace);
   const probesWanted = page.probes ? probesAhead(l, page.probes) : 0;
 
+  // The target is for the page as this player really plays it, misses and act-outs included.
+  const budget = T.targetMs / l.overrun;
   let n: number = T.maxActions;
   let probes = 0;
   let own = 0;
   let reviews = 0;
   let easy = 0;
+  let estimate = 0;
   for (; n >= T.minActions; n--) {
     probes = Math.min(probesWanted, Math.max(0, n - 4));
     const room = n - 2 - probes;
@@ -328,8 +333,8 @@ function planFactPage(page: PageDef, l: Learner, day: number): Plan {
     const extraEasy = lean === 'easier' ? TUNING.steering.extraEasyWins : 0;
     reviews = Math.max(0, Math.min(dueCount, room - own - extraEasy));
     easy = n - probes - own - reviews;
-    const estimate = probes * bareMs + own * supply.estimateMs + reviews * reviewMs + easy * bareMs;
-    if (estimate <= T.targetMs) break;
+    estimate = probes * bareMs + own * supply.estimateMs + reviews * reviewMs + easy * bareMs;
+    if (estimate <= budget) break;
   }
   if (n < T.minActions) n = T.minActions;
 
@@ -340,7 +345,7 @@ function planFactPage(page: PageDef, l: Learner, day: number): Plan {
   spread({ r: 'easy' }, Math.max(0, easy - 2), 0.3, 1, middle);
   middle.sort((a, b) => a.key - b.key);
   const slots: Slot[] = [{ r: 'easy' }, ...middle.map((m) => m.slot), { r: 'easy' }];
-  return { slots, planned: slots.length };
+  return { slots, planned: slots.length, estimateMs: estimate };
 }
 
 function planCutShare(page: PageDef, l: Learner): Plan {
@@ -354,7 +359,7 @@ function planCutShare(page: PageDef, l: Learner): Plan {
     const facts = Math.min(T.reviewFactsOnCutShare, divisions.length + 1);
     const estimate =
       divisions.reduce((sum, d) => sum + estimateOf(d), 0) + facts * estimateFactMs('bare', 5, l.pace);
-    if (estimate > T.cutShareTargetMs) divisions.pop();
+    if (estimate > T.cutShareTargetMs / l.overrun) divisions.pop();
   }
   const slots: Slot[] = [];
   const facts = Math.min(T.reviewFactsOnCutShare, divisions.length + 1);
@@ -363,7 +368,9 @@ function planCutShare(page: PageDef, l: Learner): Plan {
     slots.push({ r: 'division', kind: d.kind, item: d.item });
   });
   slots.push({ r: 'easy' });
-  return { slots, planned: slots.length };
+  const estimate =
+    divisions.reduce((sum, d) => sum + estimateOf(d), 0) + facts * estimateFactMs('bare', 5, l.pace);
+  return { slots, planned: slots.length, estimateMs: estimate };
 }
 
 /** The Ink Tower has no dabs to fill: its page never paints itself. */
@@ -447,8 +454,8 @@ function towerProblem(s: PageSession, l: Learner, rng: Rng): ProblemSpec {
 
 /** Plans a page: how many dabs, and what kind of item sits where. */
 export function planPage(page: PageDef, l: Learner, day: number): Plan {
-  if (page.kind === 'tower') return { slots: [], planned: TOWER_DABS };
-  if (page.script) return { slots: page.script.slice(), planned: page.script.length };
+  if (page.kind === 'tower') return { slots: [], planned: TOWER_DABS, estimateMs: 0 };
+  if (page.script) return { slots: page.script.slice(), planned: page.script.length, estimateMs: 0 };
   if (page.divisions.length > 0) return planCutShare(page, l);
   return planFactPage(page, l, day);
 }
@@ -612,6 +619,9 @@ function ownFromStrand(s: PageSession, l: Learner, rng: Rng, index: number): Pro
   const strand = s.page.own[index];
   if (!strand) return null;
   const avoid = asSet(s.asked);
+  const T = TUNING.page;
+  const long = strand.type === 'splitMul' || strand.type === 'ladder' || strand.type === 'division';
+  if (long && s.page.timeStop && s.timeMs >= T.timeStopMs - T.noLongSumBeforeStopMs) return null;
   switch (strand.type) {
     case 'mul':
     case 'div':

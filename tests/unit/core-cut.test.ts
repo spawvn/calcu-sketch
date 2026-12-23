@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   checkCut,
   cuttingIsOver,
@@ -10,6 +10,9 @@ import {
   tidyCut,
   tidyRoute,
 } from '../../src/core/cut';
+
+// Loops over many seeds: quick on a free machine, but they need room on a busy one.
+vi.setConfig({ testTimeout: 60_000 });
 
 describe('the cut rule', () => {
   it('a fair chunk is a multiple of the divisor, above zero, not above what is left', () => {

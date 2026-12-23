@@ -22,6 +22,7 @@ import {
   recordHint,
   recordMethodStep,
   recordMissAgainst,
+  recordOverrun,
   recordPace,
   recordProbe,
   recordRemainder,
@@ -114,6 +115,8 @@ export interface PageSession {
   seq: number;
   /** One dab per planned action or problem, counted in halves. */
   dabs: { planned: number; halves: number };
+  /** What the builder expected the page to take when it planned it. 0 when its length is not planned by time. */
+  planMs: number;
   /** Page time: the maths part of the page, in milliseconds. */
   timeMs: number;
   /** Single sums and short problems finished, whole divisions finished, numbers confirmed. */
@@ -290,6 +293,7 @@ export function startPage(
     current: null,
     seq: 0,
     dabs: { planned: plan.planned, halves: 0 },
+    planMs: plan.estimateMs,
     timeMs: 0,
     actions: 0,
     divisions: 0,
@@ -661,9 +665,13 @@ function stepDone(t: Turn, rng: Rng): void {
   const T = TUNING.page;
   const limit = isCutShare(s.page) ? T.timeStopCutShareMs : T.timeStopMs;
   const enoughDone = s.actions >= T.timeStopMinActions || s.divisions >= T.timeStopMinDivisions;
-  if (s.finale === a.n || s.dabs.halves >= s.dabs.planned * 2) finishPage(t, 'painted');
-  else if (s.ease && s.ease.left <= 0) finishPage(t, 'easedOff');
-  else if (s.page.timeStop && s.timeMs >= limit && enoughDone) finishPage(t, 'timeStop');
+  const painted = s.finale === a.n || s.dabs.halves >= s.dabs.planned * 2;
+  const stopped = s.page.timeStop && s.timeMs >= limit && enoughDone;
+  if (painted || (stopped && !(s.ease && s.ease.left <= 0))) {
+    // How long the page really took against its plan, for the part of the plan that got done.
+    recordOverrun(l, s.timeMs, (s.planMs * s.dabs.halves) / (s.dabs.planned * 2));
+    finishPage(t, painted ? 'painted' : 'timeStop');
+  } else if (s.ease && s.ease.left <= 0) finishPage(t, 'easedOff');
   else nextProblem(s, l, rng, clock.day, events);
 }
 

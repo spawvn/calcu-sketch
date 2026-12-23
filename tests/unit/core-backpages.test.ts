@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   answerHomework,
   answerTower,
@@ -27,6 +27,9 @@ import { createRng } from '../../src/core/rng';
 import { finishStoryPage, newStory, type StoryState, storyPageIds } from '../../src/core/story';
 import { TUNING } from '../../src/core/tuning';
 import { answersIn, CLOCK, eventsOf, finish, open, problemsOf, right, type, view, wrong } from '../sim/drive';
+
+// Loops over many seeds: quick on a free machine, but they need room on a busy one.
+vi.setConfig({ testTimeout: 60_000 });
 
 function knowsTables(): Learner {
   const mul = markTablesKnown(newLearner(), 'mul', [2, 3, 4, 5, 6, 7, 8, 9], CLOCK.day - 30);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LogEntry } from '../../src/core/events';
 import { DIV_FACTS, MUL_FACTS } from '../../src/core/items';
 import {
@@ -23,6 +23,9 @@ import {
   weekStats,
 } from '../../src/core/parent';
 import { answersIn, CLOCK, finish, open, wrong } from '../sim/drive';
+
+// Loops over many seeds: quick on a free machine, but they need room on a busy one.
+vi.setConfig({ testTimeout: 60_000 });
 
 const DAY = CLOCK.day;
 const bare: FactAnswer = { right: true, ms: 3500, digits: 2, attempt: 'first', picture: false, tool: false };

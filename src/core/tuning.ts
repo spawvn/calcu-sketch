@@ -99,6 +99,11 @@ export const TUNING = {
     /** The time stop waits until this much is done. */
     timeStopMinActions: 6,
     timeStopMinDivisions: 1,
+    /**
+     * On a fact page, no sum of several steps (a split multiplication, a ladder) is started this close to
+     * the time stop: the page ends at the next finished action, and a long one would carry it far past.
+     */
+    noLongSumBeforeStopMs: 60_000,
     /** Page time leaves out anything beyond this without a touch. */
     idleCapMs: 20_000,
   },
@@ -177,6 +182,14 @@ export const TUNING = {
     /** One answer counts as at least this much, and at most this much, of the assumed time. */
     min: 0.3,
     max: 3,
+    /**
+     * How much longer a page takes than the builder's estimate (see Learner.overrun): where it starts, how
+     * much one page moves the running average, and the least and the most one page counts as.
+     */
+    overrunStart: 1.2,
+    overrunWeight: 0.3,
+    overrunMin: 0.7,
+    overrunMax: 2.5,
   },
 
   backPages: {

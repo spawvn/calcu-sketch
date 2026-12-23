@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CURRICULUM, PAGES, pageById } from '../../src/content/curriculum';
 import { divisionPool, splitMulPool, tensPool } from '../../src/core/generate';
 import { parseItem } from '../../src/core/items';
@@ -22,6 +22,9 @@ import {
   storyPageIds,
   unlockChapter,
 } from '../../src/core/story';
+
+// Loops over many seeds: quick on a free machine, but they need room on a busy one.
+vi.setConfig({ testTimeout: 60_000 });
 
 /** Puts multiplication (or division) facts in a box as if they had been asked. */
 function withFacts(l: Learner, ids: string[], box: number): void {

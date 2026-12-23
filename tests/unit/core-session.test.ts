@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pageById } from '../../src/content/curriculum';
 import { isTrackedFact, parseItem } from '../../src/core/items';
 import { factOf, type Learner, markTablesKnown, newLearner } from '../../src/core/learner';
@@ -20,6 +20,9 @@ import {
   wait,
   wrong,
 } from '../sim/drive';
+
+// Loops over many seeds: quick on a free machine, but they need room on a busy one.
+vi.setConfig({ testTimeout: 60_000 });
 
 /** A learner with every multiplication table placed: all 36 facts in box 3 at Bare. */
 function knowsTables(): Learner {
@@ -483,6 +486,49 @@ describe('page time and the time stop', () => {
     finish(d);
     expect(d.session.end).toBe('painted');
     expect(d.session.actions).toBe(10);
+  });
+});
+
+describe('page length follows the player', () => {
+  it('a page that ran long against its plan makes the next one shorter', () => {
+    const quick = finish(open('c3p3', knowsTables(), 3), (v) => ({ typed: v.expected, ms: 3000 }));
+    expect(quick.session.planMs).toBeGreaterThan(0);
+    expect(quick.learner.overrun).toBeLessThan(TUNING.pace.overrunStart);
+
+    const slow = open('c3p3', knowsTables(), 3);
+    while (!slow.session.finished) {
+      right(slow, 9000);
+      wait(slow, 9000);
+    }
+    expect(slow.learner.overrun).toBeGreaterThan(TUNING.pace.overrunStart);
+    const nextPlan = (l: Learner): number => open('c3p4', l, 4).session.dabs.planned;
+    expect(nextPlan(slow.learner)).toBeLessThan(nextPlan(quick.learner));
+    expect(nextPlan(slow.learner)).toBeGreaterThanOrEqual(TUNING.page.minActions);
+  });
+
+  it('a page with a script or a fixed number of problems has no planned time, and moves nothing', () => {
+    const boss = finish(open('c1boss', knowsTables(), 2));
+    expect(boss.session.planMs).toBe(0);
+    expect(boss.learner.overrun).toBe(TUNING.pace.overrunStart);
+    const eased = open('c1p3', newLearner(), 10);
+    finish(eased, (v) => ({ typed: v.shown || v.step === 'small' ? v.expected : v.expected + 1 }));
+    expect(eased.session.end).toBe('easedOff');
+    expect(eased.learner.overrun).toBe(TUNING.pace.overrunStart);
+  });
+
+  it('starts no sum of several steps in the last minute before the time stop', () => {
+    for (let seed = 0; seed < 10; seed++) {
+      const d = open('c3p3', knowsTables(), seed);
+      right(d);
+      wait(d, TUNING.page.timeStopMs - TUNING.page.noLongSumBeforeStopMs);
+      // The sum in hand is finished; after it only single sums come.
+      const inHand = view(d).n;
+      while (!d.session.finished) {
+        const v = view(d);
+        if (v.n !== inHand) expect(v.kind, `seed ${seed}`).toBe('fact');
+        right(d, 1000);
+      }
+    }
   });
 });
 

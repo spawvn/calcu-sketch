@@ -11,7 +11,7 @@ import { type PageMean, type ProfileStats, pageTable, summarise, table } from '.
 
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 const LONG = env.SIM_RUNS !== undefined;
-const RUNS = Math.max(2, Number(env.SIM_RUNS ?? 20));
+const RUNS = Math.max(2, Number(env.SIM_RUNS ?? 60));
 const TIMEOUT = LONG ? 60 * 60_000 : 60_000;
 
 /** The story has 26 pages, and each of the four gates can add three detours. */
@@ -99,7 +99,7 @@ describe('simulated learners', () => {
       const typical = play('typical').stats;
       expect(outsideBand(afterPlacement(stats))).toEqual([]);
       expect(stats.pictureShare).toBeGreaterThan(typical.pictureShare);
-      expect(stats.repairsPerPage).toBeGreaterThan(typical.repairsPerPage);
+      expect(stats.repairShare).toBeGreaterThan(typical.repairShare);
       expect(stats.pagesMax).toBeLessThanOrEqual(MOST_PAGES);
       for (const run of runs) expect(run.story.ended).toBe(true);
     },

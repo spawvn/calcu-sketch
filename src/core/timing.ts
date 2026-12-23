@@ -87,9 +87,9 @@ export const TIMING = {
     answerSeeMs: 9000,
     answerHalfMs: 7500,
     answerBareMs: 6000,
-    /** One step of a split multiplication or a division. */
-    answerStepMs: 7500,
-    answerRungMs: 5000,
+    /** One step of a split multiplication or a division: there is more to hold in mind than in a single fact. */
+    answerStepMs: 9500,
+    answerRungMs: 7000,
     /** What the act-out of one division step comes to on average. */
     divisionStepActMs: 1800,
   },
