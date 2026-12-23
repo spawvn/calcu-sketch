@@ -67,7 +67,7 @@ export const nl: Record<Key, string> = {
     'De tekeningen uit het bestand komen erbij. Hier wordt niets weggehaald en de voortgang blijft zoals die is.',
   'parent.import.replace': 'Alles vervangen',
   'parent.import.replace.why':
-    'Tekeningen en voortgang worden precies wat er in het bestand staat. Wat er nu is wordt eerst apart gezet en kan terug met "Laatste import ongedaan maken".',
+    'Tekeningen en voortgang worden precies wat er in het bestand staat. Wat er nu is wordt eerst apart gezet en kan terug met "Terug naar vóór de laatste import".',
   'parent.import.cancel': 'Annuleren',
   'parent.import.added':
     'Toegevoegd: {added}. Vervangen door een nieuwere versie: {replaced}. Stond er al: {skipped}.',
@@ -254,7 +254,6 @@ export const nl: Record<Key, string> = {
   'prompt.snurk': '{x} rijen van {y} kietelaars!',
   'studio.c1p2': 'De koeien zijn hun vlekken kwijt. Teken een vlek!',
   'studio.c1p3': 'Wat groeit er in de moestuin? Teken een groente!',
-  'first.backup': 'Een backup terugzetten',
   'scene.next': 'Verder',
   'scene.skip': 'Overslaan',
   'intro.1': 'Psst! Hé! Ja, jij! Ik ben Stip.',
@@ -417,7 +416,7 @@ export const nl: Record<Key, string> = {
   'back.leftovers.done': 'Weer een bladzijde vol restjes. Mijn pot wordt steeds voller!',
   'back.leftovers.all': 'Alle restjes zitten in mijn pot. Zoveel heb ik er nog nooit gehad. Dank je!',
   'back.club': 'De Wezenclub',
-  'back.club.sub': '{n} wezens, {k} kunstjes',
+  'back.club.sub': 'Wezens: {n} · Kunstjes: {k}',
   'back.daily': 'Bladzijde van vandaag',
   'back.daily.sub': 'Elke dag een nieuwe',
   'back.daily.sub.done': 'Klaar! Morgen is er een nieuwe.',
@@ -432,7 +431,7 @@ export const nl: Record<Key, string> = {
   'club.did': '{trick}!',
   'trick.hop': 'Hup',
   'trick.spin': 'Draai',
-  'trick.flip': 'Omkeer',
+  'trick.flip': 'Salto',
   'trick.grow': 'Groei',
   'trick.wiggle': 'Wiebel',
   'trick.zoom': 'Zoef',
@@ -463,9 +462,9 @@ export const nl: Record<Key, string> = {
   'trouble.too-new':
     'Dit schetsboek is bewaard met een nieuwere versie van het spel. Werk het spel bij (even wachten met internet aan, dan opnieuw openen). Er wordt niets veranderd.',
   'trouble.unreadable':
-    'Wat hier bewaard is kan dit spel niet lezen. Er wordt niets veranderd of weggegooid. Maak een back-up en probeer het opnieuw.',
+    'Wat hier bewaard is kan dit spel niet lezen. Er wordt niets veranderd of weggegooid. Maak een reservekopie en probeer het opnieuw.',
   'trouble.retry': 'Opnieuw proberen',
   'trouble.without': 'Toch spelen, zonder te bewaren',
-  'trouble.saved': 'De back-up is gemaakt.',
-  'trouble.notsaved': 'De back-up is niet gelukt.',
+  'trouble.saved': 'De reservekopie is bewaard.',
+  'trouble.notsaved': 'De reservekopie is niet gelukt.',
 };

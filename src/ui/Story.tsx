@@ -48,7 +48,7 @@ export function Lang() {
         testid="first-backup"
         onPress={() => go({ name: 'parent' })}
       >
-        <span class="first-backup">Backup terugzetten · Put a backup back</span>
+        <span class="first-backup">Reservekopie terugzetten · Put a backup back</span>
       </SkButton>
     </div>
   );

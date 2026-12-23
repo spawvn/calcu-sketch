@@ -38,6 +38,25 @@ describe('tracked files', () => {
     for (const f of saves) expect(f.startsWith('tests/fixtures/'), f).toBe(true);
   });
 
+  it('hold only save files a script made: marked as a fixture, no game id, no handwritten name', () => {
+    for (const f of files.filter((f) => f.startsWith('tests/fixtures/') && f.endsWith('.json'))) {
+      const save = JSON.parse(readFileSync(join(ROOT, f), 'utf8')) as {
+        app?: unknown;
+        game?: unknown;
+        drawings?: { kind?: unknown }[];
+      };
+      // the game itself writes its version here; only the fixture writers write "fixture"
+      expect(String(save.app).startsWith('fixture'), f).toBe(true);
+      // a real game carries the id it was given on its first day
+      expect(save.game ?? '', f).toBe('');
+      // the name on the cover is handwriting: no fixture has one
+      expect(
+        (save.drawings ?? []).some((d) => d.kind === 'name'),
+        f,
+      ).toBe(false);
+    }
+  });
+
   it('hold nothing from the private folder, and no backup by its download name', () => {
     for (const f of files) {
       expect(f.startsWith('private/'), f).toBe(false);

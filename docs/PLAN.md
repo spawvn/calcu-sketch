@@ -23,7 +23,7 @@ Appendices: [A. Dutch curriculum notes](#appendix-a-dutch-curriculum-notes) · [
 
 ## 0. The short version
 
-- **For whom.** Children around group 6 of Dutch primary school (ages 9 to 10) who would rather draw than do sums, in Dutch or English. "The player" in this plan is the child holding the iPad.
+- **For whom.** Children around group 6 of Dutch primary school (ages 9 to 10) who would rather draw than do sums, in Dutch or English. "The player" in this plan is whoever holds the iPad.
 - **The game.** Krabbelland, a land inside a sketchbook, has lost its colour. The player draws a hero and helpers, and they repaint it. Two maths verbs do all the work: **Stamp** (×: print the player's creature in rows) and **Cut & Share** (division: slice an ink monster into easy chunks and share them out). Every action needs a number typed on a big numpad. The game then acts that number out, right or wrong.
 - **Where it leads.** Five short chapters climb one ladder: times-table facts → division facts → tens and hundreds (4 × 30, 120 : 4) → small divisions by splitting (52 : 4) → three-digit divisions by splitting (156 : 4), written the way school writes it. The final boss wears his number on his belly from the first page: 936. A short sixth chapter after the ending adds remainders on big numbers, which Dutch classes reach in the second half of group 6.
 - **Drawing and maths are locked together.** Drawing is never gated. But the adventure only moves through maths, and maths is what makes the drawings do things: the player's creature is the stamp, their boat sits in the canal, the credits are a parade of everything they drew.
@@ -49,7 +49,7 @@ Appendices: [A. Dutch curriculum notes](#appendix-a-dutch-curriculum-notes) · [
 | 7 | ÷ sign everywhere | Dutch primary schools write division as `:` and never as ÷ | Sums are written 156 : 4, with a setting for ÷ (§4.2). |
 | 8 | 3–5 minute rounds | With animations, a round could hold very few sums | Targets: at least 60% of adventure time spent answering; after a correct bare answer the animation takes under 2 seconds and can be skipped with a tap; a page of bare facts carries up to about 18. |
 | 9 | "Spoken prompts, almost no text" | iPad speech is the least reliable part of the platform | Every spoken line also appears as a short caption in a speech bubble. The game is fully playable muted. |
-| 10 | "Drawings stay on the iPad, with export" | A browser can lose data, and play starts while I am still shipping updates | A set of hard rules, "drawings are sacred" (§6.4). |
+| 10 | "Drawings stay on the iPad, with export" | A browser can lose data, and updates will ship while the game is in use | A set of hard rules, "drawings are sacred" (§6.4). |
 | 11 | No word on getting stuck | A child who is stuck twice closes the app | No fail states. After a second miss Stip breaks the sum into steps; after a third he shows it. Bosses cannot be lost, they only take longer. |
 | 12 | "One small world first, then expand" vs "work until finished" | Two different scopes | Version 1 is one sketchbook of five short chapters, built in one run. It is built as vertical slices, so from Milestone 3 on whatever exists is a complete small game. |
 
@@ -836,7 +836,7 @@ None of these blocks the build. Each has a default.
 
 ## 10. Later, not in version 1
 
-Plus and minus as their own places · a fill bucket · handwritten digit recognition · voices recorded by family · zoom in the drawing studio · more than one child's profile · further sketchbooks (fractions, area, bigger multiplication).
+Plus and minus as their own places · a fill bucket · handwritten digit recognition · voices recorded by family · zoom in the drawing studio · more than one player profile · further sketchbooks (fractions, area, bigger multiplication).
 
 ---
 
