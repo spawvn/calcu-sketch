@@ -5,7 +5,7 @@ _Updated 2026-12-23 01:05 CET_
 ## Where the build stands
 
 - **Run started:** 2026-12-22 23:34 CET. Hours below are working hours. Budgets and cut rules: [PLAN.md §7.3](PLAN.md).
-- **Milestone in hand:** M3 Chapter 1 playable. The maths core (M2) is merged into the build branch as it arrives from its own worktree; its last pieces and its final report are still to come.
+- **Milestone in hand:** M3 Chapter 1 playable: everything on its list is built and tested; what is left is the independent read of storage, backup, migrations and the learner model (running), and folding in what it finds. Then M4, the Canals and Cut & Share.
 - **Done so far:**
   - The pre-flight and M0 Foundation: the shell, the engine, the art kit, the layout as a tested pure function, the debug panel, icons, manifest, offline copy, CI and deploys.
   - The plan review by four independent readers, folded into [PLAN.md](PLAN.md).
@@ -20,16 +20,22 @@ _Updated 2026-12-23 01:05 CET_
     - On an iPad in a Safari tab the game first shows how to add it to the Home Screen; "just look around" plays with a ribbon saying nothing is kept.
     - A waiting update is applied only on the cover, after everything is written.
     - `version.json`, and a build check that fails when a file is missing from the offline list or is over 2 MB.
+  - **M2 Maths core**, built in its own worktree and merged: problem types and generators, step checks for both verbs, the error classifier, the hint ladder, the learner model with its boxes and support levels, the page builder, placement, gates and detours, every page of the story as data, the back pages, the parent page's numbers, the timing table, and seven simulated learners that play the whole story thousands of times. What it decided where the plan was silent is in [DECISIONS.md](DECISIONS.md), 35 to 44.
   - **M3 so far.** A new game on the build now plays like this:
-    - First launch asks one thing, Nederlands or English (a backup can be put back from the same screen), then goes straight into the story: Stip arrives, the first helper is drawn and stamped at once (2 × 3, the first row by hand), then the hero, the name on the cover, the Great Blot asleep with 936 on his belly, and the map.
+    - First launch asks one thing, Nederlands or English (a backup can be put back from the same screen), then goes straight into the story: Stip arrives, the first helper is drawn and stamped at once (2 × 3, the first row by hand), then the hero, the name on the cover, the Great Blot asleep on his castle with 936 on his belly, and the map.
     - The map shows every page of the story as a place on a winding road; painted pages are in colour, the next one glows, and places that are not released say so and cannot be entered.
-    - A page: Stip says what is wrong, the picture is grey, and every finished sum paints a dab of it back. Stamp works with rows and with equal groups (the cows), at See, Half-see and Bare; the typed number is acted out (too few leaves empty places, too many stand outside, wildly off tumbles), then the same sum comes back. Hints through a known fact, small steps and a shown answer follow the core's ladder. The page is written after every answer and resumes after a reload.
-    - The Polder: meadow, cows (the player draws the spot), vegetable garden (the player draws the vegetable), windmill, and Snurk, who snores the products back and wakes up laughing. The detour page has its own picture.
+    - A page: Stip says what is wrong, the picture is grey, and every finished sum paints a dab of it back, with a splash. Stamp works with rows and with equal groups (the cows), at See, Half-see and Bare; the typed number is acted out (too few leaves empty places, too many stand outside, wildly off tumbles), then the same sum comes back. Hints through a known fact, small steps and a shown answer follow the core's ladder. The page is written after every answer and resumes after a reload or a relaunch.
+    - The Polder: meadow, cows (the player draws the spot), vegetable garden (the player draws the vegetable), windmill, and Snurk, who snores the products back and wakes up laughing. The detour page has its own picture. A finished page gets the army back on it and confetti.
+    - After the third page of a day Stip yawns on the map and suggests keeping the rest for tomorrow. It is a suggestion.
+    - "Bring to life": every still picture on the player's own pages has a button; three sums later the drawing walks to the middle of the page, draws itself again and opens its eyes.
+    - Pages turn over the spiral binding (not when the device asks for less motion).
     - Captions for every line, read by the device voice when there is one; sound effects made in code. Sound and voice can be turned off on the grown-ups page, and a voice chosen.
+    - A waiting update is put in on the cover, or on the map when it has nothing new to show, and comes back to the same screen.
     - The release list opens the prologue and chapter 1.
-- **Tests:** 290 unit tests (the maths core's own included); 26 end-to-end scenarios in Chromium and in WebKit against the production build, among them the first ten minutes from the language choice to the map, a Polder page with a wrong answer and a reload in the middle, the release list, and a bot that plays all of chapter 1 in Dutch, in English, and as a learner who is often wrong.
-- **Checked by hand:** as for M1 (below), plus screenshots of every M3 screen at 1180 × 820. The simulated iPad has not been through M3 yet.
-- **Next, to finish M3:** "bring to life" (three sums wake a free-page drawing); page turns and a few paint particles; the update flow's own test; a pass on the simulated iPad; the reviewer's read of storage, backup, migrations and the learner model; then tick M2 and M3.
+- **Tests:** 369 unit tests (the maths core's and its simulated learners included); 29 end-to-end scenarios in Chromium and in WebKit against the production build, among them the first ten minutes from the language choice to the map, a Polder page with a wrong answer and a reload in the middle, "bring to life", the release list, the update rule (a pretend new version arriving in the middle of a page and in the studio), and a bot that plays all of chapter 1 in Dutch, in English, and as a learner who is often wrong.
+- **Checked by hand:** screenshots of every M3 screen at 1180 × 820. On the simulated iPad (A16), installed on the Home Screen, in portrait: the new build arrived by itself and was put in on the cover; first launch, a helper drawn by finger with eyes, the first stamp by hand, the hero, a name, the Great Blot, the map, a sum on the meadow; quit in the middle of the page, server stopped, relaunched from the offline copy: the page was where it had been left, one dab painted.
+- **Found on the simulated iPad and fixed:** started from its offline copy, the installed game laid its page out before the system had reported the status bar and the window's final size, so the top of the page sat under the clock. The stage now checks both every half second.
+- **Next:** fold in the reviewer's findings and tick M3. Then M4: the Canals, Cut & Share with its monsters and ladders, the first divisions, the second boss.
 
 ## Blocked
 
@@ -57,3 +63,4 @@ Things the simulator and the desktop browsers cannot settle. They go into the fi
 | 22 Dec 23:58 to 23 Dec 00:20 | 0.4 | 0.8 | Plan review folded into the plan. First M1 files. |
 | 23 Dec 00:20 to 01:05 | 0.7 | 1.5 | M1 finished: studio, living drawings, storage, backup, grown-ups page, install page, update on the cover, simulator checks. M2 running beside it. |
 | 23 Dec 01:05 to 02:05 | 1.0 | 2.5 | M3: Stamp, the play screen and its director, sound and captions, first launch and the first ten minutes, the map, the Polder's pages and Snurk, the release list, story and bot tests. Maths core merged twice. |
+| 23 Dec 02:05 to 02:22 | 0.3 | 2.8 | M2 merged in full and ticked. M3: bring to life, page turns, splashes and confetti, the update rule and its test, the yawn in the bot test; a pass on the simulated iPad (install, first launch, a page, quit, offline start) and the layout fix it led to. Save-format review started. |

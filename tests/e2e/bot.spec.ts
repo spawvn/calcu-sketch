@@ -5,7 +5,11 @@ import { open, playPage, screenName, speedUp, watchErrors } from './helpers';
  * A bot plays the story as far as the release list goes. No page may be impossible to finish, whoever plays.
  * Returns the pages it played, in order.
  */
-async function playChapters(page: Page, answer: (expected: number, n: number) => number): Promise<string[]> {
+async function playChapters(
+  page: Page,
+  answer: (expected: number, n: number) => number,
+  lines: string[] = [],
+): Promise<string[]> {
   const played: string[] = [];
   await page.getByTestId('door-adventure').click();
   await expect.poll(() => screenName(page)).toBe('map');
@@ -21,6 +25,9 @@ async function playChapters(page: Page, answer: (expected: number, n: number) =>
     await playPage(page, answer);
     await page.getByTestId('play-next').click();
     await expect.poll(() => screenName(page)).toBe('map');
+    // what Stip says on the map after this page
+    await expect(page.getByTestId('caption')).not.toBeEmpty();
+    lines.push((await page.getByTestId('caption').textContent()) ?? '');
   }
   return played;
 }
@@ -36,8 +43,12 @@ test.describe('a bot plays the released story', () => {
       await open(page, './', { lang });
       await page.evaluate(() => window.__cs.setAnswerMs(2500));
       await speedUp(page);
-      const played = await playChapters(page, (e) => e);
+      const lines: string[] = [];
+      const played = await playChapters(page, (e) => e, lines);
       expect(played.slice(0, 5)).toEqual(['c1p1', 'c1p2', 'c1p3', 'c1p4', 'c1boss']);
+      // after the third page of the day Stip yawns and suggests keeping the rest for tomorrow; it is only a suggestion
+      expect(lines[2]).toContain(lang === 'nl' ? 'morgen' : 'tomorrow');
+      expect(lines[0]).not.toContain(lang === 'nl' ? 'morgen' : 'tomorrow');
       const story = await page.evaluate(() => window.__cs.game.story.value);
       expect(story.done).toContain('c1boss');
       // chapter 2 is not released: the map says so and its first page cannot be entered
