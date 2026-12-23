@@ -200,6 +200,13 @@ test.describe('a bot plays the released story', () => {
         await drawPuppet(page);
         await page.getByTestId('done').click();
         await expect.poll(() => screenName(page)).toBe('cover');
+      } else {
+        // this bot plays with the music on, from the first page to the last
+        await page.evaluate(() => window.__cs.go({ name: 'parent' }));
+        await page.getByTestId('set-music').click();
+        await expect(page.getByTestId('set-music')).toHaveAttribute('aria-pressed', 'true');
+        await page.evaluate(() => window.__cs.go({ name: 'cover' }));
+        await expect.poll(() => screenName(page)).toBe('cover');
       }
       await page.evaluate(() => window.__cs.setAnswerMs(2500));
       await speedUp(page);
@@ -238,6 +245,15 @@ test.describe('a bot plays the released story', () => {
         expect(await playTower(page, (e) => e, 30)).toBeGreaterThanOrEqual(30);
         // and Stip's homework: three sheets, each slip found at the first tap
         expect(await playHomework(page, (e) => e)).toBe(3);
+        if (lang === 'nl') {
+          // the music played all the way, and every colour won back brought its instrument
+          const music = await page.evaluate(() => ({
+            ...(window.__cs as unknown as { music: { on: boolean; layers: number; scheduled: number } })
+              .music,
+          }));
+          expect(music).toMatchObject({ on: true, layers: 6 });
+          expect(music.scheduled).toBeGreaterThan(0);
+        }
       }
       expect(errors).toEqual([]);
     });

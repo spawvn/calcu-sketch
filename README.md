@@ -18,8 +18,9 @@ The build is at <https://spawvn.github.io/calcu-sketch/>. On an iPad, open it in
 ## What is in it
 
 - A prologue and five places with four pages and a boss each: the Polder, the Canals, the Cheese Mountains, the Tulip Fields and the Ink Castle, where the Great Blot (936 on his belly) is cut down to size.
-- The back pages: the Leftovers (remainders), a page of the day with a joke, and the Creature Club, where everything the player drew lives and learns tricks.
-- A drawing studio (pen, marker, eraser, googly eyes, sixteen colours) and free pages. Drawings are kept as lines, so the game can redraw them, make them move and bring them to life.
+- The back pages: the Leftovers (remainders), a page of the day with a joke, and the Creature Club, where everything the player drew lives and learns tricks. After the story they also hold the Monster Workshop (draw a monster and cut it down to size), the Ink Tower (an endless climb, one sum a floor, no timer) and Stip's homework (find the line that is wrong and put it right).
+- A drawing studio (pen, marker, eraser, googly eyes, sixteen colours) and free pages. Drawings are kept as lines, so the game can redraw them, make them move and bring them to life. In the puppet workshop arms and legs are drawn as parts of their own, and the drawing walks and waves from real joints.
+- Sound effects and a quiet tune, both made in code. The tune is off until a grown-up switches it on.
 - A learner model that decides what comes next: strength boxes per fact, support that fades from picture to bare sum, hints through a fact the player already knows.
 - A page for grown-ups behind a three-second press: what was played this week, a times-table grid, where slips happen, settings, backups.
 

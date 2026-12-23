@@ -31,6 +31,18 @@ export function setSound(v: boolean): void {
   on = v;
 }
 
+/** The one audio clock of the game, for the music. Null where there is no sound. */
+export const audioContext = (): AudioContext | null => context();
+
+let touched = false;
+const waiting: (() => void)[] = [];
+
+/** Runs something once the player has touched the screen: no sound may start before that. */
+export function afterFirstTouch(run: () => void): void {
+  if (touched) run();
+  else waiting.push(run);
+}
+
 function context(): Ctx | null {
   if (ctx) return ctx;
   try {
@@ -53,6 +65,10 @@ export function initAudio(): void {
   const wake = () => {
     const c = context();
     if (c && c.state !== 'running') void c.resume().catch(() => {});
+    if (!touched) {
+      touched = true;
+      for (const run of waiting.splice(0)) run();
+    }
   };
   window.addEventListener('pointerdown', wake, { capture: true, passive: true });
   window.addEventListener('keydown', wake, { capture: true, passive: true });

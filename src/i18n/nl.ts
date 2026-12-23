@@ -300,6 +300,9 @@ export const nl: Record<Key, string> = {
   'parent.sound': 'Geluid en stem',
   'parent.sound.effects': 'Geluidjes',
   'parent.sound.voice': 'Stip leest voor',
+  'parent.sound.music': 'Muziek',
+  'parent.sound.music.why':
+    'Muziek: een zacht deuntje dat er met elke teruggewonnen kleur een instrument bij krijgt. Het spel maakt het zelf en nog niemand heeft ernaar geluisterd. Het speelt alleen als iemand het hier aanzet.',
   'parent.sound.which': 'Stem',
   'parent.sound.auto': 'Gekozen door het spel',
   'pages.wake': 'Tot leven wekken',

@@ -445,7 +445,17 @@ export function Parent({ stage }: { stage: Stage }) {
             >
               {t('parent.sound.voice')}
             </button>
+            <button
+              type="button"
+              class={`pbtn ${settings.value.music ? 'on' : ''}`}
+              data-testid="set-music"
+              aria-pressed={settings.value.music}
+              onClick={() => updateSettings({ music: !settings.value.music })}
+            >
+              {t('parent.sound.music')}
+            </button>
           </div>
+          <p data-testid="music-why">{t('parent.sound.music.why')}</p>
           {voices.length > 0 && (
             <label class="prow">
               {t('parent.sound.which')}

@@ -14,12 +14,14 @@ import { runScreens, showing } from './app/screens';
 import { boot, getStore, settings, trouble, updateSettings } from './app/services';
 import { debugOn, layout, param } from './app/state';
 import { screenAfterUpdate, watchForUpdate } from './app/update';
+import { musicLayers } from './core/music';
 import { Stage } from './engine/stage';
 import { initAudio } from './platform/audio';
 import { APP_VERSION, watchPointers } from './platform/device';
 import { blockBrowserGestures } from './platform/gestures';
 import { readInsets } from './platform/insets';
 import { needsInstall } from './platform/install';
+import { musicState, setMusic } from './platform/music';
 import { initPwa, pretendUpdate, updateReady } from './platform/pwa';
 import { App } from './ui/App';
 
@@ -62,6 +64,8 @@ async function start(): Promise<void> {
   }
   // the layout follows the setting, also when an import or a copy put back changes it under the page
   effect(() => stage.setLeftHanded(settings.value.leftHanded));
+  // the music, when it is switched on: one more instrument for every colour the story has won back
+  effect(() => setMusic(settings.value.music, musicLayers(game.story.value.done)));
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
   const jump = debugOn ? param('page') : null;
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
@@ -86,6 +90,7 @@ async function start(): Promise<void> {
       game,
       homework,
       played,
+      music: musicState,
       settings,
       /** For tests: a new version has "arrived"; putting it in is one reload, and it is counted. */
       fakeUpdate: () =>

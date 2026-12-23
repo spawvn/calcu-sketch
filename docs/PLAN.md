@@ -711,7 +711,7 @@ In build order. The hours are a budget I steer by, not a promise: first for the 
 - [x] **M8 The back pages** (3 h, total 32). Chapter 6 (remainders), daily page, Creature Club.
 - [x] **M9 Parent page** (3 h, total 35). Progress views, focus settings, chapter unlock, start over, backup reminders, the speed test, and the remaining settings: left-handed layout (the panel moves to the left of the page), calm mode, school notation, the page-count suggestion.
 - [x] **M10 Acceptance** (3 h, total 38). The full test pass of §7.5, fixes for what it finds, a last look at icon, name and launch screen on the simulator's Home Screen, the picture tour, README, the handover note.
-- [ ] **M11 Extras**, one at a time while time remains: Monster Workshop, Ink Tower, Stip's homework, motion polish, puppet workshop, music.
+- [x] **M11 Extras**, one at a time while time remains: Monster Workshop, Ink Tower, Stip's homework, motion polish, puppet workshop, music. All six are built; music ships off (§5.3).
 
 **The release list.** One data file names the chapters and back-page modes that are released. The live site opens only those; anything unfinished is reachable through `?debug` alone. After the last released boss the story shows a real "to be continued" beat, never a dead end. Two tests guard it: no released page refers to a mechanic that is not released, and the bot plays the released story to its end on every push.
 

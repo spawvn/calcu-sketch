@@ -295,6 +295,9 @@ export const en = {
   'parent.sound': 'Sound and voice',
   'parent.sound.effects': 'Sound effects',
   'parent.sound.voice': 'Dot reads aloud',
+  'parent.sound.music': 'Music',
+  'parent.sound.music.why':
+    'Music: a quiet tune that gains an instrument with every colour won back. The game makes it itself and nobody has listened to it yet. It plays only when someone switches it on here.',
   'parent.sound.which': 'Voice',
   'parent.sound.auto': 'Chosen by the game',
   'pages.wake': 'Bring to life',
