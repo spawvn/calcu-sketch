@@ -93,6 +93,11 @@ export class Living {
   sx = 1;
   sy = 1;
   rot = 0;
+  /**
+   * Null: it stands on its feet. A number: it lies flat, as a spot lies on a cow. Its middle is then the middle of
+   * the square it fits in, and it is turned by this much about that middle.
+   */
+  turn: number | null = null;
   alpha = 1;
   /** 1 faces the way it was drawn, -1 the other way. */
   facing = 1;
@@ -234,6 +239,12 @@ export class Living {
       dx += Math.sin(this.t * 0.09) * 0.9 * k;
       dy += Math.cos(this.t * 0.11) * 0.9 * k;
     }
+    if (this.turn !== null) {
+      // the eyes are turned along with the drawing: turn the look back, so they look where they looked
+      const c = Math.cos(this.turn);
+      const s = Math.sin(this.turn);
+      [dx, dy] = [dx * c + dy * s, dy * c - dx * s];
+    }
     return { dx, dy, blink: this.alive ? this.blink : 0 };
   }
 
@@ -260,7 +271,12 @@ export class Living {
     ctx.translate(this.x, this.y - lift);
     ctx.rotate(rot);
     ctx.scale(this.sx * this.facing * fit, sy * fit);
-    ctx.translate(-(b.x + b.w / 2), -(b.y + b.h));
+    if (this.turn === null) ctx.translate(-(b.x + b.w / 2), -(b.y + b.h));
+    else {
+      ctx.translate(0, -this.size / 2 / fit);
+      ctx.rotate(this.turn);
+      ctx.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
+    }
     if (this.drawn < 1) this.drawPartial(ctx, pagePx * fit);
     else {
       if (this.puppet) this.drawParts(ctx, pagePx * fit);

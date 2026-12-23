@@ -12,6 +12,7 @@ import { Particles } from '../engine/particles';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
 import { drawStack } from './props';
+import { SPOT_SIZE, type SpotPlace, spotPlaces } from './spots';
 
 export type StampSupport = 'see' | 'half' | 'bare';
 export type StampPicture = 'rows' | 'groups';
@@ -46,6 +47,8 @@ interface Seat {
   row: number;
   col: number;
   taken: boolean;
+  /** A cow's spot lies flat and is turned this much; null where a creature stands on its feet. */
+  turn: number | null;
 }
 
 interface Label {
@@ -61,6 +64,24 @@ interface Group {
   w: number;
   h: number;
 }
+
+/** A cow of the herd that comes back when the cows' page is painted. */
+interface HerdCow {
+  body: Group;
+  spots: Living[];
+  /** Height above the ground, for her hops. */
+  lift: number;
+  alpha: number;
+  /** She looks the other way. */
+  flip: boolean;
+}
+
+/** Where the herd stands: the middle of each cow's body, as a part of the picture's area. */
+const HERD: readonly { x: number; y: number; flip: boolean }[] = [
+  { x: 0.18, y: 0.62, flip: false },
+  { x: 0.51, y: 0.42, flip: false },
+  { x: 0.84, y: 0.66, flip: true },
+];
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -90,6 +111,7 @@ export class StampView {
   private time = 0;
   private tumblers: { x: number; y: number; vx: number; vy: number; rot: number; spin: number }[] = [];
   private tumbleSprite: Living | null = null;
+  private herd: HerdCow[] = [];
 
   constructor(
     private frames: FrameCache,
@@ -100,7 +122,7 @@ export class StampView {
   /** Swaps the creature that is stamped (after it was redrawn). */
   setDrawing(d: Drawing): void {
     this.drawing = d;
-    for (const s of this.stamps) {
+    for (const s of [...this.stamps, ...this.herd.flatMap((cow) => cow.spots)]) {
       s.drawing = d;
       s.refresh();
     }
@@ -124,6 +146,7 @@ export class StampView {
   setup(s: StampSetup): void {
     this.setupNow = s;
     this.stamps = [];
+    this.herd = [];
     this.labels = [];
     this.tumblers = [];
     this.outside = 0;
@@ -137,7 +160,7 @@ export class StampView {
     if (this.ready) {
       for (const seat of this.seats) {
         seat.taken = true;
-        this.newStamp(seat.x, seat.y);
+        this.seatStamp(seat);
       }
     }
   }
@@ -156,6 +179,7 @@ export class StampView {
       const mr = Math.ceil(perRow / mc);
       const cell = Math.min((gw * 0.84) / mc, (gh * 0.6) / mr, 110);
       this.cell = cell;
+      const spots = this.setupNow.look === 'cow' ? spotPlaces(rows, perRow) : null;
       const left = a.x + (a.w - gw * cols) / 2;
       const top = a.y + (a.h - gh * lines) / 2;
       for (let g = 0; g < rows; g++) {
@@ -166,12 +190,15 @@ export class StampView {
         const x0 = box.x + (box.w - mc * cell) / 2;
         const y0 = box.y + (box.h - mr * cell) / 2;
         for (let i = 0; i < perRow; i++) {
+          // a cow's spots lie loosely, each in its own patch; creatures in a pen stand in line
+          const loose = spots?.[g * perRow + i];
           this.seats.push({
-            x: x0 + ((i % mc) + 0.5) * cell,
-            y: y0 + (Math.floor(i / mc) + 1) * cell - cell * 0.1,
+            x: x0 + ((i % mc) + 0.5 + (loose?.dx ?? 0)) * cell,
+            y: y0 + (Math.floor(i / mc) + 1 + (loose?.dy ?? 0)) * cell - cell * 0.1,
             row: g,
             col: i,
             taken: false,
+            turn: loose?.turn ?? null,
           });
         }
       }
@@ -193,13 +220,15 @@ export class StampView {
           row: r,
           col: c,
           taken: false,
+          turn: null,
         });
       }
     }
   }
 
   private get size(): number {
-    return this.cell * 0.76;
+    // a spot is a little smaller than a creature: it lies off the middle of its patch and must not touch the next
+    return this.cell * (this.setupNow.look === 'cow' && this.groups.length > 0 ? SPOT_SIZE : 0.76);
   }
 
   private newStamp(x: number, y: number): Living {
@@ -211,10 +240,17 @@ export class StampView {
     return s;
   }
 
+  /** A stamp on its seat: standing there, or lying there the way that seat is turned. */
+  private seatStamp(seat: Seat): Living {
+    const s = this.newStamp(seat.x, seat.y);
+    s.turn = seat.turn;
+    return s;
+  }
+
   /** Puts one creature on a seat with a thump. */
   private async press(scope: Scope, seat: Seat, ms = 150): Promise<void> {
     seat.taken = true;
-    const s = this.newStamp(seat.x, seat.y);
+    const s = this.seatStamp(seat);
     s.alpha = 0;
     await scope.run(
       ms,
@@ -297,7 +333,7 @@ export class StampView {
       // the army arrives already formed
       for (const seat of this.seats) {
         seat.taken = true;
-        const s = this.newStamp(seat.x, seat.y);
+        const s = this.seatStamp(seat);
         s.alpha = 0;
         const delay = seat.row * 90 + seat.col * 14;
         void scope.wait(delay).then(() =>
@@ -493,6 +529,31 @@ export class StampView {
     for (const seat of this.seats) seat.taken = false;
   }
 
+  /** One cow of the herd, whole: her body with its spots on, as high off the ground as her hop has her. */
+  private drawCow(ctx: CanvasRenderingContext2D, cow: HerdCow, pagePx: number): void {
+    const g = cow.body;
+    ctx.save();
+    ctx.globalAlpha *= cow.alpha;
+    ctx.translate(0, -cow.lift);
+    if (cow.flip) {
+      ctx.translate(2 * g.x + g.w, 0);
+      ctx.scale(-1, 1);
+    }
+    this.cowParts(ctx, g);
+    roundRectPath(ctx, g.x, g.y, g.w, g.h, Math.min(60, g.h * 0.3));
+    ctx.fillStyle = C.white;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = C.pencil;
+    ctx.stroke();
+    ctx.restore();
+    for (const s of cow.spots) {
+      s.lift = cow.lift;
+      s.alpha = cow.alpha;
+      s.draw(ctx, pagePx);
+    }
+  }
+
   /** A cow's head, legs and tail around a group's box, which is her body. */
   private cowParts(ctx: CanvasRenderingContext2D, g: Group): void {
     const u = Math.min(g.w, g.h) / 100;
@@ -541,11 +602,15 @@ export class StampView {
     ctx.restore();
   }
 
-  /** The page is painted: a small crowd comes back and bounces about on it. */
-  async celebrate(scope: Scope, n = 12): Promise<void> {
+  /**
+   * The page is painted: a small crowd comes back and bounces about on it. On the cows' page the stamp is a
+   * spot, and spots do not walk about on their own: there a herd comes back, with its spots on.
+   */
+  async celebrate(scope: Scope, who: 'crowd' | 'herd' = 'crowd', n = 12): Promise<void> {
     this.setup({ rows: 0, perRow: 0, support: 'bare', picture: 'rows' });
     this.empty = false;
     this.seatsShown = 0;
+    if (who === 'herd') return this.herdComes(scope);
     const a = this.area;
     const size = 84;
     for (let i = 0; i < n; i++) {
@@ -572,12 +637,61 @@ export class StampView {
     await scope.wait(n * 70 + 400);
   }
 
+  /** A few cows drop in one after the other, every one with the same six spots lying loosely on her, and hop. */
+  private async herdComes(scope: Scope): Promise<void> {
+    const a = this.area;
+    const w = 230;
+    const h = 160;
+    const cols = 3;
+    const perCow = 6;
+    const patch = Math.min((w * 0.86) / cols, (h * 0.8) / (perCow / cols));
+    const places = spotPlaces(HERD.length, perCow);
+    for (const [i, at] of HERD.entries()) {
+      const body = { x: a.x + at.x * a.w - w / 2, y: a.y + at.y * a.h - h / 2, w, h };
+      const cow: HerdCow = { body, spots: [], lift: 0, alpha: 0, flip: at.flip };
+      const x0 = body.x + (w - cols * patch) / 2;
+      const y0 = body.y + (h - (perCow / cols) * patch) / 2;
+      for (let j = 0; j < perCow; j++) {
+        const p = places[i * perCow + j] as SpotPlace;
+        const s = new Living(this.drawing, this.frames);
+        s.size = patch * SPOT_SIZE;
+        s.x = x0 + ((j % cols) + 0.5 + p.dx) * patch;
+        // a spot that lies flat has its middle half its size above its place
+        s.y = y0 + (Math.floor(j / cols) + 0.5 + p.dy) * patch + s.size / 2;
+        s.turn = p.turn;
+        cow.spots.push(s);
+      }
+      this.herd.push(cow);
+      const hop = (up: number, ms: number) => scope.run(ms, (k) => (cow.lift = up * 4 * k * (1 - k)));
+      void scope.wait(i * 220).then(async () => {
+        await scope.run(
+          360,
+          (k) => {
+            cow.alpha = Math.min(1, k * 2);
+            cow.lift = (1 - k) * 180;
+          },
+          ease.outBack,
+        );
+        cow.lift = 0;
+        await hop(56, 320);
+        await hop(34, 260);
+        // and she keeps dancing a little, each cow in her own time
+        while (this.herd.includes(cow) && !isCalm()) {
+          await scope.wait(1100 + i * 310);
+          await hop(24, 280);
+        }
+      });
+    }
+    await scope.wait(HERD.length * 220 + 500);
+  }
+
   // ---------- frame by frame ----------
 
   update(dt: number): void {
     this.time += dt;
     this.dust.update(dt);
     for (const s of this.stamps) s.update(dt);
+    for (const cow of this.herd) for (const s of cow.spots) s.update(dt);
     for (const t of this.tumblers) {
       t.x += t.vx * dt;
       t.y += t.vy * dt;
@@ -684,6 +798,8 @@ export class StampView {
         ctx.restore();
       }
     }
+    // the herd, the cows at the back first
+    for (const cow of [...this.herd].sort((p, q) => p.body.y - q.body.y)) this.drawCow(ctx, cow, pagePx);
     const order = [...this.stamps].sort((a, b) => a.y - b.y);
     const unit = this.unit;
     for (const s of order) {

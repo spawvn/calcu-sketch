@@ -1130,7 +1130,8 @@ export class PlayScene implements Scene {
     void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
     // on a mini page the woken drawing has the page to itself, and so has a tamed monster
-    if (!this.sleeper && !this.foe) void this.stamp.celebrate(scope);
+    if (!this.sleeper && !this.foe)
+      void this.stamp.celebrate(scope, this.page.theme === 'cows' ? 'herd' : 'crowd');
     this.bits.confetti(CONFETTI);
     await this.layers?.revealAll(scope, 1500);
     this.done.value = { cutShort };
