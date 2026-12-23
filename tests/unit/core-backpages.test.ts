@@ -270,6 +270,42 @@ describe('the Ink Tower', () => {
     expect(climb(t, 1).events).toEqual([]);
   });
 
+  it('an answer Stip has to show costs a drop, and the climb never runs dry', () => {
+    let t = startTower(knowsTables(), CLOCK, 2);
+    const ask = (): void => {
+      t = hintInTower(t.tower, t.learner, CLOCK);
+    };
+    // Three taps on Stip: a hint, small steps (or a second hint), the answer. Only the answer costs.
+    for (let floor = 1; floor <= 3; floor++) {
+      const before = t.tower.height;
+      let taps = 0;
+      while (!towerView(t.tower)?.shown && taps < 6) {
+        expect(t.tower.drops).toBe(4 - floor);
+        ask();
+        taps++;
+      }
+      expect(towerView(t.tower)?.shown).toBe(true);
+      expect(t.tower.drops).toBe(3 - floor);
+      expect(t.events).toContainEqual({ type: 'dropSpent', left: 3 - floor });
+      t = up(t);
+      expect(t.tower).toMatchObject({ height: before + 1, ended: false });
+    }
+    // Three shown answers ease an ordinary page off to its end. The tower goes on: there is a sum to answer
+    // on every floor after them, for as long as the answers are right.
+    expect(t.events.map((e) => e.type)).not.toContain('easeOff');
+    for (let n = 0; n < 12; n++) {
+      expect(towerView(t.tower)).not.toBeNull();
+      expect(t.tower.session.finished).toBe(false);
+      t = up(t);
+    }
+    expect(t.tower).toMatchObject({ height: 15, ended: false, drops: 0 });
+    // With no drop left, the next answer Stip shows ends the climb like a wrong number does.
+    for (let taps = 0; taps < 6 && !t.tower.ended; taps++) ask();
+    expect(t.tower).toMatchObject({ ended: true, height: 15 });
+    expect(t.events.at(-1)).toEqual({ type: 'towerEnded', height: 15 });
+    expect(towerView(t.tower)).toBeNull();
+  });
+
   it('a guess costs no drop, and neither does asking Stip', () => {
     let t = startTower(knowsTables(), CLOCK, 2);
     t = climb(t, 0, 500);

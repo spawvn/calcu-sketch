@@ -5,7 +5,7 @@
  *
  * Nothing here reads a clock: the caller passes the time, the day and the seed.
  */
-import { pickNext, planPage } from './builder';
+import { finaleAhead, pickNext, planPage } from './builder';
 import { activeDivision, backToQuotient, reopenAtLevel4, reopenChunk } from './division';
 import type { AnswerLog, PageEnd, SessionEvent } from './events';
 import type { HintMove, SmallStep } from './hints';
@@ -490,7 +490,8 @@ function credit(
         if (table !== null) events.push({ type: 'tablePlaced', op: item.kind, table });
       }
     } else if (item.kind === 'tensMul' || item.kind === 'tensDiv') {
-      const picture = spec.kind === 'fact' && spec.picture !== 'none';
+      // helped is helped: the stacks at See, and also the strip with the small sum at Half-see
+      const picture = spec.kind === 'fact' && spec.support !== 'bare';
       if (first) recordTens(l, item.kind === 'tensMul' ? 'mul' : 'div', right, picture);
     }
   }
@@ -549,7 +550,8 @@ function showAnswer(t: Turn, step: Step): void {
     const change = recordMissAgainst(l, step.item, clock.day);
     if (change) events.push({ type: 'box', change });
   }
-  if (s.shown === TUNING.neverStuck.easeOffAfterShown && !s.ease) {
+  // The tower has no page to finish early: there a shown answer costs a drop instead.
+  if (s.shown === TUNING.neverStuck.easeOffAfterShown && !s.ease && s.page.kind !== 'tower') {
     // The action in hand still has to be finished; the count starts after it.
     s.ease = { left: TUNING.neverStuck.easeOffActions + 1 };
     events.push({ type: 'easeOff' });
@@ -671,7 +673,7 @@ function stepDone(t: Turn, rng: Rng): void {
     // How long the page really took against its plan, for the part of the plan that got done.
     recordOverrun(l, s.timeMs, (s.planMs * s.dabs.halves) / (s.dabs.planned * 2));
     finishPage(t, painted ? 'painted' : 'timeStop');
-  } else if (s.ease && s.ease.left <= 0) finishPage(t, 'easedOff');
+  } else if (s.ease && s.ease.left <= 0 && finaleAhead(s) < 0) finishPage(t, 'easedOff');
   else nextProblem(s, l, rng, clock.day, events);
 }
 
@@ -866,6 +868,12 @@ export function requestHint(session: PageSession, learner: Learner, clock: Clock
   const { t, rng } = started;
   const { s, a, l, events } = t;
   if (a.shown) return { session, learner, events: [] };
+  // A rest is being asked for behind a quotient that was too small. Help with that rest would be help with a
+  // sum that is not the player's: the quotient comes back first, and Stip helps with that.
+  if (!a.small && a.problem.div && activeDivision(a.problem.div).provisional) {
+    backToQuotient(a.problem.div);
+    events.push({ type: 'backToAnswer' });
+  }
   const step = stepOf(a.problem);
 
   // During the small steps a tap on Stip shows the step in hand.

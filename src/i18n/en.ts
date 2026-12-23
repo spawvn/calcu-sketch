@@ -238,6 +238,7 @@ export const en = {
   'play.wrong.low': 'Not quite: it is more than {typed}.',
   'play.wrong.high': 'Not quite: it is less than {typed}.',
   'play.hint.lead': 'Try it like this:',
+  'play.hint.lead.rungs': 'An easy chunk is a times sum with {y}. Try these:',
   'play.hint.none': 'Count one row, then go on row by row.',
   'play.hint.plain': 'Take your time. Step by step you will get there.',
   'play.small': 'One small step at a time.',
@@ -361,9 +362,15 @@ export const en = {
     'The Tulip Fields! These monsters are too big to share out in one go. So we cut them into chunks first.',
   'page.c4p2.intro':
     'No more dotted lines on the monsters. You choose the cut yourself now. My ladder is in the corner!',
+  'page.c4p2.intro.early':
+    'More monsters in the tulips! When the cutting goes well, the dotted lines go away and you choose the cut yourself.',
   'page.c4p3.intro': 'From now on you also work out what is left of the monster after your cut.',
+  'page.c4p3.intro.early':
+    'You know how it goes: cut, share, add up. Step by step you do more of it yourself.',
   'page.c4p4.intro':
     'Now the way it goes in your workbook: you fill in the paper, and the monster does what you write.',
+  'page.c4p4.intro.early':
+    'Have a look at the paper beside the monster too: that is how you write these sums in your workbook.',
   'page.c4boss.intro':
     'Mine and Also-Mine. Twins who cannot share anything. Not even their one hat. Show them how sharing goes!',
   'page.c4detour.intro': 'A little detour between the tulips, to practise the cutting.',
@@ -374,7 +381,12 @@ export const en = {
     '{x} is too big to share in one go. Cut off a chunk that is easy to share between {y}.',
   'prompt.cut': 'Which chunk of {x} is easy to share between {y}?',
   'prompt.cut.more': 'There is still {x} left. Which chunk is easy to share between {y} now?',
+  'prompt.cut.news.own':
+    'Look: no more dotted lines. Choose a chunk of {x} yourself that is easy to share between {y}. My ladder in the corner helps.',
+  'prompt.cut.news.paper':
+    'Now as in your workbook, without the ladder: the monster does what you write on the paper. Which chunk of {x} is easy to share between {y}?',
   'prompt.left': 'How much is left of the monster? {x} − {y}.',
+  'prompt.left.news': 'This is new: now you work out how much is left of the monster. {x} − {y}.',
   'prompt.share': 'Share the chunk of {x} between the {y} flowerbeds. How much does each bed get?',
   'prompt.total': 'How much has every bed got now, altogether?',
   'prompt.answer': '{x} : {y}. Work it out your own way. The scratch paper is yours.',
@@ -400,10 +412,14 @@ export const en = {
     'The Ink Castle! The monsters here are big: hundreds. Cut off the big chunk first, then share as always.',
   'page.c5p2.intro':
     'The stairs. No dotted lines here: you choose the cuts. My ladder goes up to the hundreds now.',
+  'page.c5p2.intro.early':
+    'The stairs. A big monster on every step! Cut off the big chunk first, then the rest.',
   'page.c5p3.intro':
     'The ink cellar. Some monsters need two cuts here: three chunks. Just take them one at a time.',
   'page.c5p4.intro':
     'The throne room. Nearly there! Here it goes the way of the workbook: paper first, monster after.',
+  'page.c5p4.intro.early':
+    'The throne room. Nearly there! A few more big monsters, and then we face the Evil Eraser.',
   'page.c5boss.intro':
     'There he is. The Evil Eraser, 936 on his belly. Stamp to climb the stairs, share to open the locks. And then … we cut him.',
   'boss.eraser.wakes':
@@ -428,6 +444,10 @@ export const en = {
     'Share {x} between the {y} flowerbeds. How much does each bed get? Something may be left over.',
   'play.jar': '{n} for my jar! That makes {total}. Beautiful.',
   'play.wrong.restTooBig': '{typed} left? Then every bed can have one more.',
+  'play.wrong.rest.rule':
+    '{typed} left over cannot be: the remainder is always smaller than {y}. Check: {q} × {y}, and how many more is it to {x}?',
+  'play.wrong.rest.balance':
+    'The balance is tipping! {q} × {y} and {typed} more do not make {x}. Work it out once more.',
   'cover.back': 'Back pages',
   'back.title': 'The back of the sketchbook',
   'back.hello': 'This is the back of your sketchbook. Your creatures live here!',

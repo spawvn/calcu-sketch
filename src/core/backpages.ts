@@ -177,7 +177,9 @@ function afterTowerTurn(
   let ended = false;
   let session = result.session;
   const height = session.actions + session.divisions;
-  if (result.events.some((e) => e.type === 'wrong')) {
+  // A floor is climbed by knowing the sum or by paying for it: a wrong number costs a drop, and so does an
+  // answer that Stip had to show (the third tap on him, which no wrong number came before).
+  if (result.events.some((e) => e.type === 'wrong' || e.type === 'shown')) {
     if (drops > 0) {
       drops--;
       events.push({ type: 'dropSpent', left: drops });
@@ -187,6 +189,11 @@ function afterTowerTurn(
       session = closed.session;
       events.push(...closed.events, { type: 'towerEnded', height });
     }
+  }
+  // Nothing else ends a climb. Should the page under it ever end by itself, the climb lands with it.
+  if (session.finished && !ended) {
+    ended = true;
+    events.push({ type: 'towerEnded', height });
   }
   return { tower: { v: 1, session, drops, height, ended }, learner: result.learner, events };
 }
@@ -203,7 +210,7 @@ export function answerTower(
   return afterTowerTurn(tower, answer(tower.session, learner, typed, ms, clock), clock);
 }
 
-/** A tap on Stip in the tower: the same hints as anywhere, and no drop is lost for asking. */
+/** A tap on Stip in the tower: the same hints as anywhere. Asking is free until Stip has to show the answer. */
 export function hintInTower(tower: TowerState, learner: Learner, clock: Clock): TowerResult {
   if (tower.ended) return { tower, learner, events: [] };
   return afterTowerTurn(tower, requestHint(tower.session, learner, clock), clock);

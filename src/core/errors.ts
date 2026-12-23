@@ -127,11 +127,11 @@ export function classifyQuotient(
 }
 
 /**
- * A wrong rest. A rest that is not smaller than the divisor could still be shared;
- * a smaller one that is wrong is a wrong subtraction.
+ * A wrong rest behind an answer that is right. Whatever was typed, the slip is in the subtraction, and the
+ * balance shows it: 6 × 4 and the typed rest against the 26 there were. A rest that is not smaller than the
+ * divisor also breaks the rule of a rest, and is counted as that; it is not acted out as "every bed can have
+ * one more", because with the right answer in front of it no bed can.
  */
 export function classifyRest(typed: number, divisor: number): Classified {
-  return typed >= divisor
-    ? { error: 'restTooBig', actOut: 'restTooBig' }
-    : { error: 'wrongLeft', actOut: 'wrongLeft' };
+  return { error: typed >= divisor ? 'restTooBig' : 'wrongLeft', actOut: 'wrongLeft' };
 }

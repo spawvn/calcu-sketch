@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { open, screenName, speedUp, typeAnswer, untilReady, watchErrors } from './helpers';
+import { open, playPage, screenName, speedUp, typeAnswer, untilReady, watchErrors } from './helpers';
 
 /** Opens a page of the story and waits until its first sum can be answered. */
 async function play(page: Page, id: string) {
@@ -14,15 +14,18 @@ const board = (page: Page) =>
   page.evaluate(() => {
     const s = window.__cs.showing.value?.scene as unknown as {
       card: {
-        value: { step: string; division: { divisor: number; notches: number[]; ladder: unknown[] } | null };
+        value: {
+          step: string;
+          division: { divisor: number; notches: number[]; ladder: unknown[] } | null;
+        } | null;
       };
     };
     const v = s.card.value;
     return {
-      step: v.step,
-      divisor: v.division?.divisor ?? 0,
-      notches: v.division?.notches.length ?? 0,
-      ladder: v.division?.ladder.length ?? 0,
+      step: v?.step ?? '',
+      divisor: v?.division?.divisor ?? 0,
+      notches: v?.division?.notches.length ?? 0,
+      ladder: v?.division?.ladder.length ?? 0,
     };
   });
 
@@ -62,6 +65,62 @@ test.describe('what Stip says fits what is on the page', () => {
     await expect(caption).toContainText(`${cut.divisor + 1} kun je niet eerlijk door ${cut.divisor} delen`);
     await expect(caption).toContainText('stippellijn');
     await expect(caption).not.toContainText('ladder');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('a page says the dotted lines are gone only once they are, and then at the monster it is true for', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    // every answer is a real try: a right number typed in no time would count as a lucky guess
+    await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    const caption = page.getByTestId('caption');
+
+    // New to cutting: the second cutting page still has dotted lines, and its opening line does not say
+    // that they are gone.
+    await page.evaluate(() => window.__cs.go({ name: 'play', page: 'c4p2' }));
+    await expect.poll(() => screenName(page)).toBe('play');
+    await expect(caption).toContainText('Nog meer monsters');
+    await speedUp(page);
+    let now = await untilReady(page);
+    for (let n = 0; n < 20 && now.step !== 'cut'; n++) {
+      await typeAnswer(page, now.expected as number);
+      now = await untilReady(page);
+    }
+    let cut = await board(page);
+    expect(cut.notches).toBeGreaterThan(0);
+    await expect(caption).toContainText('stippellijn');
+
+    // Two monsters cut without a slip, and the next one comes without dotted lines: that is when Stip says so.
+    for (let n = 0; n < 80 && !now.done; n++) {
+      cut = await board(page);
+      if (cut.step === 'cut' && cut.notches === 0) break;
+      await typeAnswer(page, now.expected as number);
+      now = await untilReady(page);
+    }
+    expect(cut).toMatchObject({ step: 'cut', notches: 0 });
+    expect(cut.ladder).toBeGreaterThan(0);
+    await expect(caption).toContainText('geen stippellijntjes meer');
+    await playPage(page);
+
+    // The same page again, for a player who now cuts without dotted lines: its own opening line is true.
+    await page.evaluate(() => window.__cs.go({ name: 'map' }));
+    await expect.poll(() => screenName(page)).toBe('map');
+    await speedUp(page, 1);
+    await page.evaluate(() => window.__cs.go({ name: 'play', page: 'c4p2' }));
+    await expect.poll(() => screenName(page)).toBe('play');
+    await expect(caption).toContainText('Geen stippellijntjes meer op de monsters');
+    await speedUp(page);
+    now = await untilReady(page);
+    for (let n = 0; n < 20 && now.step !== 'cut'; n++) {
+      await typeAnswer(page, now.expected as number);
+      now = await untilReady(page);
+    }
+    expect(await board(page)).toMatchObject({ step: 'cut', notches: 0 });
+    // said once by the page; the first cut gets its ordinary line
+    await expect(caption).not.toContainText('Kijk: geen stippellijntjes');
 
     expect(errors).toEqual([]);
   });

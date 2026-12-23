@@ -433,8 +433,15 @@ export function recordMissAgainst(l: Learner, id: string, day: number): BoxChang
 
 function lowerBox(l: Learner, id: string, to: number, day: number): BoxChange | null {
   const before = factOf(l, id);
-  if (!isKnown(before)) return null;
+  // A fact met for the first time with help has been met all the same. Left unknown it would be brought in
+  // as new on every page, for as long as the player asks Stip before answering.
+  const firstMeeting = !isKnown(before);
+  const tick = firstMeeting ? ++l.tick : before.last;
   const f = writeFact(l, id, (f) => {
+    if (firstMeeting) {
+      f.asked++;
+      f.last = tick;
+    }
     f.box = Math.min(f.box, to);
     f.cleanRun = 0;
     setDue(l, f, day);
@@ -526,6 +533,13 @@ export function recordDivision(
     }
   }
   return m.level === from ? null : { size, from, to: m.level };
+}
+
+/** The highest level the player has finished a division of this size at, of the last thirty; 1 when none. */
+export function highestLevelPlayed(l: Learner, size: SplitSize): MethodLevel {
+  let top: MethodLevel = 1;
+  for (const r of l.method[size].recent) if (r.level > top) top = r.level as MethodLevel;
+  return top;
 }
 
 export function recordSplitMul(l: Learner, clean: boolean): void {
@@ -653,9 +667,22 @@ export function markTablesKnown(
   return l;
 }
 
-/** A parent sets a focus ("this week: the table of 7"): those facts move to the front of a page's own step. */
+/**
+ * A parent sets a focus ("this week: the table of 7"). Its facts come first wherever a page has a choice: among
+ * the new facts, among the facts being learned, and among the reviews that are due.
+ */
 export function setFocusTables(learner: Learner, tables: readonly number[]): Learner {
   return { ...learner, focusTables: tables.filter((t) => t >= 2 && t <= 9) };
+}
+
+/** True for a fact of a table the parent set as this week's focus: 6 × 7 and 42 : 6 both belong to the 7. */
+export function inFocus(l: Learner, id: string): boolean {
+  if (l.focusTables.length === 0) return false;
+  const item = parseItem(id);
+  if (item.kind === 'mul') return l.focusTables.includes(item.a) || l.focusTables.includes(item.b);
+  if (item.kind === 'div')
+    return l.focusTables.includes(item.divisor) || l.focusTables.includes(item.quotient);
+  return false;
 }
 
 // ---------------------------------------------------------------------------------------------------------
