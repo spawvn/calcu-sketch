@@ -39,7 +39,7 @@ export const nl: Record<Key, string> = {
   'move.roll': 'Rollen',
   'install.title': 'Zet het spel eerst op het beginscherm',
   'install.step1': 'Tik in Safari op de deelknop',
-  'install.step2': 'Kies "Zet op beginscherm"',
+  'install.step2': 'Kies "Zet op beginscherm" (soms onder "Toon meer")',
   'install.step3': 'Open Calcu-Sketch met het nieuwe icoon',
   'install.why':
     'Alleen daar blijven tekeningen en voortgang veilig bewaard. In een browsertabblad gooit de iPad ze na een week weg.',
@@ -47,4 +47,52 @@ export const nl: Record<Key, string> = {
   'install.look': 'Alleen even kijken',
   'install.ribbon':
     'Alleen even kijken: wat je hier tekent wordt niet bewaard. Zet het spel eerst op het beginscherm.',
+  'cover.parent': 'Voor volwassenen (houd drie seconden vast)',
+  'parent.title': 'Voor volwassenen',
+  'parent.stip': 'Hier staan dingen voor grote mensen. Ik wacht wel buiten!',
+  'parent.backup': 'Reservekopie',
+  'parent.backup.why':
+    'Tekeningen en voortgang staan alleen op deze iPad. Een reservekopie is één bestand dat je in Bestanden of iCloud Drive kunt bewaren. Maak er een voordat het icoon ooit van het beginscherm wordt gehaald.',
+  'parent.backup.export': 'Reservekopie bewaren',
+  'parent.backup.import': 'Reservekopie terugzetten',
+  'parent.backup.undo': 'Laatste import ongedaan maken',
+  'parent.backup.last': 'Laatste reservekopie: {when}',
+  'parent.backup.never': 'Laatste reservekopie: nog geen',
+  'parent.backup.saved': 'Reservekopie bewaard.',
+  'parent.backup.cancelled': 'Er is geen reservekopie bewaard.',
+  'parent.backup.nostorage': 'Deze browser bewaart niets, dus er valt niets te bewaren.',
+  'parent.import.inside': 'In dit bestand: {drawings} tekeningen, {answers} antwoorden, bewaard op {when}.',
+  'parent.import.add': 'Tekeningen toevoegen',
+  'parent.import.add.why':
+    'De tekeningen uit het bestand komen erbij. Hier wordt niets weggehaald en de voortgang blijft zoals die is.',
+  'parent.import.replace': 'Alles vervangen',
+  'parent.import.replace.why':
+    'Tekeningen en voortgang worden precies wat er in het bestand staat. Wat er nu is wordt eerst apart gezet en kan terug met "Laatste import ongedaan maken".',
+  'parent.import.cancel': 'Annuleren',
+  'parent.import.added':
+    'Toegevoegd: {added}. Vervangen door een nieuwere versie: {replaced}. Stond er al: {skipped}.',
+  'parent.import.replaced': 'Alles is vervangen door de reservekopie.',
+  'parent.import.undone': 'De import is ongedaan gemaakt.',
+  'parent.import.nothing': 'Er is niets veranderd.',
+  'parent.import.problem.not-a-save': 'Dit is geen reservekopie van Calcu-Sketch.',
+  'parent.import.problem.newer':
+    'Deze reservekopie komt uit een nieuwere versie van het spel. Werk het spel eerst bij.',
+  'parent.import.problem.broken': 'Deze reservekopie is beschadigd en kan niet worden gelezen.',
+  'parent.about': 'Over deze iPad',
+  'parent.about.version': 'Versie: {version}',
+  'parent.about.kept.yes': 'Opslag blijft voorgoed bewaard: ja',
+  'parent.about.kept.no': 'Opslag blijft voorgoed bewaard: niet beloofd door deze browser',
+  'parent.about.kept.unknown': 'Opslag blijft voorgoed bewaard: onbekend',
+  'parent.about.failed':
+    'Opslaan is een keer mislukt. Maak nu een reservekopie en kijk hoeveel ruimte er nog vrij is op deze iPad.',
+  'parent.about.toonew':
+    'Op deze iPad staan gegevens uit een nieuwere versie van het spel. Er wordt niets opgeslagen tot het spel is bijgewerkt.',
+  'parent.about.update': 'Nu bijwerken',
+  'parent.about.speech': 'Spraaktest',
+  'parent.about.speech.line': 'Psst! Hier beneden. Zes keer zeven is tweeënveertig.',
+  'parent.about.report': 'Apparaatrapport',
+  'parent.about.copy': 'Rapport kopiëren',
+  'parent.about.copied': 'Gekopieerd.',
+  'parent.about.notcopied': 'Kopiëren lukte niet. Selecteer de tekst zelf.',
+  'parent.language': 'Taal',
 };

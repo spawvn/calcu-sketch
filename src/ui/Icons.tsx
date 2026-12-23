@@ -20,7 +20,8 @@ export type IconName =
   | 'float'
   | 'wiggle'
   | 'roll'
-  | 'life';
+  | 'life'
+  | 'gear';
 
 const INK = '#221d2b';
 
@@ -113,6 +114,15 @@ const paths: Record<IconName, ComponentChildren> = {
       <circle cx="22" cy="24" r="12" fill="#ff6a3d" />
       <path d="M22 12a12 12 0 0112 12M38 10q7 8 3 20M40 30l1-7M40 30l-7-2" fill="none" />
       <path d="M5 40h38" stroke-width="2.6" />
+    </>
+  ),
+  gear: (
+    <>
+      <path
+        d="M24 5l4 5 6-2 2 6 6 2-2 6 5 4-5 4 2 6-6 2-2 6-6-2-4 5-4-5-6 2-2-6-6-2 2-6-5-4 5-4-2-6 6-2 2-6 6 2z"
+        fill="#fffdf6"
+      />
+      <circle cx="24" cy="24" r="6" />
     </>
   ),
   life: (

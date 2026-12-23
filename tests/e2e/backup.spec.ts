@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { drawingState, lineOf, mouseStroke, open, openStudio } from './helpers';
+import { drawingState, lineOf, mouseStroke, open, openStudio, screenName, settle } from './helpers';
 
 /** The share sheet cannot be driven from a test, so the backup takes its other way out: a download. */
 async function noShareSheet(page: Page): Promise<void> {
@@ -11,9 +11,14 @@ async function noShareSheet(page: Page): Promise<void> {
 
 async function pickFile(page: Page, file: { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('debug-import').click();
+  await page.getByTestId('backup-import').click();
   await (await chooser).setFiles(file);
 }
+
+const toParent = async (page: Page): Promise<void> => {
+  await page.evaluate(() => window.__cs.go({ name: 'parent' }));
+  await expect(page.getByTestId('parent')).toBeVisible();
+};
 
 const ids = (page: Page): Promise<string[]> =>
   page.evaluate(async () => {
@@ -29,10 +34,15 @@ test.describe('backups', () => {
     await mouseStroke(page, lineOf(200, 200, 600, 300));
     await page.getByTestId('done').click();
 
-    await page.getByTestId('debug-open').click();
+    await toParent(page);
+    await expect(page.getByTestId('last-backup')).toContainText('nog geen');
+    await page.getByTestId('lang-en').click();
+    await expect(page.getByTestId('last-backup')).toContainText('none yet');
     const download = page.waitForEvent('download');
-    await page.getByTestId('debug-export').click();
+    await page.getByTestId('backup-export').click();
     const file = await download;
+    await expect(page.getByTestId('parent-note')).toContainText('Backup saved');
+    await expect(page.getByTestId('last-backup')).not.toContainText('none yet');
     expect(file.suggestedFilename()).toMatch(/^calcu-sketch-backup-\d{4}-\d{2}-\d{2}\.json$/);
     const text = readFileSync(await file.path(), 'utf8');
     const save = JSON.parse(text);
@@ -44,6 +54,7 @@ test.describe('backups', () => {
     await openStudio(page, 'helper');
     await mouseStroke(page, lineOf(200, 500, 600, 600));
     await page.getByTestId('done').click();
+    await toParent(page);
 
     // what is not a backup is refused, and says so
     await pickFile(page, {
@@ -51,40 +62,75 @@ test.describe('backups', () => {
       mimeType: 'application/json',
       buffer: Buffer.from('{"hello":1}'),
     });
-    await expect(page.getByTestId('import-problem')).toContainText('not-a-save');
+    await expect(page.getByTestId('import-problem')).toContainText('not a Calcu-Sketch backup');
 
     // "add the drawings": the newer drawing stays, and the older copy from the file is kept as a free page
     await pickFile(page, backup);
     await expect(page.getByTestId('import-preview')).toContainText('1 drawings');
     await page.getByTestId('import-add').click();
-    await expect(page.getByTestId('debug-note')).toContainText('Added 0, replaced 0, already here 1');
+    await expect(page.getByTestId('parent-note')).toContainText(
+      'Added: 0. Replaced by a newer copy: 0. Already here: 1.',
+    );
     const after = await ids(page);
     expect(after.length).toBe(2);
     expect(after[0]).toMatch(/^free-helper-/);
     await openStudio(page, 'helper');
     expect((await drawingState(page)).strokes).toBe(2);
     await page.getByTestId('done').click();
+    await toParent(page);
     // adding the same file again changes nothing
     await pickFile(page, backup);
     await page.getByTestId('import-add').click();
-    await expect(page.getByTestId('debug-note')).toContainText('already here 1');
+    await expect(page.getByTestId('parent-note')).toContainText('Already here: 1');
     expect(await ids(page)).toEqual(after);
 
     // "replace everything": the device now holds exactly what the file held
     await pickFile(page, backup);
     await page.getByTestId('import-replace').click();
-    await expect(page.getByTestId('debug-note')).toContainText('Everything replaced');
+    await expect(page.getByTestId('parent-note')).toContainText('Everything was replaced');
     expect(await ids(page)).toEqual(['helper']);
     await openStudio(page, 'helper');
     expect((await drawingState(page)).strokes).toBe(1);
     await page.getByTestId('done').click();
 
     // and that can be undone
-    await page.getByTestId('debug-undo-import').click();
-    await expect(page.getByTestId('debug-note')).toContainText('Import undone');
+    await toParent(page);
+    await page.getByTestId('backup-undo').click();
+    await expect(page.getByTestId('parent-note')).toContainText('The import was undone');
+    await expect(page.getByTestId('backup-undo')).toHaveCount(0);
     expect(await ids(page)).toEqual(after);
     await openStudio(page, 'helper');
     expect((await drawingState(page)).strokes).toBe(2);
+  });
+
+  test('the grown-ups page is behind a three-second press, and says what this device can do', async ({
+    page,
+  }) => {
+    await open(page);
+    const door = page.getByTestId('parent-door');
+    await door.click();
+    await page.waitForTimeout(300);
+    expect(await screenName(page)).toBe('cover');
+    await door.hover();
+    await page.mouse.down();
+    await page.waitForTimeout(1500);
+    expect(await screenName(page)).toBe('cover');
+    await expect(page.getByTestId('parent')).toBeVisible({ timeout: 4000 });
+    await page.mouse.up();
+    await expect(page.getByTestId('about-version')).toContainText(/\d{4}-\d{2}-\d{2}/);
+    await expect(page.getByTestId('about-kept')).toBeVisible();
+    await expect(page.getByTestId('about-report')).toContainText('Calcu-Sketch');
+    // the language can be changed here, and is remembered
+    await page.getByTestId('lang-en').click();
+    await expect(page.getByTestId('parent')).toContainText('For grown-ups');
+    await page.reload();
+    await settle(page);
+    await expect(page.getByTestId('cover-line')).toContainText('Dot');
+    await page.evaluate(() => window.__cs.go({ name: 'parent' }));
+    await page.getByTestId('lang-nl').click();
+    await expect(page.getByTestId('parent')).toContainText('Voor volwassenen');
+    await page.getByTestId('back').click();
+    expect(await screenName(page)).toBe('cover');
   });
 
   test('the build says which commit it is', async ({ page, request }) => {

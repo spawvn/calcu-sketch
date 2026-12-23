@@ -6,6 +6,8 @@ import { RELEASED } from '../content/release';
 import type { Rect } from '../core/layout';
 import { type Key, t } from '../i18n';
 import { DOORS } from '../scenes/cover';
+import { SkButton } from './Button';
+import { Icon } from './Icons';
 import { Bubble, Stip } from './Stip';
 
 export function Cover() {
@@ -40,6 +42,20 @@ export function Cover() {
         data-testid="door-pages"
         onClick={() => go({ name: 'pages' })}
       />
+      <div class="abs parent-door" style={{ right: '10px', bottom: '10px' }}>
+        <SkButton
+          w={52}
+          h={52}
+          seed={5}
+          r={12}
+          label={t('cover.parent')}
+          testid="parent-door"
+          hold={3000}
+          onPress={() => go({ name: 'parent' })}
+        >
+          <Icon name="gear" size={30} />
+        </SkButton>
+      </div>
       <div
         class="abs cover-panel"
         style={{

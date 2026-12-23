@@ -6,6 +6,7 @@ import { go, screen } from './app/nav';
 import { runScreens, showing } from './app/screens';
 import { boot, getStore, settings } from './app/services';
 import { debugOn, layout, param } from './app/state';
+import { watchForUpdate } from './app/update';
 import { Stage } from './engine/stage';
 import { APP_VERSION, watchPointers } from './platform/device';
 import { blockBrowserGestures } from './platform/gestures';
@@ -47,6 +48,7 @@ async function start(): Promise<void> {
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
   else if (needsInstall() && !debugOn) go({ name: 'install' });
   runScreens(stage);
+  watchForUpdate();
   render(<App stage={stage} />, ui);
   if (hooks) Object.assign((window as unknown as { __cs: object }).__cs, { ready: true, store: getStore() });
 }

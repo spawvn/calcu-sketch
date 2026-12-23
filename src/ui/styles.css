@@ -1,6 +1,7 @@
 :root {
   --desk: #2f4b57;
   --desk-dark: #1f333c;
+  --desk-edge: #223942;
   --paper: #fbf5e6;
   --white: #fffdf6;
   --ink: #221d2b;
@@ -25,7 +26,8 @@ body {
   inset: 0;
   margin: 0;
   overflow: hidden;
-  background: var(--desk);
+  /* An installed app on an iPad leaves a band along the bottom that only this colour reaches: the desk's edge. */
+  background: var(--desk-edge);
   overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
@@ -485,4 +487,122 @@ button:disabled {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ---------- for grown-ups ---------- */
+.parent {
+  font-family: system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--ink);
+  border-radius: 12px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.parent h1 {
+  margin: 0 0 6px;
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.parent h2 {
+  margin: 22px 0 6px;
+  font-size: 24px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(34, 29, 43, 0.25);
+}
+
+.parent h3 {
+  margin: 16px 0 4px;
+  font-size: 18px;
+}
+
+.parent p {
+  margin: 0 0 8px;
+}
+
+.parent pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(34, 29, 43, 0.06);
+  font:
+    13px / 1.4 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.parent .warn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ffe0d4;
+  font-weight: 600;
+}
+
+.parent .pnote {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #e3f4d9;
+  font-weight: 600;
+}
+
+.prow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.pbtn {
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow:
+    inset 0 0 0 2.5px var(--ink),
+    0 2px 3px rgba(11, 26, 32, 0.2);
+  font: 600 17px / 1.15 var(--font-num);
+  flex: none;
+}
+
+.pbtn:active {
+  transform: translateY(2px);
+}
+
+.pbtn.on {
+  background: #fff3b8;
+}
+
+.pbtn.danger {
+  background: #ffe0d4;
+}
+
+.pbtn.quiet {
+  box-shadow: inset 0 0 0 2px var(--pencil);
+}
+
+.pbox {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 232, 115, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(34, 29, 43, 0.3);
+}
+
+.pchoice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.pchoice span {
+  flex: 1;
+}
+
+.parent-door {
+  opacity: 0.6;
 }

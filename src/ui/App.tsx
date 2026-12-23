@@ -15,6 +15,7 @@ import { DebugTools } from './DebugTools';
 import { Install, Ribbon } from './Install';
 import { Numpad } from './Numpad';
 import { Pages } from './Pages';
+import { Parent } from './Parent';
 import { SketchBox } from './Sketchy';
 import { Studio } from './Studio';
 
@@ -28,6 +29,7 @@ export function App({ stage }: { stage: Stage }) {
       {s.name === 'cover' && <Cover />}
       {s.name === 'pages' && <Pages />}
       {s.name === 'install' && <Install />}
+      {s.name === 'parent' && <Parent stage={stage} />}
       {s.name === 'studio' && (
         <Studio
           key={s.id}

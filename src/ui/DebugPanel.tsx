@@ -5,28 +5,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Stage } from '../engine/stage';
 import { deviceReport } from '../platform/device';
+import { copyText } from '../platform/share';
 import { speak } from '../platform/speech';
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;left:-999px;top:0';
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try {
-      ok = document.execCommand('copy');
-    } catch {
-      ok = false;
-    }
-    ta.remove();
-    return ok;
-  }
-}
 
 export function DebugPanel({ stage, extra }: { stage: Stage; extra?: preact.ComponentChildren }) {
   const [open, setOpen] = useState(false);
