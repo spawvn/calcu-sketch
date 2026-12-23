@@ -191,6 +191,8 @@ export function Play({
   const cardW = Math.min(l.work.w - 8, 350);
   const cardH = Math.min(l.work.h - 8, 104 + extra);
   const long = v ? v.tokens.join(' ').length > 9 : false;
+  // a sum with a long word in it (English "remainder") is written smaller still
+  const wordy = v ? v.tokens.includes('rest') && t('word.rest').length > 5 : false;
   const dabSize = Math.max(14, Math.min(30, ((PAGE_W - 170) * l.scale) / Math.max(1, dabs.planned) - 6));
 
   const box = (
@@ -255,7 +257,7 @@ export function Play({
           }}
         >
           <SketchBox w={cardW} h={cardH} seed={21} tilt={-1.2}>
-            <div class={`sum-card ${long ? 'long' : ''}`} data-step={v.step}>
+            <div class={`sum-card ${long ? 'long' : ''} ${wordy ? 'wordy' : ''}`} data-step={v.step}>
               {(v.parent || cutting) && (
                 <span class="sum-parent num" data-testid="sum-parent">
                   {(v.parent ?? v.tokens).join(' ')} = …

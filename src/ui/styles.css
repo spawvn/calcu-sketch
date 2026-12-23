@@ -238,6 +238,10 @@ button:disabled {
   font-size: 34px;
 }
 
+.sum-card.wordy .sum {
+  font-size: 28px;
+}
+
 .sum-parent {
   font-size: 22px;
   opacity: 0.55;
@@ -341,9 +345,11 @@ button:disabled {
 
 .story-buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  max-width: 100%;
 }
 
 /* ---------- debug panel ---------- */

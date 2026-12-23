@@ -128,6 +128,8 @@ export function MapPanel({ scene }: { scene: MapScene }) {
   const land = l.orientation === 'landscape';
   const n = scene.current;
   const size = 96 * l.scale;
+  // two small buttons side by side in the panel beside the page, the third under them
+  const bw = land ? Math.max(112, Math.min(150, (l.panel.w - 26) / 2)) : 150;
   return (
     <>
       {n && (
@@ -151,7 +153,7 @@ export function MapPanel({ scene }: { scene: MapScene }) {
       )}
       <Talk panel={l.panel} land={land}>
         <SkButton
-          w={150}
+          w={bw}
           h={60}
           seed={14}
           label={t('map.pages')}
@@ -161,7 +163,7 @@ export function MapPanel({ scene }: { scene: MapScene }) {
           <span class="btn-small">{t('map.pages')}</span>
         </SkButton>
         <SkButton
-          w={150}
+          w={bw}
           h={60}
           seed={15}
           label={t('map.cover')}
@@ -172,8 +174,8 @@ export function MapPanel({ scene }: { scene: MapScene }) {
         </SkButton>
         {modeReleased('club') && (
           <SkButton
-            w={150}
-            h={60}
+            w={land ? Math.min(l.panel.w - 16, bw * 2 + 10) : 150}
+            h={land ? 52 : 60}
             seed={17}
             fill="#fff3b0"
             label={t('cover.back')}

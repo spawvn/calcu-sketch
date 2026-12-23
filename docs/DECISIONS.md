@@ -119,3 +119,17 @@ A reviewer read storage, backup, migrations and the saved shapes without having 
 89. **The first-cut prompt names the dotted lines only when there are some** (level 1). From level 2 on it asks for "a chunk the divisor can share easily".
 90. **The `=` column of the written layout moves right when a line needs the room** (three shares added up), so no line runs off the card.
 
+## The back pages (M8)
+
+91. **The back pages are one screen behind a third button**, "Achterin" / "Back pages", on the cover and on the map. It has three tiles: the Creature Club, today's page and the Leftovers. A tile that is not open yet stays in view, greyed, and says "after the story", so the player can see what is still to come.
+92. **A remainder is a few drops nobody can share.** In the Leftovers they pop out of the last chunk (or stay behind when the cuts leave less than the divisor), wait beside Stip's jar while the rest of the sum is done, and hop into the jar when the sum is finished. The jar counts what it holds for the length of the page.
+93. **The rest is typed in its own box, after the answer**: `26 : 4 = 6 rest ▢`. The word comes from the language file ("rest" in Dutch, "remainder" in English) and is written small; a sum with the long English word is set a size smaller so it stays on its card.
+94. **A rest that could still be shared is acted out**: the drops that were typed come out, one hops onto every flowerbed, and the beds shake. A wrong rest that is smaller than the divisor goes on the balance like a wrong subtraction.
+95. **A sum without a cut is written once on the layout card** (`26 : 4 = 6 rest 2`), not as a head line and the same line again under it.
+96. **A page of the Leftovers counts whenever it is finished**, in the order of the four pages; after the fourth the tile offers the last page again. The pages are played from the back pages and lead back there.
+97. **Today's page is the same page all day**: its seed is the day's number, so leaving it and coming back gives the same sums. It opens after the story's ending. Finishing it the first time on a day teaches the creatures one trick and brings Stip's joke of the day; after that the tile rests until tomorrow. Nothing counts days in a row and nothing is said about a missed day.
+98. **Fourteen jokes, one a day by the day's number**, in both languages. Each language has its own jokes where a pun does not travel.
+99. **Tricks are one number, shared by all creatures**: eight tricks in a fixed order, the first known from the start. A boss cut down to size teaches the next one, and so does each day's page. A poke in the Creature Club makes the creature do the next trick it knows, in turn.
+100. **Who is in the Creature Club**: the hero and the first helper from day one, every drawing made for an adventure page that has been won, and every free page brought to life. Not the name on the cover. When there are more than twenty-four, the newest twenty-four are on the lawn.
+101. **The club has no maths in it and nothing to finish.** The creatures stroll a little around their own spot; the panel names the trick just done and says how many tricks there are to learn and where they come from.
+
