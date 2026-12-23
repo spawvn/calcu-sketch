@@ -79,6 +79,12 @@ export class Stage {
   private last = 0;
   private pending = 0;
   private pumping = false;
+  /**
+   * Draws one frame in this many. For bots, which only want things to finish: on a slow renderer the
+   * drawing is what game time waits for.
+   */
+  drawEvery = 1;
+  private frameNo = 0;
   private insets: () => Partial<Insets>;
   private downs = new Map<number, { x: number; y: number; t: number; moved: boolean }>();
   /** The window size and insets the layout was last computed with, and when they were last looked at. */
@@ -224,7 +230,7 @@ export class Stage {
         if (this.windowNow(this.insets()) !== this.insetsUsed) this.resize();
       }
       this.advance(real * this.speed);
-      this.draw();
+      if (++this.frameNo % this.drawEvery === 0) this.draw();
       this.raf = requestAnimationFrame(frame);
     };
     this.raf = requestAnimationFrame(frame);
@@ -267,7 +273,8 @@ export class Stage {
     // or a slow renderer (a test browser at 2×) gets almost no game time per frame.
     await flushMicrotasks();
     const t0 = performance.now();
-    while (this.pending > 0 && performance.now() - t0 < 12) {
+    const budget = this.speed > 1 ? 30 : 12;
+    while (this.pending > 0 && performance.now() - t0 < budget) {
       const d = Math.min(this.pending, 33);
       this.pending -= d;
       this.step(d);

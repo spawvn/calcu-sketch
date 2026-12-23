@@ -3,7 +3,10 @@ import { open, playState, screenName, settle, speedUp, typeAnswer, untilReady, w
 
 /** How many times a (pretend) new version was put in during this visit. */
 const updates = (page: Page): Promise<number> =>
-  page.evaluate(() => Number(sessionStorage.getItem('cs-updates') ?? 0));
+  page
+    .evaluate(() => Number(sessionStorage.getItem('cs-updates') ?? 0))
+    // asked in the middle of the reload that puts the version in: there is no page to ask yet
+    .catch(() => -1);
 
 test.describe('a new version', () => {
   test('waits while a page is being played, and is put in on the map without losing an answer', async ({

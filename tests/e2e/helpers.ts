@@ -243,7 +243,10 @@ export const playState = (page: Page) =>
 /** Makes everything on the stage play many times faster: for bots, which only want it to finish. */
 export const speedUp = (page: Page, times = 40): Promise<void> =>
   page.evaluate((k) => {
-    (window.__cs.stage as unknown as { speed: number }).speed = k;
+    const stage = window.__cs.stage as unknown as { speed: number; drawEvery: number };
+    stage.speed = k;
+    // most frames are not drawn: a slow renderer (WebKit on a CI machine) must not set the pace
+    stage.drawEvery = k > 1 ? 12 : 1;
   }, times);
 
 /**
