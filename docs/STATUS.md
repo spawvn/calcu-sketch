@@ -22,7 +22,13 @@ _Updated 2026-12-23 01:05 CET_
     - `version.json`, and a build check that fails when a file is missing from the offline list or is over 2 MB.
 - **Tests:** 104 unit tests; 40 end-to-end tests (20 scenarios in Chromium and in WebKit) against the production build.
 - **Checked by hand:** screenshots of the cover, the studio, the pages wall and the grown-ups page at 1180 × 820 and 820 × 1180, and at 1133 × 692, 1280 × 690 and 600 × 800. On the simulated iPad (A16): Safari shows the install page; added to the Home Screen the game starts on the cover, clear of the status bar, in both orientations; a finger draws; the drawing is kept; storage is reported as kept for good; the offline copy installs; two new builds in a row were picked up and applied on the cover by themselves.
-- **Next:** review and merge M2, then M3 in the order of [PLAN.md §7.3](PLAN.md): characters and speech, Stamp with its three support levels, the page flow, first launch and the prologue, the map, the Polder and Snurk, "bring to life", sound, save and resume, the release list.
+- **Next:** review and merge M2 (its branch is merged as soon as `npm run check` is green on it), then M3. The shape M3 is being built in:
+  1. `src/mechanics/stamp.ts`: the parade ground for x rows of y (rows and equal groups; See, Half-see, Bare), stamping with the player's helper, the acted-out wrong answers (too few, too many, wildly off), the running count at the end of each row.
+  2. `src/app/game.ts`: the learner, the story state and the page in hand, loaded at start and written after every answer; the answer log is appended.
+  3. A `play` screen: `src/scenes/play.ts` (backdrop in grey and colour, revealed by the paint dabs; the mechanic; the hero and helper) and `src/ui/Play.tsx` (Stip and his caption, the sum with its box, the numpad, the dabs; tapping Stip asks for a hint). A director turns the session's events into animations and lines, one at a time.
+  4. `src/app/talk.ts` (captions and the device voice), `src/platform/audio.ts` (sound effects made in code).
+  5. First launch and the prologue as a scripted run of screens; the map; the five Polder pages with their texts in both languages; the detour scene; "bring to life" on the free pages.
+  6. Save and resume, the release list and its tests, voice and sound settings on the grown-ups page, the update test, the reviewer's read of storage and the learner model.
 
 ## Blocked
 
