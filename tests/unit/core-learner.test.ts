@@ -24,6 +24,7 @@ import {
   recordHint,
   recordMethodStep,
   recordMissAgainst,
+  recordOverrun,
   recordPace,
   recordProbe,
   recordTens,
@@ -494,6 +495,19 @@ describe('new facts and steering', () => {
     expect(l.pace).toBeLessThanOrEqual(2);
     for (let i = 0; i < 200; i++) recordPace(l, 60000, 6000);
     expect(l.pace).toBeLessThanOrEqual(TUNING.pace.max);
+  });
+
+  it('follows how long pages take against their plan, within limits', () => {
+    const l = newLearner();
+    expect(l.overrun).toBe(TUNING.pace.overrunStart);
+    recordOverrun(l, 300_000, 0);
+    expect(l.overrun).toBe(TUNING.pace.overrunStart);
+    for (let i = 0; i < 30; i++) recordOverrun(l, 300_000, 200_000);
+    expect(l.overrun).toBeCloseTo(1.5, 3);
+    for (let i = 0; i < 30; i++) recordOverrun(l, 3_000_000, 200_000);
+    expect(l.overrun).toBeCloseTo(TUNING.pace.overrunMax, 3);
+    for (let i = 0; i < 30; i++) recordOverrun(l, 1000, 200_000);
+    expect(l.overrun).toBeCloseTo(TUNING.pace.overrunMin, 3);
   });
 });
 

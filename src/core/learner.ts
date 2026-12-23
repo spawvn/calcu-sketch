@@ -121,6 +121,12 @@ export interface Learner {
    * The builder plans page length with it, so a slow thinker gets a shorter page, not a longer sitting.
    */
   pace: number;
+  /**
+   * How much longer this player's pages take than the builder's estimate for them: a running average of page
+   * time over planned time. Misses, act-outs, hints and repairs all land here, so the next page is planned
+   * to fit its three and a half minutes as this player really plays it.
+   */
+  overrun: number;
 }
 
 /** Time and date come from the caller: `now` in epoch milliseconds, `day` as a local day number. */
@@ -189,6 +195,7 @@ export function newLearner(): Learner {
     focusTables: [],
     moreSupport: false,
     pace: 1,
+    overrun: TUNING.pace.overrunStart,
   };
 }
 
@@ -228,6 +235,8 @@ export function draftLearner(l: Learner): Learner {
     reviews: { ...l.reviews },
     placement: { mul: copyPlacement(l.placement.mul), div: copyPlacement(l.placement.div) },
     focusTables: l.focusTables.slice(),
+    // A learner saved before this number existed starts from the default.
+    overrun: l.overrun > 0 ? l.overrun : TUNING.pace.overrunStart,
   };
 }
 
@@ -441,6 +450,14 @@ export function recordPace(l: Learner, ms: number, assumedMs: number): void {
   const P = TUNING.pace;
   const ratio = Math.max(P.min, Math.min(P.max, ms / assumedMs));
   l.pace = l.pace * (1 - P.weight) + ratio * P.weight;
+}
+
+/** Folds one finished page into the player's overrun: its page time over what the builder had planned. */
+export function recordOverrun(l: Learner, actualMs: number, plannedMs: number): void {
+  if (plannedMs <= 0) return;
+  const P = TUNING.pace;
+  const ratio = Math.max(P.overrunMin, Math.min(P.overrunMax, actualMs / plannedMs));
+  l.overrun = l.overrun * (1 - P.overrunWeight) + ratio * P.overrunWeight;
 }
 
 /** A first try at a tens or hundreds sum. */

@@ -41,6 +41,8 @@ export interface ProfileStats {
   mathsShareWithDrawing: number;
   /** Of all single sums asked, the share shown with a picture (See or Half-see). */
   pictureShare: number;
+  /** Of all problems played, the share that were repairs of an item missed earlier in the page. */
+  repairShare: number;
   /** Per page: sums shown with a picture, items that came back as repairs, problems finished, numbers confirmed. */
   picturesPerPage: number;
   repairsPerPage: number;
@@ -119,6 +121,7 @@ export function summarise(profile: string, runs: StoryRun[]): ProfileStats {
     mathsShareWithDrawing: maths / (maths + scenes + drawing),
     pictureShare: sum(played.map((p) => p.pictures)) / Math.max(1, sum(played.map((p) => p.sums))),
     picturesPerPage: mean(played.map((p) => p.pictures)),
+    repairShare: sum(played.map((p) => p.repairs)) / Math.max(1, sum(played.map((p) => p.problems))),
     repairsPerPage: mean(played.map((p) => p.repairs)),
     problemsPerPage: mean(played.map((p) => p.problems)),
     answersPerPage: mean(played.map((p) => p.answers)),
@@ -158,6 +161,7 @@ export function table(all: ProfileStats[]): string {
     'with drawing',
     'pictures',
     'repairs/page',
+    'repairs',
     'problems/page',
     'answers/page',
     'top box',
@@ -178,6 +182,7 @@ export function table(all: ProfileStats[]): string {
     pct(s.mathsShareWithDrawing),
     pct(s.pictureShare),
     num(s.repairsPerPage, 2),
+    pct(s.repairShare),
     num(s.problemsPerPage),
     num(s.answersPerPage),
     String(s.topBox),

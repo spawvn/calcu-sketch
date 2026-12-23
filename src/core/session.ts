@@ -22,6 +22,7 @@ import {
   recordHint,
   recordMethodStep,
   recordMissAgainst,
+  recordOverrun,
   recordPace,
   recordProbe,
   recordRemainder,
@@ -114,6 +115,8 @@ export interface PageSession {
   seq: number;
   /** One dab per planned action or problem, counted in halves. */
   dabs: { planned: number; halves: number };
+  /** What the builder expected the page to take when it planned it. 0 when its length is not planned by time. */
+  planMs: number;
   /** Page time: the maths part of the page, in milliseconds. */
   timeMs: number;
   /** Single sums and short problems finished, whole divisions finished, numbers confirmed. */
@@ -290,6 +293,7 @@ export function startPage(
     current: null,
     seq: 0,
     dabs: { planned: plan.planned, halves: 0 },
+    planMs: plan.estimateMs,
     timeMs: 0,
     actions: 0,
     divisions: 0,
@@ -313,6 +317,8 @@ export function startPage(
     end: null,
     stats: { firstTries: 0, firstRight: 0, repairs: 0, hints: 0, sums: 0, pictures: 0, steps: 0 },
   };
+  // A daily page has more kinds of sum than places for them: each day starts the round at another kind.
+  if (page.kind === 'daily' && page.own.length > 1) s.ownAt = rng.fork('own').int(0, page.own.length - 1);
   const events: SessionEvent[] = [];
   nextProblem(s, l, rng, clock.day, events);
   s.rng = rng.snapshot();
@@ -618,7 +624,14 @@ function stepDone(t: Turn, rng: Rng): void {
   a.small = null;
   a.shown = false;
   s.stats.steps++;
-  if (!a.problem.done) return;
+  if (!a.problem.done) {
+    // While the page eases off, Stip writes the rest of the problem in hand: each step takes one confirm.
+    if (s.ease) {
+      a.shown = true;
+      events.push({ type: 'shown', expected: stepOf(a.problem).expected });
+    }
+    return;
+  }
 
   const { spec } = a.problem;
   const dab = a.flawless ? 1 : 0.5;
@@ -652,9 +665,13 @@ function stepDone(t: Turn, rng: Rng): void {
   const T = TUNING.page;
   const limit = isCutShare(s.page) ? T.timeStopCutShareMs : T.timeStopMs;
   const enoughDone = s.actions >= T.timeStopMinActions || s.divisions >= T.timeStopMinDivisions;
-  if (s.finale === a.n || s.dabs.halves >= s.dabs.planned * 2) finishPage(t, 'painted');
-  else if (s.ease && s.ease.left <= 0) finishPage(t, 'easedOff');
-  else if (s.page.timeStop && s.timeMs >= limit && enoughDone) finishPage(t, 'timeStop');
+  const painted = s.finale === a.n || s.dabs.halves >= s.dabs.planned * 2;
+  const stopped = s.page.timeStop && s.timeMs >= limit && enoughDone;
+  if (painted || (stopped && !(s.ease && s.ease.left <= 0))) {
+    // How long the page really took against its plan, for the part of the plan that got done.
+    recordOverrun(l, s.timeMs, (s.planMs * s.dabs.halves) / (s.dabs.planned * 2));
+    finishPage(t, painted ? 'painted' : 'timeStop');
+  } else if (s.ease && s.ease.left <= 0) finishPage(t, 'easedOff');
   else nextProblem(s, l, rng, clock.day, events);
 }
 

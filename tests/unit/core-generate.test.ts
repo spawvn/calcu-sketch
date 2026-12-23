@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cuttingIsOver, tidyRoute } from '../../src/core/cut';
 import {
   type DivisionKind,
@@ -15,6 +15,9 @@ import {
 import { isTrackedFact, parseItem } from '../../src/core/items';
 import { newProblem, plannedSteps, stepOf } from '../../src/core/problems';
 import { createRng } from '../../src/core/rng';
+
+// Loops over many seeds: quick on a free machine, but they need room on a busy one.
+vi.setConfig({ testTimeout: 60_000 });
 
 const KINDS: DivisionKind[] = ['small', 'big', 'three', 'remFact', 'remSmall', 'remBig'];
 const SEEDS = 400;

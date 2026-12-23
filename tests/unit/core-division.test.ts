@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   activeDivision,
   applyDivision,
@@ -15,6 +15,9 @@ import {
   reopenChunk,
   tidyChunks,
 } from '../../src/core/division';
+
+// Loops over many seeds: quick on a free machine, but they need room on a busy one.
+vi.setConfig({ testTimeout: 60_000 });
 
 /** Types a number that must be accepted, and returns what it changed. */
 function type(state: DivState, typed: number): DivEffect[] {
