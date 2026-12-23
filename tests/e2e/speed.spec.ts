@@ -6,11 +6,13 @@ import { open } from './helpers';
 test.use({ launchOptions: { args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] } });
 
 test.describe('the speed test with the graphics card on', () => {
-  test('meets its pass mark with the processor slowed four times', async ({ page, browserName }) => {
-    // Chromium can slow its own processor down; the mark is set for that (docs/PLAN.md §6.5). A shared CI
-    // machine says little about frame times, so there the numbers are not judged.
-    test.skip(browserName !== 'chromium', 'slowing the processor down is a Chromium tool');
-    test.skip(!!process.env.CI, 'frame times on a shared machine are not a measure');
+  // Chromium can slow its own processor down; the mark is set for that (docs/PLAN.md §6.5). A shared CI
+  // machine says little about frame times, so there the numbers are not judged. Both are decided here, before
+  // a browser is started: WebKit on the CI machine does not start at all with Chromium's switches.
+  test.skip(({ browserName }) => browserName !== 'chromium', 'slowing the processor down is a Chromium tool');
+  test.skip(() => !!process.env.CI, 'frame times on a shared machine are not a measure');
+
+  test('meets its pass mark with the processor slowed four times', async ({ page }) => {
     test.setTimeout(60_000);
     await open(page, './?debug');
     const cdp = await page.context().newCDPSession(page);

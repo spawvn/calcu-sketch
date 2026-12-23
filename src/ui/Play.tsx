@@ -53,20 +53,34 @@ function Scratch({ rect, onClose }: { rect: Rect; onClose: () => void }) {
     const r = (ref.current as HTMLCanvasElement).getBoundingClientRect();
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
   };
+  /** The finger, pen or mouse that is writing: one line at a time. */
+  const writing = useRef<{ id: number; pen: boolean } | null>(null);
   const down = (e: PointerEvent) => {
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const pen = e.pointerType === 'pen';
+    // a hand that comes to rest on the sheet does not take the line from the pen
+    if (writing.current?.pen && !pen) return;
+    writing.current = { id: e.pointerId, pen };
+    try {
+      // the line goes on when the pointer slides off the sheet
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // a pointer that cannot be captured still writes while it is over the sheet
+    }
     const lines = scribbles.get(id) ?? [];
     lines.push([...at(e)]);
     scribbles.set(id, lines);
     paint();
   };
   const move = (e: PointerEvent) => {
-    if (e.buttons === 0 && e.pointerType === 'mouse') return;
+    if (writing.current?.id !== e.pointerId) return;
     const lines = scribbles.get(id);
     const line = lines?.[lines.length - 1];
-    if (!line || !(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return;
+    if (!line) return;
     line.push(...at(e));
     paint();
+  };
+  const up = (e: PointerEvent) => {
+    if (writing.current?.id === e.pointerId) writing.current = null;
   };
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   return (
@@ -77,6 +91,8 @@ function Scratch({ rect, onClose }: { rect: Rect; onClose: () => void }) {
         height={Math.round(rect.h * dpr)}
         onPointerDown={down}
         onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
       />
       <div class="scratch-tools">
         <SkButton

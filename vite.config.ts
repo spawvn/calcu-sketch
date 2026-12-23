@@ -75,7 +75,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,wav,json}'],
-        globIgnores: ['version.json'],
+        // the launch pictures are fetched by the iPad when the game is put on the Home Screen, never by the game
+        globIgnores: ['version.json', 'launch/**'],
         cleanupOutdatedCaches: true,
         navigateFallback: `${BASE}index.html`,
       },

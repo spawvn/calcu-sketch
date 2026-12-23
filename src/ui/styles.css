@@ -1024,6 +1024,8 @@ button:disabled {
 
 .scratch {
   z-index: 5;
+  /* the menus' layer lets touches fall through to the page: this sheet is written on, so it takes them */
+  pointer-events: auto;
   background: rgba(255, 253, 242, 0.93);
   border-radius: 10px;
   box-shadow: 0 6px 22px rgba(34, 29, 43, 0.28);

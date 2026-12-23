@@ -323,10 +323,50 @@ test.describe('the story', () => {
     const paper = page.getByTestId('scratch-paper');
     await expect(paper).toBeVisible();
     const box = (await paper.boundingBox()) as { x: number; y: number; width: number; height: number };
+    // how much ink is on the paper: the share of its pixels that are not see-through
+    const ink = () =>
+      paper.locator('canvas').evaluate((c: HTMLCanvasElement) => {
+        const data = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data ?? [];
+        let n = 0;
+        for (let i = 3; i < data.length; i += 4) if ((data[i] as number) > 0) n++;
+        return n;
+      });
+    expect(await ink()).toBe(0);
     await page.mouse.move(box.x + 100, box.y + 200);
     await page.mouse.down();
     await page.mouse.move(box.x + 260, box.y + 260, { steps: 5 });
     await page.mouse.up();
+    const drawn = await ink();
+    expect(drawn).toBeGreaterThan(200);
+    // a finger writes on it too
+    await paper.locator('canvas').evaluate((c: HTMLCanvasElement) => {
+      const r = c.getBoundingClientRect();
+      const fire = (type: string, x: number, y: number) =>
+        c.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 7,
+            pointerType: 'touch',
+            isPrimary: true,
+            bubbles: true,
+            clientX: r.left + x,
+            clientY: r.top + y,
+            buttons: type === 'pointerup' ? 0 : 1,
+          }),
+        );
+      fire('pointerdown', 120, 320);
+      for (let i = 1; i <= 6; i++) fire('pointermove', 120 + i * 30, 320 + i * 8);
+      fire('pointerup', 300, 368);
+    });
+    const more = await ink();
+    expect(more).toBeGreaterThan(drawn + 100);
+    // closing the paper keeps what was written while the sum is on the page; wiping takes it away
+    await page.getByTestId('scratch-close').click();
+    await expect(paper).toHaveCount(0);
+    await page.getByTestId('scratch').click();
+    await expect(paper).toBeVisible();
+    expect(await ink()).toBe(more);
+    await page.getByTestId('scratch-wipe').click();
+    expect(await ink()).toBe(0);
     await page.getByTestId('scratch-close').click();
     await expect(paper).toHaveCount(0);
 

@@ -12,7 +12,8 @@ const exempt = (f) =>
   f === 'sw.js' || // the service worker itself
   /^workbox-[\w-]+\.js$/.test(f) || // its runtime, loaded by the service worker
   f.endsWith('.map') || // source maps, for debugging only
-  f === 'version.json'; // always fetched fresh: it says what the server has right now
+  f === 'version.json' || // always fetched fresh: it says what the server has right now
+  f.startsWith('launch/'); // launch pictures: the iPad fetches its own one when the game goes on the Home Screen
 
 function walk(dir) {
   const out = [];

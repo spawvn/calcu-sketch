@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Draws the app icons with the game's own art kit and saves them as PNG through a headless browser.
+// Draws the app icons and the launch pictures with the game's own art kit and saves them as PNG through a
+// headless browser. It also writes the launch pictures' link tags into index.html.
 // Run: npm run build:icons   (the PNG files are committed; this only needs running when the icon changes)
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -13,6 +14,24 @@ mkdirSync(out, { recursive: true });
 const INK = '#221d2b';
 const PAPER = '#fbf5e6';
 const CORAL = '#ff6a3d';
+const DESK = '#2f4b57';
+
+/**
+ * iPad screens in points (short side, long side); every one of them has two pixels to the point.
+ * A Home Screen app shows a white screen while it starts unless a picture of exactly its screen's size is
+ * named in the page, so each size gets one picture per way of holding the iPad. The first is the iPad (A16).
+ */
+const SCREENS = [
+  [820, 1180],
+  [810, 1080],
+  [768, 1024],
+  [744, 1133],
+  [834, 1112],
+  [834, 1194],
+  [834, 1210],
+  [1024, 1366],
+  [1032, 1376],
+];
 
 function makeRng(seed) {
   let a = seed >>> 0;
@@ -68,6 +87,25 @@ function icon(pad) {
 </svg>`;
 }
 
+/** The launch picture: the desk, and Stip's card in the middle of it. Flat colours keep the files small. */
+function launch(w, h) {
+  const side = Math.round(Math.min(w, h) * 0.3);
+  const x = Math.round((w - side) / 2);
+  const y = Math.round((h - side) / 2);
+  const r = Math.round(side * 0.18);
+  const card = icon(0).replace(
+    'width="512" height="512">',
+    `x="${x}" y="${y}" width="${side}" height="${side}" clip-path="url(#card)">`,
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+<defs><clipPath id="card"><rect width="512" height="512" rx="${Math.round((r * 512) / side)}"/></clipPath></defs>
+<rect width="${w}" height="${h}" fill="${DESK}"/>
+<rect x="${x + 6}" y="${y + 10}" width="${side}" height="${side}" rx="${r}" fill="#000" opacity=".22"/>
+${card}
+<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="${r}" fill="none" stroke="${INK}" stroke-width="${Math.max(4, Math.round(side / 90))}"/>
+</svg>`;
+}
+
 const plain = icon(0);
 const maskable = icon(64);
 writeFileSync(join(out, 'icon.svg'), plain);
@@ -88,4 +126,31 @@ for (const [name, svg, size] of shots) {
   await page.screenshot({ path: join(out, name), omitBackground: false });
   console.log(`wrote public/icons/${name}`);
 }
+
+const launchOut = join(root, 'public', 'launch');
+mkdirSync(launchOut, { recursive: true });
+const links = [];
+for (const [short, long] of SCREENS) {
+  for (const turn of ['portrait', 'landscape']) {
+    const w = (turn === 'portrait' ? short : long) * 2;
+    const h = (turn === 'portrait' ? long : short) * 2;
+    const name = `launch-${w}x${h}.png`;
+    await page.setViewportSize({ width: w, height: h });
+    await page.setContent(`<style>html,body{margin:0}svg{display:block}</style>${launch(w, h)}`);
+    await page.screenshot({ path: join(launchOut, name), omitBackground: false });
+    console.log(`wrote public/launch/${name}`);
+    links.push(
+      `    <link rel="apple-touch-startup-image" href="launch/${name}" media="(device-width: ${short}px) and (device-height: ${long}px) and (-webkit-device-pixel-ratio: 2) and (orientation: ${turn})" />`,
+    );
+  }
+}
 await browser.close();
+
+// the page names each picture with the screen it is for: written between two marks in index.html
+const htmlPath = join(root, 'index.html');
+const html = readFileSync(htmlPath, 'utf8');
+const marks =
+  /( {4}<!-- launch pictures: written by scripts\/make-icons\.mjs -->\n)[\s\S]*?( {4}<!-- end of launch pictures -->\n)/;
+if (!marks.test(html)) throw new Error('index.html has lost the marks around the launch pictures');
+writeFileSync(htmlPath, html.replace(marks, `$1${links.join('\n')}\n$2`));
+console.log(`wrote ${links.length} launch picture links into index.html`);
