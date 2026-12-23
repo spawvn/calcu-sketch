@@ -99,7 +99,7 @@ test.describe('backups', () => {
     // first the date and what comes back, then the choice
     await expect(page.getByTestId('kept-ask')).toContainText('drawings: 2,');
     await page.getByTestId('undo-yes').click();
-    await expect(page.getByTestId('parent-note')).toContainText('as it was before the import');
+    await expect(page.getByTestId('parent-note')).toContainText('as it was before the restore');
     expect(await ids(page)).toEqual(after);
     await openStudio(page, 'helper');
     expect((await drawingState(page)).strokes).toBe(2);
@@ -109,7 +109,7 @@ test.describe('backups', () => {
     await toParent(page);
     await page.getByTestId('backup-undo').click();
     await page.getByTestId('undo-yes').click();
-    await expect(page.getByTestId('parent-note')).toContainText('as it was before the import');
+    await expect(page.getByTestId('parent-note')).toContainText('as it was before the restore');
     expect(await ids(page)).toEqual(['helper']);
     await page.getByTestId('backup-undo').click();
     await page.getByTestId('undo-yes').click();

@@ -77,6 +77,17 @@ const WRONG: Partial<Record<ErrorType, Key>> = {
   wrongLeft: 'play.wrong.wrongLeft',
   wrongTotal: 'play.wrong.wrongTotal',
   restTooBig: 'play.wrong.restTooBig',
+  forgotShare: 'play.wrong.forgotShare',
+};
+
+/** The same mistakes where no picture is on the page: nothing there has places, ink or a last one to count. */
+const UNSEEN: Partial<Record<ErrorType, Key>> = {
+  tooFew: 'play.wrong.low',
+  shareTooSmall: 'play.wrong.low',
+  tooMany: 'play.wrong.high',
+  shareTooBig: 'play.wrong.high',
+  wild: 'play.wrong.high',
+  offByFew: 'play.wrong.offByFew.bare',
 };
 
 /** Slips with a line of their own, which says more than "too much" or "too little". */
@@ -977,7 +988,17 @@ export class PlayScene implements Scene {
               ? { size: Number(v.tokens[0]) || 0, share: Number(v.tokens[4]) || 0 }
               : undefined;
           await this.cut.playWrong(scope, e.actOut, e.typed, this.cutHooks, rest);
-          const key = WRONG[e.actOut as ErrorType] ?? WRONG[e.error] ?? 'play.wrong.other';
+          const d = v?.division;
+          // a chunk that cannot be shared: Stip points at the help that is on the page, a dotted line or the ladder
+          const unfair: Key = d?.notches.length
+            ? 'play.wrong.chunkNotFair.line'
+            : d?.ladder.length
+              ? 'play.wrong.chunkNotFair'
+              : 'play.wrong.chunkNotFair.plain';
+          const key =
+            e.actOut === 'chunkNotFair'
+              ? unfair
+              : (WRONG[e.actOut as ErrorType] ?? WRONG[e.error] ?? 'play.wrong.other');
           const text = say(SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key, {
             typed: e.typed,
             x: v?.division?.monster.left ?? 0,
@@ -1000,7 +1021,14 @@ export class PlayScene implements Scene {
         } else this.shake.value++;
         // what was just acted out is what Stip talks about, unless the slip has a name of its own
         const seen = pictured && this.mech === 'share' && !SLIPS.has(e.error) ? WRONG[e.actOut] : undefined;
-        const text = say(seen ?? WRONG[e.error] ?? 'play.wrong.other', {
+        // the seats of a tens sum hold stacks of ten or of a hundred, also when they only come to act a mistake out
+        const stacks = this.mech === 'stamp' && (this.stamp.setupNow.unit ?? 1) > 1;
+        const named = pictured
+          ? e.error === 'lostZero' && stacks
+            ? 'play.wrong.lostZero.stacks'
+            : WRONG[e.error]
+          : (UNSEEN[e.error] ?? WRONG[e.error]);
+        const text = say(seen ?? named ?? 'play.wrong.other', {
           typed: e.typed,
           x: v?.x ?? 0,
           y: v?.y ?? 0,
@@ -1017,7 +1045,10 @@ export class PlayScene implements Scene {
         const last = e.steps.length - 1;
         const lines = e.steps.map((s, i) => sumText(s.tokens, i < last ? s.expected : '?'));
         this.hint.value = lines.length ? lines : null;
-        say(lines.length ? 'play.hint.lead' : 'play.hint.none');
+        // "count row by row" is only said where rows are on the page
+        const rowsShown =
+          this.mech === 'stamp' && !this.stamp.empty && this.stamp.setupNow.support !== 'bare';
+        say(lines.length ? 'play.hint.lead' : rowsShown ? 'play.hint.none' : 'play.hint.plain');
         const v = this.card.peek();
         const rows = v?.x ? anchorRows(e.move, v.x) : 0;
         if (this.mech === 'stamp' && !this.stamp.empty && rows > 0)
