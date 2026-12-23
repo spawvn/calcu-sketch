@@ -33,6 +33,8 @@ interface Hooks {
       intro: number;
       tricks: number;
       dailyDay: number;
+      towerBest: number;
+      homeworkDone: number;
       leftHanded: boolean;
       calm: boolean;
       notation: boolean;
@@ -54,6 +56,20 @@ interface Hooks {
     };
     learner: { value: { focusTables: number[]; pages: number; facts: Record<string, unknown> } };
     session: { value: unknown };
+    tower: { value: { height: number; drops: number; ended: boolean } | null };
+  };
+  /** Stip's homework: the sheet in hand. */
+  homework: {
+    value: {
+      item: string;
+      lines: { tokens: string[]; at: number; written: number }[];
+      wrongLine: number;
+      right: number;
+      picked: number | null;
+      wrongPicks: number;
+      shown: boolean;
+      solved: boolean;
+    } | null;
   };
   played: string[];
   /** The store itself, for looking at what was really kept. Null in a browser without storage. */

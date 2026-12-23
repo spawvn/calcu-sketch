@@ -12,6 +12,7 @@ import {
   markTool,
   type PlayEvent,
   session,
+  tower,
   view,
 } from '../app/game';
 import { saveDrawing, settings } from '../app/services';
@@ -23,6 +24,7 @@ import { PAGE_H, PAGE_W, type Rect } from '../core/layout';
 import type { PageDef } from '../core/pages';
 import { createRng } from '../core/rng';
 import type { StepView } from '../core/session';
+import { TUNING } from '../core/tuning';
 import { FrameCache, Living } from '../draw/living';
 import { type Drawing, mainColour, PALETTE } from '../draw/model';
 import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
@@ -41,6 +43,7 @@ import { type StampHooks, StampView } from '../mechanics/stamp';
 import { sfx } from '../platform/audio';
 import { Blot } from './art/blot';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
+import { TowerClimb } from './towerclimb';
 
 const AREA: Rect = { x: 70, y: 286, w: 860, h: 560 };
 const YES: readonly Key[] = [
@@ -218,6 +221,18 @@ export interface PlayDrawings {
   foe?: Drawing | null;
 }
 
+/** Stip's praise on the way up the Ink Tower, where nothing is painted. */
+const UP: readonly Key[] = ['tower.yes1', 'tower.yes2', 'tower.yes3', 'tower.yes4'];
+
+/** What Stip says when these floors of the Ink Tower are reached. */
+const TOWER_LINES: Record<number, string> = {
+  5: 'tower.at.5',
+  10: 'tower.at.10',
+  20: 'tower.at.20',
+  30: 'tower.at.30',
+  50: 'tower.at.50',
+};
+
 /** The ink of a monster that has no colour of its own. */
 const INK_BLUE = '#3b2a8c';
 
@@ -312,6 +327,9 @@ export class PlayScene implements Scene {
   private foeSize = 0;
   private foeK: number | null = null;
   private foeInk: string = INK_BLUE;
+  /** The Ink Tower: the wall, the climber and the spare drops; and the best height before this visit. */
+  private towerClimb: TowerClimb | null = null;
+  private towerBest = 0;
   /** The drawing a mini page wakes up. */
   private sleeper: Living | null = null;
   private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
@@ -373,6 +391,14 @@ export class PlayScene implements Scene {
     this.cut.showLayout = settings.peek().notation;
     this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
     this.helper = new Living(drawings.helper, this.frames);
+    if (page.kind === 'tower') {
+      // the hero is the one who climbs: on the ladder, not in the corner of the page
+      this.towerClimb = new TowerClimb(
+        new Living(drawings.hero ?? drawings.helper, this.frames),
+        TUNING.backPages.towerDrops,
+      );
+      this.hero = null;
+    }
     if (this.hero) {
       this.hero.size = 124;
       this.hero.x = 92;
@@ -433,6 +459,14 @@ export class PlayScene implements Scene {
     for (let i = 0; i < Math.round(filled); i++)
       this.spots.push(this.spotPlan[i % this.spotPlan.length] as Spot);
     this.layers.restore(this.spots);
+    if (this.towerClimb) {
+      this.dabs.value = { planned: 0, filled: 0 };
+      // the tower is in colour from the start: there is nothing to paint, only to climb
+      const t = tower.peek();
+      this.towerClimb.restore(t?.height ?? 0, t?.drops ?? TUNING.backPages.towerDrops);
+      this.towerBest = settings.peek().towerBest;
+      void this.layers.revealAll(scope, 400);
+    }
     newTalkPage();
     void this.start(events, resumed);
   }
@@ -850,7 +884,7 @@ export class PlayScene implements Scene {
         if (pictured && !longer && !cutting) await this.actRight(scope);
         if (this.boss) await this.tickle(e.typed, scope);
         this.rights++;
-        if (this.rights % 3 === 1 && !stays) sayFresh(YES);
+        if (this.rights % 3 === 1 && !stays) sayFresh(this.towerClimb ? UP : YES);
         if (this.rights % 2 === 0) void this.helper.react(scope, 'cheer');
         else void (this.hero ?? this.helper).react(scope, 'cheer');
         if (cutting) {
@@ -902,9 +936,11 @@ export class PlayScene implements Scene {
           await scope.run(420, (k) => (this.hat = from + (to - from) * k), ease.inOutQuad);
         }
         await this.paint(e.dab, scope);
+        if (this.towerClimb) await this.climbed(scope);
         break;
       case 'dabs':
-        this.dabs.value = { planned: e.planned, filled: e.filled };
+        // the tower has floors, not dabs
+        if (!this.towerClimb) this.dabs.value = { planned: e.planned, filled: e.filled };
         break;
       case 'guess':
         this.shake.value++;
@@ -1022,7 +1058,18 @@ export class PlayScene implements Scene {
         break;
       }
       case 'pageFinished':
-        await this.payoff(e.cutShort, scope);
+        // the tower ends with a fall, not with a painted page: that is told by its own event
+        if (!this.towerClimb) await this.payoff(e.cutShort, scope);
+        break;
+      case 'dropSpent': {
+        sfx('tumble');
+        await this.towerClimb?.spend(scope, e.left);
+        const text = say(e.left > 0 ? 'tower.drop' : 'tower.drop.last', { n: e.left });
+        await this.beat(readingMs(text));
+        break;
+      }
+      case 'towerEnded':
+        await this.fell(e.height, scope);
         break;
       default:
         break;
@@ -1122,6 +1169,44 @@ export class PlayScene implements Scene {
     w.alive = true;
     sfx('pop');
     await w.react(scope, 'cheer');
+  }
+
+  // ---------- the Ink Tower ----------
+
+  /** One floor up. Stip has a word for the round numbers, and for the moment the old record is passed. */
+  private async climbed(scope: Scope): Promise<void> {
+    const height = tower.peek()?.height ?? 0;
+    sfx('row', Math.min(8, height % 9));
+    await this.towerClimb?.climb(scope, height);
+    if (this.towerBest > 0 && height === this.towerBest + 1) say('tower.record', { n: height });
+    else if (height in TOWER_LINES) say(TOWER_LINES[height] as Key);
+  }
+
+  /** The drops are used up: the hero floats down under a parachute, and the height reached is told. */
+  private async fell(height: number, scope: Scope): Promise<void> {
+    this.card.value = null;
+    this.hint.value = null;
+    this.stamp.clear();
+    this.share.clear();
+    this.split.clear();
+    this.ladder.clear();
+    this.cut.clear();
+    this.strip = null;
+    this.mech = 'stamp';
+    this.mood.value = 'oops';
+    sfx('flap');
+    const text = say('tower.fall');
+    await Promise.all([this.towerClimb?.fall(scope), this.beat(readingMs(text))]);
+    const record = height > this.towerBest;
+    this.mood.value = record ? 'wow' : 'happy';
+    sfx(record ? 'win' : 'pop');
+    say(height === 0 ? 'tower.ended.zero' : record ? 'tower.ended.record' : 'tower.ended', {
+      n: height,
+      best: Math.max(this.towerBest, height),
+    });
+    void this.helper.react(scope, 'cheer');
+    if (record) this.bits.confetti(CONFETTI);
+    this.done.value = { cutShort: false };
   }
 
   // ---------- the Monster Workshop ----------
@@ -1314,6 +1399,7 @@ export class PlayScene implements Scene {
     this.hero?.update(dt);
     this.helper.update(dt);
     this.sleeper?.update(dt);
+    this.towerClimb?.update(dt);
     if (this.foe) {
       this.foe.update(dt);
       // it shrinks with its ink, a little at a time
@@ -1331,6 +1417,7 @@ export class PlayScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
     this.layers?.draw(ctx);
+    this.towerClimb?.draw(ctx, stage.pagePixelScale);
     const b = this.boss;
     if (this.page.id === 'c5boss') this.drawClimb(ctx);
     if (b) {

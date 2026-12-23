@@ -129,6 +129,12 @@ function workshop(art: Art): void {
   art.ground(SHELF + 12, '#f3ecda');
 }
 
+/** The Ink Tower: only the sky and the floor of the page. The tower itself moves, and is drawn by its scene. */
+function inkTower(art: Art): void {
+  art.sky(SHELF, C.sky);
+  art.ground(SHELF, '#ece8f6');
+}
+
 export const BACK_THEMES: Record<string, (art: Art) => void> = {
   'leftovers-jar': shelf(1),
   'leftovers-small': shelf(2),
@@ -137,4 +143,5 @@ export const BACK_THEMES: Record<string, (art: Art) => void> = {
   daily,
   club,
   workshop,
+  'ink-tower': inkTower,
 };

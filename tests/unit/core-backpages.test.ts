@@ -9,6 +9,7 @@ import {
   type Homework,
   type HomeworkSlip,
   hintInTower,
+  homeworkFixed,
   homeworkKinds,
   makeHomework,
   miniPage,
@@ -351,6 +352,35 @@ describe("Stip's homework", () => {
       }
     }
     for (const slip of ['left', 'share', 'total'] as const) expect(slips[slip]).toBeGreaterThan(100);
+  });
+
+  it('can be written out right: the same sheet down to the slip, the true working from there', () => {
+    let longest = 0;
+    for (const kind of ['small', 'big', 'three'] as const) {
+      for (let seed = 0; seed < 300; seed++) {
+        const h = makeHomework(seed, kind);
+        const fixed = homeworkFixed(h);
+        longest = Math.max(longest, fixed.length, h.lines.length);
+        const right: Homework = { ...h, lines: fixed };
+        for (let i = 0; i < fixed.length; i++) expect(holds(right, i), `${h.item} line ${i}`).toBe(true);
+        // nothing above the slip changes
+        expect(fixed.slice(0, h.wrongLine)).toEqual(h.lines.slice(0, h.wrongLine));
+        // the slip's own line is Stip's line with the right number in it
+        const was = h.lines[h.wrongLine];
+        const now = fixed[h.wrongLine];
+        expect(now?.written, `${h.item} seed ${seed}`).toBe(h.right);
+        expect(now?.kind).toBe(was?.kind);
+        expect(now?.at).toBe(was?.at);
+        expect(now?.tokens.filter((_, j) => j !== now.at)).toEqual(
+          was?.tokens.filter((_, j) => j !== was.at),
+        );
+        expect(fixed.at(-1)?.written).toBe(h.whole / h.divisor);
+        // Stip never writes more lines than the true working has
+        expect(h.lines.length).toBeLessThanOrEqual(fixed.length);
+      }
+    }
+    // a sheet is never longer than the page has room for
+    expect(longest).toBeLessThanOrEqual(8);
   });
 
   it('writes 156 : 4 the school way when nothing is wrong above the slip', () => {

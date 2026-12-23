@@ -361,6 +361,32 @@ export function makeHomework(
   };
 }
 
+/**
+ * The working as it should have been, line by line: what the sheet shows once Stip's slip is put right.
+ * The lines above the slip are the same as Stip's; the ones below it no longer follow from a wrong number.
+ */
+export function homeworkFixed(homework: Pick<Homework, 'whole' | 'divisor'>): HomeworkLine[] {
+  const { whole, divisor } = homework;
+  const chunks = tidyRoute(whole, divisor);
+  const lines: HomeworkLine[] = [];
+  let left = whole;
+  for (const chunk of chunks.slice(0, -1)) {
+    const rest = left - chunk;
+    lines.push({ kind: 'split', tokens: str(left, '=', chunk, '+', rest), at: 4, written: rest });
+    left = rest;
+  }
+  const sum: (string | number)[] = [];
+  chunks.forEach((chunk, i) => {
+    const share = chunk / divisor;
+    lines.push({ kind: 'share', tokens: str(chunk, ':', divisor, '=', share), at: 4, written: share });
+    if (i > 0) sum.push('+');
+    sum.push(share);
+  });
+  const total = whole / divisor;
+  lines.push({ kind: 'total', tokens: str(...sum, '=', total), at: sum.length + 1, written: total });
+  return lines;
+}
+
 /** The kinds of division Stip can have done for homework, so the screen can offer what the player has met. */
 export function homeworkKinds(learner: Learner): DivisionKind[] {
   const kinds: DivisionKind[] = ['small'];

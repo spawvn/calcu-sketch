@@ -22,7 +22,9 @@ export type IconName =
   | 'roll'
   | 'life'
   | 'gear'
-  | 'monster';
+  | 'monster'
+  | 'tower'
+  | 'sheet';
 
 const INK = '#221d2b';
 
@@ -126,6 +128,21 @@ const paths: Record<IconName, ComponentChildren> = {
       <circle cx="18" cy="23" r="4" fill="#fffdf6" />
       <circle cx="30" cy="23" r="4" fill="#fffdf6" />
       <path d="M9 8l5 5M39 8l-5 5" />
+    </>
+  ),
+  sheet: (
+    <>
+      <path d="M11 5h20l7 7v31H11z" fill="#fffdf6" />
+      <path d="M31 5v7h7" />
+      <path d="M17 20h14M17 27h14" stroke="#3f8fe0" />
+      <path d="M17 35l4 4 9-9" stroke="#e0393e" />
+    </>
+  ),
+  tower: (
+    <>
+      <path d="M14 44V17h-3V6h6v5h4V6h6v5h4V6h6v11h-3v27z" fill="#6b5bb8" />
+      <path d="M20 44V33a4 4 0 018 0v11" fill="#ffc93c" />
+      <path d="M24 19v6" stroke="#fffdf6" />
     </>
   ),
   gear: (

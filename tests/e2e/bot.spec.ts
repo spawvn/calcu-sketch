@@ -8,6 +8,8 @@ import {
   releasedPages,
   screenName,
   speedUp,
+  typeAnswer,
+  untilReady,
   watchErrors,
 } from './helpers';
 
@@ -105,6 +107,35 @@ async function playWorkshop(page: Page, answer: (expected: number, n: number) =>
   return tamed;
 }
 
+/**
+ * The Ink Tower: the bot climbs with its own way of answering until it stands on floor `floors`, then types
+ * wrong numbers until the parachute has landed. Returns the best height the game has kept.
+ */
+async function playTower(
+  page: Page,
+  answer: (expected: number, n: number) => number,
+  floors: number,
+): Promise<number> {
+  await expect(page.getByTestId('back-tower')).toBeEnabled();
+  await page.getByTestId('back-tower').click();
+  await expect.poll(() => screenName(page)).toBe('play');
+  const height = () => page.evaluate(() => window.__cs.game.tower.value?.height ?? 0);
+  let landed = false;
+  for (let n = 0; n < 900 && !landed; n++) {
+    const st = await untilReady(page);
+    if (st.done) landed = true;
+    else {
+      const up = (await height()) < floors;
+      await typeAnswer(page, up ? answer(st.expected as number, n) : (st.expected as number) + 1);
+    }
+  }
+  expect(landed).toBe(true);
+  await page.getByTestId('play-next').click();
+  await expect.poll(() => screenName(page)).toBe('back');
+  await expect(page.getByTestId('back-line')).not.toBeEmpty();
+  return page.evaluate(() => window.__cs.settings.value.towerBest);
+}
+
 test.describe('a bot plays the released story', () => {
   test.setTimeout(720_000);
   const story = (played: string[]) => played.filter((p) => !p.endsWith('detour'));
@@ -149,6 +180,8 @@ test.describe('a bot plays the released story', () => {
         await expect(page.getByTestId('back-leftovers-sub')).toContainText(lang === 'nl' ? 'klaar' : 'done');
         // and three monsters of its own making, one of every size
         expect(await playWorkshop(page, (e) => e)).toBe(3);
+        // and up the Ink Tower: thirty floors go through every kind of sum it has
+        expect(await playTower(page, (e) => e, 30)).toBeGreaterThanOrEqual(30);
       }
       expect(errors).toEqual([]);
     });
@@ -169,6 +202,8 @@ test.describe('a bot plays the released story', () => {
       expect(now.ended).toBe(true);
       expect(await playBackPages(page, wrongly)).toBe(5);
       expect(await playWorkshop(page, wrongly)).toBe(3);
+      // a climber who is often wrong comes down soon, and lands
+      expect(await playTower(page, wrongly, 30)).toBeGreaterThanOrEqual(0);
     }
     expect(errors).toEqual([]);
   });

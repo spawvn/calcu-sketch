@@ -3,14 +3,16 @@ import {
   clubMembers,
   dailyDoneToday,
   dailyOpen,
+  homeworkOpen,
   jokeOf,
   leftoversOpen,
   leftoversPage,
   modeReleased,
   tamedMonsters,
+  towerOpen,
   workshopOpen,
 } from '../app/flow';
-import { clockNow, story } from '../app/game';
+import { clockNow, story, tower } from '../app/game';
 import { type BackNews, go } from '../app/nav';
 import { drawingsRev, settings } from '../app/services';
 import { layout } from '../app/state';
@@ -30,6 +32,11 @@ function backLine(news: BackNews | undefined, dailyReady: boolean): string {
     return `${t('back.daily.trick', { trick })} ${joke}`;
   }
   if (news?.daily) return `${t('back.daily.done')} ${joke}`;
+  if (news?.tower !== undefined)
+    return t(news.tower > 0 ? 'back.tower.done' : 'back.tower.done.zero', {
+      n: news.tower,
+      best: settings.peek().towerBest,
+    });
   if (news?.leftovers)
     return t(
       story.peek().chapter6Done.length >= CHAPTER_6_PAGES.length
@@ -77,8 +84,15 @@ function Tile({
       <span class="back-tile">
         <Icon name={icon} size={Math.min(64, h * 0.5)} />
         <span class="back-words">
-          <span class="back-title">{title}</span>
-          <span class="back-sub" data-testid={`${testid}-sub`}>
+          {/* on a short page the tiles are low: the words shrink with them */}
+          <span class="back-title" style={{ fontSize: `${Math.min(28, h * 0.3)}px` }}>
+            {title}
+          </span>
+          <span
+            class="back-sub"
+            style={{ fontSize: `${Math.min(21, h * 0.23)}px` }}
+            data-testid={`${testid}-sub`}
+          >
             {sub}
           </span>
         </span>
@@ -88,7 +102,7 @@ function Tile({
 }
 
 /** The back pages that have a tile, in the order they are listed. */
-const TILES = ['club', 'daily', 'workshop', 'leftovers'] as const;
+const TILES = ['club', 'daily', 'workshop', 'tower', 'homework', 'leftovers'] as const;
 
 export function Back({ news }: { news?: BackNews }) {
   const l = layout.value;
@@ -104,6 +118,9 @@ export function Back({ news }: { news?: BackNews }) {
   void drawingsRev.value;
   const workshopOn = workshopOpen();
   const tamed = tamedMonsters().length;
+  const towerOn = towerOpen();
+  const climb = tower.value;
+  const homeworkOn = homeworkOpen();
   // every released back page gets a tile: they share the height of the page
   const tiles = TILES.filter((m) => modeReleased(m)).length;
   const gap = tiles > 3 ? 12 : 18;
@@ -168,6 +185,48 @@ export function Back({ news }: { news?: BackNews }) {
             testid="back-workshop"
             disabled={!workshopOn}
             onPress={() => go({ name: 'workshop' })}
+          />
+        )}
+        {modeReleased('tower') && (
+          <Tile
+            w={w}
+            h={h}
+            seed={65}
+            icon="tower"
+            fill="#dfe9fb"
+            title={t('back.tower')}
+            sub={
+              !towerOn
+                ? t('back.locked')
+                : climb && !climb.ended && climb.height > 0
+                  ? t('back.tower.sub.on', { n: climb.height })
+                  : set.towerBest > 0
+                    ? t('back.tower.sub.best', { n: set.towerBest })
+                    : t('back.tower.sub')
+            }
+            testid="back-tower"
+            disabled={!towerOn}
+            onPress={() => go({ name: 'play', page: 'tower' })}
+          />
+        )}
+        {modeReleased('homework') && (
+          <Tile
+            w={w}
+            h={h}
+            seed={66}
+            icon="sheet"
+            fill="#dff3ee"
+            title={t('back.homework')}
+            sub={
+              !homeworkOn
+                ? t('back.locked')
+                : set.homeworkDone > 0
+                  ? t('back.homework.sub.n', { n: set.homeworkDone })
+                  : t('back.homework.sub')
+            }
+            testid="back-homework"
+            disabled={!homeworkOn}
+            onPress={() => go({ name: 'homework' })}
           />
         )}
         {modeReleased('leftovers') && (

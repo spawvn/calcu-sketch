@@ -1111,3 +1111,117 @@ button:disabled {
   font-size: 21px;
   opacity: 0.75;
 }
+
+/* ---------- Stip's homework ---------- */
+.hw-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.hw-title {
+  font-size: 0.8em;
+  opacity: 0.7;
+}
+
+.hw-sum {
+  font-size: 1.55em;
+  font-weight: 700;
+}
+
+/* the mark of a red pen in the corner of the sheet; green once the sheet is right */
+.hw-note {
+  padding: 0.25em 0.7em;
+  border: 0.09em solid #e0393e;
+  border-radius: 50%;
+  color: #e0393e;
+  transform: rotate(-7deg);
+  white-space: nowrap;
+}
+
+.hw-note.right {
+  border-color: #2e9a45;
+  color: #2e9a45;
+}
+
+.hw-line {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0 0.4em;
+  border: 0;
+  border-radius: 0.3em;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hw-line:disabled {
+  cursor: default;
+}
+
+.hw-line:not(:disabled):active {
+  background: rgba(255, 222, 89, 0.4);
+}
+
+.hw-line.picked {
+  background: rgba(255, 222, 89, 0.5);
+}
+
+.hw-line.ticked {
+  opacity: 0.62;
+}
+
+.hw-tick {
+  display: inline-flex;
+  margin-left: 0.5em;
+}
+
+.hw-slip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+.hw-slip s {
+  color: #e0393e;
+  text-decoration-thickness: 0.09em;
+}
+
+.hw-ask {
+  color: #e0393e;
+  font-weight: 700;
+}
+
+/* what was written again after the slip was found, in another pen */
+.hw-line.fixed {
+  color: #23803a;
+}
+
+.hw-put-right {
+  padding: 0 0.22em;
+  border-radius: 0.3em;
+  box-shadow: inset 0 0 0 0.07em #2e9a45;
+  background: #eaf8e4;
+}
+
+.hw-star {
+  pointer-events: none;
+  transform: rotate(12deg);
+  animation: hw-stuck 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes hw-stuck {
+  from {
+    transform: rotate(-20deg) scale(2.2);
+    opacity: 0;
+  }
+}
+
+.calm .hw-star {
+  animation: none;
+}

@@ -24,6 +24,7 @@ export type Screen =
   | { name: 'club' }
   /** The Monster Workshop: draw a monster, pick its size, take it on. `tamed`: the one that was just beaten. */
   | { name: 'workshop'; tamed?: string }
+  | { name: 'homework' }
   /** The speed test of the grown-ups page: a hundred living drawings for `ms` (ten seconds unless a test asks). */
   | { name: 'speed'; ms?: number }
   | { name: 'lab' }
@@ -37,6 +38,8 @@ export interface BackNews {
   trick?: boolean;
   /** A page of the Leftovers was finished. */
   leftovers?: boolean;
+  /** A climb of the Ink Tower ended at this height. */
+  tower?: number;
 }
 
 export interface MapNews {

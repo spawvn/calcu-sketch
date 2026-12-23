@@ -28,6 +28,10 @@ export interface Settings {
   tricks: number;
   /** The day (its number) whose daily page was finished last. */
   dailyDay: number;
+  /** The most floors of the Ink Tower climbed in one go. */
+  towerBest: number;
+  /** How many sheets of Stip's homework were put right. */
+  homeworkDone: number;
   /** False from the last answer of the last boss until the ending has been shown to its end. */
   endingSeen: boolean;
   /** Less motion: no page turns, no shimmer in living drawings, less confetti. */
@@ -53,6 +57,8 @@ const DEFAULTS: Settings = {
   today: { day: 0, pages: 0 },
   tricks: 1,
   dailyDay: 0,
+  towerBest: 0,
+  homeworkDone: 0,
   endingSeen: true,
   calm: false,
   notation: true,
@@ -112,6 +118,8 @@ export function readSettings(saved: unknown): Settings {
     today: { day: count(today.day, 0), pages: count(today.pages, 0) },
     tricks: Math.max(1, count(s.tricks, DEFAULTS.tricks)),
     dailyDay: count(s.dailyDay, 0),
+    towerBest: count(s.towerBest, 0),
+    homeworkDone: count(s.homeworkDone, 0),
     endingSeen: s.endingSeen !== false,
     calm: bool('calm'),
     notation: bool('notation'),

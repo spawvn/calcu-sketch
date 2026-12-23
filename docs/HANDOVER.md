@@ -50,17 +50,18 @@ None of these blocked the build. Each has a default in place.
 - **The learner model**: six strength boxes per fact with spaced returns, support that fades per fact, placement probes at the start so known tables are not taught again, gates and detours between places, a page builder that mixes new, shaky and strong facts, and a "that was hard work" ending that swaps in easy wins.
 - **The back pages**: the Leftovers (four pages on remainders, `26 : 4 = 6 rest 2` up to `826 : 9 = 91 rest 7`), a page of the day with Stip's joke and a new trick for the creatures, and the Creature Club.
 - **The Monster Workshop** (the first extra, in the back pages after the story): the player draws a monster, says how big it is (small, big, giant) and takes it on. The monster stands on a workbench; the ink that is cut is its own, in its own colour; it shrinks with every piece it loses and is tamed when the last share is added up. A tamed monster lives in the Creature Club. Every monster is a new drawing.
+- **The Ink Tower** (the second extra, also after the story): an endless climb, one sum a floor, each kind of sum a little harder than the last. No timer. Three spare ink drops each absorb a mistake; the fourth mistake opens a parachute, and the game tells the height reached and keeps the best one. A climb waits while the player looks elsewhere.
 - **Drawing**: the studio (pen, marker, eraser, googly eyes, sixteen colours, three sizes, undo, redo, "surprise me"), prompts in the story (a helper, the hero, a name, a spot for the cows, a boat, a tulip, a crown and more), free pages, save as a picture, and "bring to life" for three sums.
 - **Keeping things safe**: every stroke and every answer is written at once; the game resumes a page where it was left; one backup file holds everything; before anything is replaced a copy is kept on the device and can be put back; a waiting update is put in only on the cover or the map; the game never starts empty over data it cannot read.
 - **The page for grown-ups**: this week, the ladder of six skills, the times-table grid with each fact's history, where slips happen in the division method, the trickiest facts; settings for language, sound, voice, left-handed layout, calm mode, school notation, known tables, tables to practise first; backups and kept copies; the speed test and the device report; chapter unlock and start over.
-- **Offline**: 20 files, 625 KB. Nothing is fetched while playing.
+- **Offline**: 20 files, 647 KB. Nothing is fetched while playing.
 
-How it was built, and why where the plan was silent: [DECISIONS.md](DECISIONS.md), 140 entries.
+How it was built, and why where the plan was silent: [DECISIONS.md](DECISIONS.md), 152 entries.
 
 ## 4. What was not built, and why
 
 - **Music.** First on the plan's list of things to go. Sound effects are made in code; a music setting is in the save format for the day there is music.
-- **The other extras of milestone 11.** The Monster Workshop is built (section 3). The Ink Tower, Stip's homework, motion polish and the puppet workshop come one at a time; this note is updated after each.
+- **The other extras of milestone 11.** The Monster Workshop and the Ink Tower are built (section 3). Stip's homework, motion polish and the puppet workshop come one at a time; this note is updated after each.
 - **Device tuning.** Everything in section 1.
 
 Nothing from the plan's never-cut list is missing: backup, migrations, both languages, the page for grown-ups and remainders are all in.
@@ -80,11 +81,11 @@ The acceptance checks of [PLAN.md §7.5](PLAN.md), run on the build of 23 Decemb
 
 | | Check | Result |
 |---|---|---|
-| 1 | Type-check, lint, unit tests | Clean. 425 unit tests in 25 files pass. |
-| 1 | End-to-end tests, Chromium and WebKit, against the production build | 49 scenarios in each browser, 98 runs: 93 passed, 5 skipped by design (the picture tour is made on request; the speed test is Chromium's; the test of a place that is not released has nothing to refuse now that the whole story is). |
+| 1 | Type-check, lint, unit tests | Clean. 432 unit tests in 25 files pass. |
+| 1 | End-to-end tests, Chromium and WebKit, against the production build | 51 scenarios in each browser, 102 runs: 97 passed, 5 skipped by design (the picture tour is made on request; the speed test is Chromium's; the test of a place that is not released has nothing to refuse now that the whole story is). |
 | 1 | Build check on the offline list | 20 files, 625 KB, none over 2 MB |
 | 1 | CI on the last push, live site and its version | Check, build and deploy are green, and the live site reports the commit it was built from. The end-to-end job of the last run that had finished when this was written failed in one place: WebKit on the Linux machine does not start with the Chromium switches of the speed test, a test that is not meant to run there. It now decides to skip before a browser is started. [STATUS.md](STATUS.md) has the run that followed. |
-| 2 | A bot plays the whole story, then the Leftovers, the page of the day, and three monsters of its own drawing in the Monster Workshop, one of every size | In Chromium and WebKit; in Dutch and in English answering always right; in Dutch answering wrong about one time in three, with hints. No page could not be finished. |
+| 2 | A bot plays the whole story, then the Leftovers, the page of the day, three monsters of its own drawing in the Monster Workshop, one of every size, and the Ink Tower (thirty floors up, through every kind of sum, and down by parachute) | In Chromium and WebKit; in Dutch and in English answering always right; in Dutch answering wrong about one time in three, with hints. No page could not be finished. |
 | 3 | Simulated learners play the whole story through the core | Seven scripted learners (one who knows everything, a typical one, a struggler, a guesser, one who repeats the last answer, one who copies the picture, one who swaps digits), 2,000 whole stories each. All eight checks pass: every story ends, nobody is ever stuck, the typical and the struggling learner stay in the planned band of first-try answers, guessing and copying never count as mastery, at least 60% of adventure time is maths. |
 | 4 | Cold start offline, reload in the middle of a page, saves of earlier milestones, an update with a save in place | Tests in both browsers: a save from the release comes in as a backup, survives a cold start and its open page plays out; a page survives a reload in the middle; a new version waits while a page is played and is put in on the map without losing an answer, at once on the cover, and never in the studio. Unit tests load the saves of the first milestone and of the release and play them on. By hand on the simulated iPad: the next row. |
 | 5 | The simulated iPad (A16) | Done by touch, on the build of this note. The icon and the name on the Home Screen are right. A game left suspended in the middle of a Polder page, on a build from early in the run, came back on that page and took the new build by itself on the map. A page of each verb was played with a finger: stamps in the Polder, a monster shared between boats, a cut in the Tulip Fields. The game was quit in the middle of a page of the Ink Castle and the server stopped: it started with no network, and the page came back on the same sum with its paint. The back pages, the Creature Club, a chapter unlock and the page for grown-ups were opened; the device reports its storage as kept for good. Turning the iPad in the middle of a scene lays the page out again. **Found and fixed:** the scratch paper opened and could not be written on ([DECISIONS.md](DECISIONS.md), 133); the game started on a white screen, and now starts on a picture of the desk (134; a copy that is already on a Home Screen keeps the white screen until it is added again). **Found and left:** the simulator's own speed test, 8 frames a second with a hundred drawings, which measures a simulator that paints without a graphics card (135). Not possible there: the Pencil, real voices, real speed. |
@@ -110,6 +111,7 @@ Every drawing in these pictures is a stand-in the game draws itself, and the pla
 | ![The back pages](tour/land-nl-back-pages.jpg) The back of the sketchbook | ![The Creature Club](tour/land-nl-creature-club.jpg) The Creature Club: a poke, a trick |
 | ![The Leftovers](tour/land-nl-leftovers.jpg) The Leftovers: what nobody can share goes into Stip's jar | ![The Monster Workshop](tour/land-nl-workshop.jpg) The Monster Workshop: a monster of the player's own, and three sizes to take it on at |
 | ![A monster's ink](tour/land-nl-workshop-cut.jpg) Its ink is cut and shared out; the monster on the bench shrinks with it | ![A tamed monster](tour/land-nl-workshop-tamed.jpg) Tamed: it lives in the Creature Club from now on |
+| ![The Ink Tower](tour/land-nl-tower-high.jpg) The Ink Tower: twelve floors up, one drop gone | ![Landed](tour/land-nl-tower-landed.jpg) Down by parachute: the height reached, and the record |
 | ![The studio](tour/land-nl-studio.jpg) The studio | |
 | ![My pages](tour/land-nl-my-pages.jpg) The player's own pages: bring to life, save as a picture | ![For grown-ups](tour/land-nl-parent.jpg) The page for grown-ups: this week and the ladder |
 | ![The times-table grid](tour/land-nl-parent-grid.jpg) The times-table grid | ![Settings](tour/land-nl-parent-settings.jpg) Settings |
@@ -124,6 +126,7 @@ Portrait, and English:
 | ![A cut in English](tour/land-en-cut.jpg) | ![The back pages in English](tour/land-en-back-pages.jpg) |
 | ![For grown-ups in English](tour/land-en-parent.jpg) | ![The Monster Workshop in portrait](tour/port-nl-workshop.jpg) |
 | ![The Monster Workshop in English](tour/land-en-workshop.jpg) | ![A monster's ink in English](tour/land-en-workshop-cut.jpg) |
+| ![The Ink Tower in portrait](tour/port-nl-tower-high.jpg) | ![The Ink Tower in English](tour/land-en-tower-high.jpg) |
 
 ## 8. Picking the work up again
 

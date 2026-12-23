@@ -1,5 +1,6 @@
 /** Turns the screen that is asked for into a scene on the page. The panel beside it is in src/ui/App.tsx. */
 import { effect, signal, untracked } from '@preact/signals';
+import { homeworkFixed } from '../core/backpages';
 import { standIn } from '../draw/doodles';
 import { type Drawing, isEmpty } from '../draw/model';
 import type { Scene, Stage } from '../engine/stage';
@@ -9,6 +10,7 @@ import { ClubScene } from '../scenes/club';
 import { CoverScene } from '../scenes/cover';
 import { CUTSCENES, CutScene, type CutsceneDef } from '../scenes/cutscene';
 import { DemoScene } from '../scenes/demo';
+import { HomeworkScene } from '../scenes/homework';
 import { LabScene } from '../scenes/lab';
 import { MapScene } from '../scenes/map';
 import { PlayScene } from '../scenes/play';
@@ -26,6 +28,7 @@ import {
   tamedMonsters,
 } from './flow';
 import { resolvePage, story } from './game';
+import { greetHomework, openHomework } from './homework';
 import { type Screen, screen } from './nav';
 import { allDrawings, ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
 import { say } from './talk';
@@ -65,7 +68,8 @@ function makeScene(s: Screen): Scene {
       const helper = own('helper', 'helper');
       const ask = PAGE_DRAWINGS[s.page];
       return new PlayScene(resolvePage(s.page), {
-        hero: getDrawing('hero') ? own('hero', 'hero') : null,
+        // the Ink Tower always has a climber: the hero, or the ready-made one while none is drawn
+        hero: s.page === 'tower' || getDrawing('hero') ? own('hero', 'hero') : null,
         helper,
         stamp: ask
           ? own(ask.id, ask.kind)
@@ -108,6 +112,12 @@ function makeScene(s: Screen): Scene {
     }
     case 'workshop':
       return new WorkshopScene(benchMonster(), tamedMonsters(), s.tamed);
+    case 'homework': {
+      // the sheet in hand, or the next one; Stip says which sum it is
+      const sheet = openHomework();
+      greetHomework(sheet);
+      return new HomeworkScene(Math.max(sheet.lines.length, homeworkFixed(sheet).length));
+    }
     case 'speed': {
       const members = clubMembers();
       return new SpeedScene(members.length ? members : [own('hero', 'hero'), own('helper', 'helper')], s.ms);

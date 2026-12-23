@@ -1,6 +1,7 @@
 import { firstScreen, INTRO } from './app/flow';
 import * as game from './app/game';
 import { loadGame } from './app/game';
+import { homework } from './app/homework';
 import { played } from './platform/audio';
 import { PlayScene } from './scenes/play';
 import '@fontsource-variable/fredoka';
@@ -83,6 +84,7 @@ async function start(): Promise<void> {
       ready: true,
       store: getStore(),
       game,
+      homework,
       played,
       settings,
       /** For tests: a new version has "arrived"; putting it in is one reload, and it is counted. */

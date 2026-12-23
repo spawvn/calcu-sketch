@@ -688,6 +688,8 @@ export function Parent({ stage }: { stage: Stage }) {
                         updateSettings({
                           tricks: 1,
                           dailyDay: 0,
+                          towerBest: 0,
+                          homeworkDone: 0,
                           today: { day: 0, pages: 0 },
                           endingSeen: true,
                         });

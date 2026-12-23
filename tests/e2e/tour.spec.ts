@@ -38,14 +38,16 @@ const DOCS_SET: Record<string, string[]> = {
     'workshop',
     'workshop-cut',
     'workshop-tamed',
+    'tower-high',
+    'tower-landed',
     'studio',
     'my-pages',
     'parent',
     'parent-grid',
     'parent-settings',
   ],
-  'port-nl': ['cover', 'cut', 'total-with-layout', 'workshop', 'studio'],
-  'land-en': ['cover', 'map-start', 'cut', 'back-pages', 'workshop', 'workshop-cut', 'parent'],
+  'port-nl': ['cover', 'cut', 'total-with-layout', 'workshop', 'tower-high', 'studio'],
+  'land-en': ['cover', 'map-start', 'cut', 'back-pages', 'workshop', 'workshop-cut', 'tower-high', 'parent'],
 };
 
 interface Variant {
@@ -323,6 +325,51 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
     await page.waitForTimeout(900);
     await shot('workshop-after', 900);
   }
+  // the Ink Tower: the first floor, high up with a drop gone, the parachute, and the landing
+  await play(page, 'tower');
+  await shot('tower');
+  if (v.full) {
+    for (let i = 0; i < 12; i++) {
+      const st = await untilReady(page);
+      await typeAnswer(page, st.expected as number);
+    }
+    let st = await untilReady(page);
+    await actOut(page, (st.expected as number) + 1, 400);
+    await speedUp(page, 12);
+    st = await untilReady(page);
+    await typeAnswer(page, st.expected as number);
+    await untilReady(page);
+    await shot('tower-high');
+    for (let i = 0; i < 30; i++) {
+      st = await untilReady(page);
+      if (st.done) break;
+      // the last wrong number is typed at normal speed, to catch the parachute in the air
+      const last = await page.evaluate(() => {
+        const s = window.__cs.showing.value?.scene as unknown as { towerClimb: { drops: number } };
+        return s.towerClimb.drops === 0;
+      });
+      if (last) {
+        await speedUp(page, 1);
+        await typeAnswer(page, (st.expected as number) + 1);
+        await page.evaluate(async () => {
+          const s = window.__cs.showing.value?.scene as unknown as {
+            towerClimb: { at: number; chute: number };
+            tap(x: number, y: number): void;
+          };
+          const from = s.towerClimb.at;
+          for (let n = 0; n < 900; n++) {
+            if (s.towerClimb.chute >= 1 && s.towerClimb.at < from * 0.7) return;
+            s.tap(500, 500);
+            await new Promise((r) => setTimeout(r, 20));
+          }
+        });
+        await shot('tower-fall', 0);
+      } else await typeAnswer(page, (st.expected as number) + 1);
+    }
+    await untilReady(page);
+    await shot('tower-landed', 900);
+  }
+
   await go(page, {
     name: 'studio',
     id: 'free-tour',

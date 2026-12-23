@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import * as backup from '../../src/app/backup';
 import * as flow from '../../src/app/flow';
 import * as game from '../../src/app/game';
+import * as homework from '../../src/app/homework';
 import { screen } from '../../src/app/nav';
 import * as services from '../../src/app/services';
 import { PAGES, pageById } from '../../src/content/curriculum';
@@ -346,6 +347,185 @@ describe('the Monster Workshop', () => {
     expect(flow.tamedMonsters().map((d) => d.id)).toEqual([first]);
     expect(flow.isWorkshopPage('workshop-big')).toBe(true);
     expect(flow.isWorkshopPage('daily')).toBe(false);
+  });
+});
+
+describe('the Ink Tower', () => {
+  const towerPage = () => game.resolvePage('tower');
+  /** Wrong numbers, each after a good think, until the climb is over. */
+  function fall() {
+    for (let i = 0; i < 40 && !game.tower.value?.ended; i++) {
+      const v = game.view.value;
+      if (!v) break;
+      game.giveAnswer(v.expected + 1, 4000);
+    }
+  }
+
+  it('a climb does not cost another page, and goes on after a look elsewhere', async () => {
+    const store = await fresh(ended());
+    game.beginPage(dailyPage(game.story.value));
+    play(3);
+    const half = open();
+    game.leavePage();
+    game.beginPage(towerPage());
+    play(4);
+    expect(game.tower.value).toMatchObject({ height: 4, drops: 3, ended: false });
+    const climb = open();
+    game.leavePage();
+    // three sums to bring a drawing to life, in between
+    game.beginPage(miniPage());
+    play(1);
+    game.leavePage();
+    game.beginPage(towerPage());
+    expect(open().id).toBe(climb.id);
+    expect(game.tower.value).toMatchObject({ height: 4, drops: 3 });
+    play(1);
+    expect(game.tower.value?.height).toBe(5);
+    game.leavePage();
+    await store.flush();
+    expect((await store.get<PageSession>('side'))?.id).toBe(half.id);
+    game.beginPage(dailyPage(game.story.value));
+    expect(open().id).toBe(half.id);
+  });
+
+  it('the height reached is written floor by floor; the climb itself ends with the app', async () => {
+    await fresh(ended());
+    const pageNo = game.learner.value.pageNo;
+    game.beginPage(towerPage());
+    play(6);
+    expect(services.settings.value.towerBest).toBe(6);
+    // time on the page and a tool used do not put the climb and its page out of step
+    game.addMathsTime(5000);
+    game.markTool('scratch');
+    expect(game.tower.value?.session).toBe(game.session.value);
+    play(1);
+    expect(game.tower.value?.height).toBe(7);
+    // the app goes away in the middle of the climb
+    await relaunch();
+    expect(services.settings.value.towerBest).toBe(7);
+    expect(game.tower.value).toBeNull();
+    game.beginPage(towerPage());
+    expect(game.tower.value).toMatchObject({ height: 0, drops: 3, ended: false });
+    // the tower is practice: it counts no page of the story
+    expect(game.learner.value.pageNo).toBe(pageNo);
+  });
+
+  it('three drops, then the fall: the record stands and the next climb starts at the bottom', async () => {
+    await fresh(ended());
+    game.beginPage(towerPage());
+    play(3);
+    fall();
+    // a floor whose answer Stip had to show still counts as climbed, so the fall is from floor 3 or 4
+    const height = game.tower.value?.height ?? 0;
+    expect(height).toBeGreaterThanOrEqual(3);
+    expect(game.tower.value).toMatchObject({ ended: true, drops: 0 });
+    expect(open().finished).toBe(true);
+    expect(game.view.value).toBeNull();
+    // nothing more can be typed into a climb that is over
+    expect(game.giveAnswer(1, 3000)).toEqual([]);
+    screen.value = { name: 'play', page: 'tower' };
+    flow.afterPage('tower');
+    expect(screen.value).toEqual({ name: 'back', news: { tower: height } });
+    expect(game.tower.value).toBeNull();
+    expect(services.settings.value.towerBest).toBe(height);
+    // a lower climb does not lower the record
+    game.beginPage(towerPage());
+    expect(game.tower.value).toMatchObject({ height: 0, drops: 3 });
+    fall();
+    expect(game.tower.value?.ended).toBe(true);
+    expect(game.tower.value?.height).toBeLessThan(height);
+    expect(services.settings.value.towerBest).toBe(height);
+  });
+});
+
+describe("Stip's homework", () => {
+  /** Finds the wrong line and types the right number. */
+  function putRight() {
+    const sheet = homework.homework.value;
+    if (!sheet) throw new Error('no sheet');
+    homework.pickLine(sheet.wrongLine);
+    return homework.typeNumber(sheet.right);
+  }
+  const metBig = () => {
+    const l = newLearner();
+    return { ...l, method: { ...l.method, big: { ...l.method.big, played: 2 } } };
+  };
+
+  it('is the same sheet until it is right, counted the moment it is, and the next one is another', async () => {
+    await fresh({ ...ended(), learner: metBig() });
+    homework.dropHomework();
+    const first = homework.openHomework();
+    // the first sheet is the easiest to see: a small division with a wrong share
+    expect(first).toMatchObject({ slip: 'share', solved: false });
+    expect(first.lines.length).toBeLessThanOrEqual(4);
+    // a tap on a line that is right, then a look elsewhere: the sheet waits as it is
+    const other = first.lines.findIndex((_, i) => i !== first.wrongLine);
+    expect(homework.pickLine(other).map((e) => e.type)).toEqual(['notThisLine']);
+    expect(homework.openHomework()).toBe(homework.homework.value);
+    expect(homework.homework.value?.wrongPicks).toBe(1);
+    // closing the game costs the tap, never the sheet
+    await relaunch();
+    homework.dropHomework();
+    expect(homework.openHomework()).toEqual(first);
+    expect(services.settings.value.homeworkDone).toBe(0);
+
+    expect(putRight().map((e) => e.type)).toEqual(['solved']);
+    expect(services.settings.value.homeworkDone).toBe(1);
+    // typing on at a sheet that is right counts nothing more
+    expect(homework.typeNumber(first.right)).toEqual([]);
+    expect(services.settings.value.homeworkDone).toBe(1);
+    await relaunch();
+    expect(services.settings.value.homeworkDone).toBe(1);
+    const second = homework.openHomework();
+    expect(second.item).not.toBe(first.item);
+    expect(second.solved).toBe(false);
+  });
+
+  it('goes round the kinds of division the player has met, and the three kinds of slip', async () => {
+    await fresh({ ...ended(), learner: metBig() });
+    homework.dropHomework();
+    const seen = new Set<string>();
+    let longest = 0;
+    for (let n = 0; n < 9; n++) {
+      const sheet = homework.openHomework();
+      expect(sheet).toEqual(homework.homeworkSheet(n));
+      seen.add(`${n % 3}:${sheet.slip}`);
+      longest = Math.max(longest, sheet.lines.length);
+      putRight();
+    }
+    // nine sheets: every kind of division with every kind of slip
+    expect(seen.size).toBe(9);
+    // and the big ones are cut more than once
+    expect(longest).toBeGreaterThan(4);
+    expect(services.settings.value.homeworkDone).toBe(9);
+
+    // a player who has only met the small divisions gets only those: one cut, two shares, the total
+    await fresh(ended());
+    homework.dropHomework();
+    for (let n = 0; n < 6; n++) {
+      const sheet = homework.openHomework();
+      expect(sheet.lines.length).toBeLessThanOrEqual(4);
+      putRight();
+    }
+  });
+
+  it('is not lost by a wrong number, and a sheet from another game is not carried over', async () => {
+    await fresh(ended());
+    homework.dropHomework();
+    const sheet = homework.openHomework();
+    homework.pickLine(sheet.wrongLine);
+    expect(homework.typeNumber(sheet.right + 1).map((e) => e.type)).toEqual(['wrongNumber']);
+    expect(homework.typeNumber(sheet.right + 2).map((e) => e.type)).toEqual(['wrongNumber', 'shown']);
+    expect(services.settings.value.homeworkDone).toBe(0);
+    // shown: the tick alone finishes it
+    expect(homework.typeNumber(sheet.right).map((e) => e.type)).toEqual(['solved']);
+    expect(services.settings.value.homeworkDone).toBe(1);
+    const second = homework.openHomework();
+    homework.pickLine(second.wrongLine);
+    // the game is started over while the second sheet is in hand: the count is back at nothing
+    services.updateSettings({ homeworkDone: 0 });
+    expect(homework.openHomework()).toEqual(homework.homeworkSheet(0));
+    expect(homework.homework.value?.picked).toBeNull();
   });
 });
 

@@ -8,7 +8,7 @@ import { CHAPTER_6_PAGES, chapter6Open, nextChapter6Page } from '../core/story';
 import { type Drawing, type DrawingKind, isEmpty } from '../draw/model';
 import type { Key } from '../i18n';
 import { TRICKS } from '../scenes/club';
-import { clockNow, endPage, skipPrologue, story, whenPageFinished } from './game';
+import { clockNow, endPage, skipPrologue, story, tower, whenPageFinished, whenTowerClimbed } from './game';
 import { go, type MapNews, type Screen, screen } from './nav';
 import { allDrawings, getDrawing, monsters, saveDrawing, settings, updateSettings } from './services';
 import { debugOn } from './state';
@@ -66,6 +66,10 @@ export const leftoversOpen = (): boolean => debugOn || chapter6Open(story.peek()
 export const dailyOpen = (): boolean => debugOn || story.peek().ended;
 /** So does the Monster Workshop: its monsters are whole divisions, which the story teaches first. */
 export const workshopOpen = (): boolean => debugOn || story.peek().ended;
+/** And the Ink Tower: its higher floors are the sums of the last places. */
+export const towerOpen = (): boolean => debugOn || story.peek().ended;
+/** And Stip's homework: the divisions on his sheets are cut the way the last places teach. */
+export const homeworkOpen = (): boolean => debugOn || story.peek().ended;
 /** True for a page of the Monster Workshop. */
 export const isWorkshopPage = (id: string | undefined): boolean => !!id && id.startsWith('workshop-');
 /** The monster on the workbench: the newest one that has been drawn and not been tamed yet. */
@@ -201,6 +205,11 @@ function countPage(): boolean {
  */
 let earned: { page: string; trick: boolean; yawn: boolean } | null = null;
 
+// The best height in the Ink Tower is written with the floor that passes it, not with the fall.
+whenTowerClimbed((height) => {
+  if (height > settings.peek().towerBest) updateSettings({ towerBest: height });
+});
+
 whenPageFinished((id) => {
   const got = { page: id, trick: false, yawn: false };
   earned = got;
@@ -236,6 +245,7 @@ whenPageFinished((id) => {
 
 /** "Turn the page": the page in hand is finished. Also the arrow on a finished page. */
 export function afterPage(id: string): void {
+  const climbedTo = tower.peek()?.height ?? 0;
   const events = endPage();
   const got = earned?.page === id ? earned : null;
   earned = null;
@@ -251,6 +261,10 @@ export function afterPage(id: string): void {
   if (isWorkshopPage(id)) {
     const s = screen.peek();
     go({ name: 'workshop', tamed: s.name === 'play' ? s.foe : undefined });
+    return;
+  }
+  if (id === 'tower') {
+    go({ name: 'back', news: { tower: climbedTo } });
     return;
   }
   if (id === 'daily') {
@@ -279,7 +293,8 @@ export function afterPage(id: string): void {
 export function leaveToMap(from?: string): void {
   if (from === 'mini') go({ name: 'pages' });
   else if (isWorkshopPage(from)) go({ name: 'workshop' });
-  else if (from === 'daily' || (from && CHAPTER_6_PAGES.includes(from))) go({ name: 'back' });
+  else if (from === 'daily' || from === 'tower' || (from && CHAPTER_6_PAGES.includes(from)))
+    go({ name: 'back' });
   else go(settings.peek().intro < INTRO.done ? { name: 'cover' } : { name: 'map' });
 }
 
