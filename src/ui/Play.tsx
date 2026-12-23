@@ -1,9 +1,10 @@
-/** What sits around a page being played: the dabs of paint, Stip and his bubble, the sum, and the numpad. */
+/** What sits around a page being played: the row of stars, Stip and his bubble, the sum, and the numpad. */
 import { signal } from '@preact/signals';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { layout } from '../app/state';
 import { caption } from '../app/talk';
 import { PAGE_W, type Rect } from '../core/layout';
+import { createRng } from '../core/rng';
 import type { StepView } from '../core/session';
 import { type Key, t } from '../i18n';
 import { CHAPTER_COLOUR } from '../scenes/art/polder';
@@ -129,6 +130,57 @@ function Scratch({ rect, onClose }: { rect: Rect; onClose: () => void }) {
 /** The sum whose scratch paper is open. */
 const scratchId = signal('');
 
+/** A star drawn by hand: its five points are not quite alike. */
+function starShape(n: number): string {
+  const rng = createRng(`star:${n}`);
+  const points: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const way = -Math.PI / 2 + (i * Math.PI) / 5 + rng.range(-0.06, 0.06);
+    const far = (i % 2 === 0 ? 10.2 : 4.9) * rng.range(0.94, 1.03);
+    points.push(`${(12 + Math.cos(way) * far).toFixed(2)} ${(12.6 + Math.sin(way) * far).toFixed(2)}`);
+  }
+  return `M${points.join('L')}Z`;
+}
+
+/** A few stars and a few ways to lean, so that a row of them does not look printed. */
+const STAR_SHAPES = [0, 1, 2, 3].map(starShape);
+const STAR_TILT = [-7, 5, -3, 8, -5];
+
+/**
+ * One star of the row at the top of a page, one for every sum the page plans. It is paper white until its sum is
+ * done, then painted in the page's colour: all of it for a first try, half of it for a sum that took some help.
+ */
+function Star({ n, size, filled, colour }: { n: number; size: number; filled: number; colour?: string }) {
+  const d = STAR_SHAPES[n % STAR_SHAPES.length] as string;
+  const paint = <path class="star-paint" d={d} />;
+  return (
+    <svg
+      class={`star ${filled >= 1 ? 'full' : filled > 0 ? 'half' : ''}`}
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      style={{
+        '--dab': colour,
+        '--tilt': `${STAR_TILT[n % STAR_TILT.length]}deg`,
+        // a small star gets a thinner line, or the line is all there is of it
+        '--line': `${Math.max(1.5, Math.min(2.5, size / 12)).toFixed(2)}px`,
+      }}
+      aria-hidden="true"
+    >
+      <path class="star-paper" d={d} />
+      {filled >= 1 ? (
+        paint
+      ) : filled > 0 ? (
+        // the left half only: an inner picture half as wide cuts the paint off down the middle
+        <svg width="12" height="24" viewBox="0 0 12 24" style={{ overflow: 'hidden' }} aria-hidden="true">
+          {paint}
+        </svg>
+      ) : null}
+      <path class="star-line" d={d} />
+    </svg>
+  );
+}
+
 /** A sum with its answer box: after the sum, or in the place of the '?'. */
 function SumLine({ v, box }: { v: StepView; box: preact.ComponentChildren }) {
   const asked = v.tokens.includes('?');
@@ -210,7 +262,10 @@ export function Play({
   const long = v ? v.tokens.join(' ').length > 9 : false;
   // a sum with a long word in it (English "remainder") is written smaller still
   const wordy = v ? v.tokens.includes('rest') && t('word.rest').length > 5 : false;
-  const dabSize = Math.max(14, Math.min(30, ((PAGE_W - 170) * l.scale) / Math.max(1, dabs.planned) - 6));
+  // the row of stars starts clear of the button for leaving, which does not shrink with the page, and ends on the page
+  const rowLeft = Math.max(78 * l.scale, 64);
+  const rowWidth = (PAGE_W - 14) * l.scale - rowLeft;
+  const starSize = Math.max(14, Math.min(34, (rowWidth + 3) / Math.max(1, dabs.planned) - 3));
 
   const box = (
     <span
@@ -227,22 +282,18 @@ export function Play({
       <div
         class="abs dabs"
         style={{
-          left: `${l.page.x + 78 * l.scale}px`,
+          left: `${l.page.x + rowLeft}px`,
           top: `${l.page.y + 10 * l.scale}px`,
-          width: `${(PAGE_W - 92) * l.scale}px`,
+          width: `${rowWidth}px`,
         }}
         role="img"
-        aria-label={t('play.dabs', { filled: Math.floor(dabs.filled), planned: dabs.planned })}
+        aria-label={t('play.stars', { filled: Math.floor(dabs.filled), planned: dabs.planned })}
         data-testid="dabs"
         data-filled={dabs.filled}
         data-planned={dabs.planned}
       >
         {Array.from({ length: dabs.planned }, (_, i) => (
-          <span
-            key={i}
-            class={`dab ${i + 1 <= dabs.filled ? 'full' : i < dabs.filled ? 'half' : ''}`}
-            style={{ width: `${dabSize}px`, height: `${dabSize}px`, '--dab': colour }}
-          />
+          <Star key={i} n={i} size={starSize} filled={dabs.filled - i} colour={colour} />
         ))}
       </div>
       <div class="abs" style={{ left: `${l.page.x + 8}px`, top: `${l.page.y + 8}px` }}>

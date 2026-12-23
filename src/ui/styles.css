@@ -151,6 +151,14 @@ button:disabled {
   box-shadow: inset 0 0 0 3.5px var(--coral);
 }
 
+/*
+ * An empty box has no line of writing in it, and would then stand on the line of the sum instead of round it:
+ * higher than a box with a number in it. A letter of no width gives it that line from the start.
+ */
+.answer-box::before {
+  content: "\200b";
+}
+
 .tile-alive {
   position: absolute;
   left: 8px;
@@ -176,35 +184,50 @@ button:disabled {
 }
 
 /* ---------- a page being played ---------- */
+/* the row of stars at the top: one for every sum the page plans, painted as the sums are done */
 .dabs {
   display: flex;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 3px;
   align-items: center;
 }
 
-.dab {
+.star {
   flex: none;
-  border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%;
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: inset 0 0 0 2.5px rgba(34, 29, 43, 0.5);
-  transition:
-    background 0.4s,
-    transform 0.4s;
+  overflow: visible;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.4s;
 }
 
-.dab:nth-child(even) {
-  border-radius: 54% 46% 45% 55% / 46% 56% 44% 54%;
+.star-paper {
+  fill: rgba(255, 255, 255, 0.75);
 }
 
-.dab.full {
-  background: var(--dab);
-  box-shadow: inset 0 0 0 2.5px rgba(34, 29, 43, 0.75);
-  transform: scale(1.08);
+.star-paint {
+  fill: var(--dab);
+  animation: star-paint 0.4s;
 }
 
-.dab.half {
-  background: linear-gradient(90deg, var(--dab) 50%, rgba(255, 255, 255, 0.75) 50%);
+.star-line {
+  fill: none;
+  stroke: rgba(34, 29, 43, 0.5);
+  stroke-width: var(--line, 2.5px);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.star.full {
+  transform: rotate(var(--tilt, 0deg)) scale(1.08);
+}
+
+.star.full .star-line {
+  stroke: rgba(34, 29, 43, 0.75);
+}
+
+@keyframes star-paint {
+  from {
+    opacity: 0;
+  }
 }
 
 .play-talk {
@@ -1351,13 +1374,13 @@ html:not(.calm) .answer-box.right {
   }
 }
 
-html:not(.calm) .dab.full {
-  animation: dab-pop 0.45s ease-out;
+html:not(.calm) .star.full {
+  animation: star-pop 0.45s ease-out;
 }
 
-@keyframes dab-pop {
+@keyframes star-pop {
   40% {
-    transform: scale(1.5) rotate(-8deg);
+    transform: rotate(calc(var(--tilt, 0deg) - 8deg)) scale(1.5);
   }
 }
 
