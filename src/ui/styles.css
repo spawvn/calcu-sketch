@@ -804,8 +804,175 @@ button:disabled {
   flex: 1;
 }
 
+.pbtn:disabled {
+  opacity: 0.45;
+}
+
+.pbtn.small {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+
+.pbtn.round {
+  min-width: 48px;
+  padding: 10px 0;
+}
+
+.pjump .pbtn {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+
+.plabel {
+  align-self: center;
+}
+
+.plist {
+  margin: 4px 0 10px;
+  padding-left: 22px;
+}
+
+.plist li {
+  margin: 3px 0;
+}
+
+.pkept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin-left: -22px;
+}
+
+.pkept span {
+  flex: 1;
+  min-width: 200px;
+}
+
+.ptable {
+  border-collapse: collapse;
+  margin: 6px 0 10px;
+}
+
+.ptable th {
+  text-align: left;
+  font-weight: 600;
+  padding: 5px 14px 5px 0;
+}
+
+.ptable td {
+  padding: 5px 14px 5px 0;
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(34, 29, 43, 0.1);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.chip.learning {
+  background: #ffe873;
+}
+
+.chip.secure {
+  background: #9ad98a;
+}
+
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 3px;
+  max-width: 560px;
+  margin: 8px 0;
+}
+
+.gh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.gc {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px rgba(34, 29, 43, 0.25);
+}
+
+.gc.on {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.gc.gu {
+  background: rgba(34, 29, 43, 0.08);
+  color: rgba(34, 29, 43, 0.45);
+}
+
+.gc.gn {
+  background: var(--white);
+}
+
+.gc.g0 {
+  background: #ffc2b0;
+}
+
+.gc.g1 {
+  background: #ffd6a0;
+}
+
+.gc.g2 {
+  background: #ffe873;
+}
+
+.gc.g3 {
+  background: #dcec8a;
+}
+
+.gc.g4 {
+  background: #b5e08f;
+}
+
+.gc.g5 {
+  background: #86d283;
+}
+
+.plegend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.plegend .gc {
+  display: inline-block;
+  width: 20px;
+  flex: none;
+}
+
 .parent-door {
   opacity: 0.6;
+}
+
+.parent-door.due::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--coral, #ff6b4a);
+  box-shadow: 0 0 0 2px var(--ink);
 }
 
 /* Shown instead of the game when what is kept on the device cannot be used as it is. */

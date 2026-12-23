@@ -5,7 +5,7 @@
  */
 import { signal } from '@preact/signals';
 import { addMathsTime, askHint, beginPage, giveAnswer, markTool, session, view } from '../app/game';
-import { saveDrawing } from '../app/services';
+import { saveDrawing, settings } from '../app/services';
 import { newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
 import type { ErrorType } from '../core/errors';
 import type { SessionEvent } from '../core/events';
@@ -322,6 +322,7 @@ export class PlayScene implements Scene {
     this.cut = new CutView(this.frames, drawings.plant ?? drawings.stamp, AREA);
     this.cut.colour = CHAPTER_COLOUR[page.chapter] ?? C.red;
     this.cut.restWord = t('word.rest');
+    this.cut.showLayout = settings.peek().notation;
     this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
     this.helper = new Living(drawings.helper, this.frames);
     if (this.hero) {

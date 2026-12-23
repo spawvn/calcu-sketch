@@ -15,21 +15,50 @@ export function watchErrors(page: Page): string[] {
 interface Hooks {
   ready: boolean;
   stage: {
-    layout: { orientation: string; scale: number; page: { x: number; y: number; w: number; h: number } };
+    layout: {
+      orientation: string;
+      scale: number;
+      page: { x: number; y: number; w: number; h: number };
+      panel: { x: number; y: number; w: number; h: number };
+    };
     fastForward(ms: number, stepMs?: number): Promise<void>;
   };
   go(screen: unknown): void;
   skipIntro(lang?: 'nl' | 'en'): void;
   fakeUpdate(): void;
   updateWaiting(): boolean;
-  settings: { value: { lang: string | null; intro: number; tricks: number; dailyDay: number } };
+  settings: {
+    value: {
+      lang: string | null;
+      intro: number;
+      tricks: number;
+      dailyDay: number;
+      leftHanded: boolean;
+      calm: boolean;
+      notation: boolean;
+      voiceRate: number;
+      yawnAfter: number;
+    };
+  };
   game: {
-    story: { value: { next: string | null; done: string[]; ended: boolean; chapter6Done: string[] } };
+    story: {
+      value: {
+        next: string | null;
+        done: string[];
+        ended: boolean;
+        chapter6Done: string[];
+        chapter6Early: boolean;
+      };
+    };
+    learner: { value: { focusTables: number[]; pages: number; facts: Record<string, unknown> } };
     session: { value: unknown };
   };
   played: string[];
   /** The store itself, for looking at what was really kept. Null in a browser without storage. */
-  store: { readLog(): Promise<{ id: string }[]> } | null;
+  store: {
+    readLog(): Promise<{ id: string }[]>;
+    setMeta(key: string, value: unknown): Promise<void>;
+  } | null;
   setAnswerMs(ms: number | null): void;
   showing: { value: { screen: { name: string }; scene: Record<string, unknown> } | null };
 }

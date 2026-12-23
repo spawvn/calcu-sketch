@@ -96,6 +96,9 @@ test.describe('backups', () => {
     // and that can be undone
     await toParent(page);
     await page.getByTestId('backup-undo').click();
+    // first the date and what comes back, then the choice
+    await expect(page.getByTestId('kept-ask')).toContainText('2 drawings');
+    await page.getByTestId('undo-yes').click();
     await expect(page.getByTestId('parent-note')).toContainText('as it was before the import');
     expect(await ids(page)).toEqual(after);
     await openStudio(page, 'helper');
@@ -105,9 +108,11 @@ test.describe('backups', () => {
     // the undo can itself be undone: the import comes back, and then goes again
     await toParent(page);
     await page.getByTestId('backup-undo').click();
+    await page.getByTestId('undo-yes').click();
     await expect(page.getByTestId('parent-note')).toContainText('as it was before the import');
     expect(await ids(page)).toEqual(['helper']);
     await page.getByTestId('backup-undo').click();
+    await page.getByTestId('undo-yes').click();
     await expect.poll(() => ids(page)).toEqual(after);
   });
 

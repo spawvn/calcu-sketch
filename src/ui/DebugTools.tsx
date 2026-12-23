@@ -13,6 +13,9 @@ export function DebugTools() {
       <button type="button" data-testid="debug-demo" onClick={() => go({ name: 'demo' })}>
         Shell demo
       </button>
+      <button type="button" data-testid="debug-speed" onClick={() => go({ name: 'speed' })}>
+        Speed test
+      </button>
       <button type="button" data-testid="debug-install" onClick={() => go({ name: 'install' })}>
         Install page
       </button>

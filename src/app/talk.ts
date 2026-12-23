@@ -37,7 +37,7 @@ export function sayText(text: string, who: Caption['who'] = 'stip', quiet = fals
   return speak(text, {
     lang: lang.peek(),
     pitch: who === 'stip' ? 1.45 : 0.6,
-    rate: who === 'stip' ? 1.05 : 0.9,
+    rate: (who === 'stip' ? 1.05 : 0.9) * s.voiceRate,
     voiceName: s.voiceName,
   }).catch(() => {});
 }

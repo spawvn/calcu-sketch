@@ -1,6 +1,7 @@
 /** What the screens share: the store, the drawings held in memory, and the settings. */
 import { signal } from '@preact/signals';
 import { type Drawing, type DrawingKind, newDrawing } from '../draw/model';
+import { setCalm } from '../engine/calm';
 import { type Lang, lang } from '../i18n';
 import { setSound } from '../platform/audio';
 import { Store } from '../platform/storage';
@@ -27,6 +28,14 @@ export interface Settings {
   tricks: number;
   /** The day (its number) whose daily page was finished last. */
   dailyDay: number;
+  /** Less motion: no page turns, no shimmer in living drawings, less confetti. */
+  calm: boolean;
+  /** The school's written layout stands beside the monster from the first cut. Off: only once the method is on paper. */
+  notation: boolean;
+  /** How fast the voice reads, as a factor: 0.85 slow, 1, 1.15 quick. */
+  voiceRate: number;
+  /** Time spent in the drawing studio: day number and milliseconds, for the last fourteen days drawn on. */
+  drawTime: [number, number][];
 }
 
 const DEFAULTS: Settings = {
@@ -42,6 +51,10 @@ const DEFAULTS: Settings = {
   today: { day: 0, pages: 0 },
   tricks: 1,
   dailyDay: 0,
+  calm: false,
+  notation: true,
+  voiceRate: 1,
+  drawTime: [],
 };
 
 export const settings = signal<Settings>(DEFAULTS);
@@ -61,6 +74,8 @@ export type Trouble = 'cannot-open' | 'too-new' | 'unreadable';
 export const trouble = signal<Trouble | null>(null);
 /** True in a Safari tab on an iPad after "just look around": what is drawn here may not be kept. */
 export const lookingAround = signal(false);
+/** True when the last backup is more than fourteen days old: the gear on the cover carries a dot. */
+export const backupDue = signal(false);
 
 const drawings = new Map<string, Drawing>();
 let store: Store | null = null;
@@ -75,8 +90,9 @@ const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 /** What is kept as settings, checked: a value that is not what the game writes falls back to its default. */
 export function readSettings(saved: unknown): Settings {
   const s = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>;
-  const bool = (k: 'sound' | 'voice' | 'music' | 'leftHanded' | 'penHasPressure'): boolean =>
-    typeof s[k] === 'boolean' ? (s[k] as boolean) : DEFAULTS[k];
+  const bool = (
+    k: 'sound' | 'voice' | 'music' | 'leftHanded' | 'penHasPressure' | 'calm' | 'notation',
+  ): boolean => (typeof s[k] === 'boolean' ? (s[k] as boolean) : DEFAULTS[k]);
   const count = (v: unknown, d: number): number =>
     typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d;
   const today = (s.today && typeof s.today === 'object' ? s.today : {}) as Record<string, unknown>;
@@ -93,6 +109,17 @@ export function readSettings(saved: unknown): Settings {
     today: { day: count(today.day, 0), pages: count(today.pages, 0) },
     tricks: Math.max(1, count(s.tricks, DEFAULTS.tricks)),
     dailyDay: count(s.dailyDay, 0),
+    calm: bool('calm'),
+    notation: bool('notation'),
+    voiceRate: typeof s.voiceRate === 'number' && s.voiceRate >= 0.6 && s.voiceRate <= 1.5 ? s.voiceRate : 1,
+    drawTime: (Array.isArray(s.drawTime) ? s.drawTime : [])
+      .filter(
+        (e): e is [number, number] =>
+          Array.isArray(e) &&
+          e.length === 2 &&
+          e.every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0),
+      )
+      .slice(-14),
   };
 }
 
@@ -136,6 +163,8 @@ export async function boot(appVersion: string): Promise<void> {
       if (store.tooNew) trouble.value = 'too-new';
       else if (store.unreadable) trouble.value = 'unreadable';
       setSound(settings.value.sound);
+      setCalm(settings.value.calm);
+      void checkBackupDue();
     } catch {
       drawings.clear();
       opened.close();
@@ -160,7 +189,36 @@ export function updateSettings(patch: Partial<Settings>): void {
   settings.value = { ...settings.value, ...patch };
   if (patch.lang) lang.value = patch.lang;
   if (patch.sound !== undefined) setSound(patch.sound);
+  if (patch.calm !== undefined) setCalm(patch.calm);
   void store?.set('settings', settings.value);
+}
+
+/** Counts time spent drawing on a day, for "this week" on the grown-ups page. */
+export function addDrawTime(day: number, ms: number): void {
+  if (!(ms > 0)) return;
+  const kept = settings.peek().drawTime.filter(([d]) => d !== day && d > day - 14);
+  const before = settings.peek().drawTime.find(([d]) => d === day)?.[1] ?? 0;
+  updateSettings({ drawTime: [...kept, [day, before + ms] as [number, number]].sort((a, b) => a[0] - b[0]) });
+}
+
+/** A backup is due when the last one, or the first day of play without one, is this long ago. */
+export const BACKUP_EVERY_MS = 14 * 86_400_000;
+
+/** Looks at when the last backup was made, and says on the cover's gear when one is due. */
+export async function checkBackupDue(now = Date.now()): Promise<void> {
+  const s = store;
+  if (!s) return;
+  try {
+    const last = await s.getMeta<number>('lastBackup');
+    let since = typeof last === 'number' ? last : await s.getMeta<number>('firstRun');
+    if (typeof since !== 'number') {
+      since = now;
+      if (!s.readOnly) await s.setMeta('firstRun', now);
+    }
+    backupDue.value = now - since > BACKUP_EVERY_MS;
+  } catch {
+    // nothing to say about backups when the store cannot be asked
+  }
 }
 
 export const getDrawing = (id: string): Drawing | undefined => drawings.get(id);

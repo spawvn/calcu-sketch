@@ -12,6 +12,7 @@ import { DemoScene } from '../scenes/demo';
 import { LabScene } from '../scenes/lab';
 import { MapScene } from '../scenes/map';
 import { PlayScene } from '../scenes/play';
+import { SpeedScene } from '../scenes/speed';
 import { StudioScene } from '../scenes/studio';
 import { afterScene, clubMembers, isReleased, mapLine, PAGE_DRAWINGS, PAGE_STAMPS } from './flow';
 import { resolvePage, story } from './game';
@@ -93,6 +94,10 @@ function makeScene(s: Screen): Scene {
         members.length ? members : [own('hero', 'hero'), own('helper', 'helper')],
         settings.peek().tricks,
       );
+    }
+    case 'speed': {
+      const members = clubMembers();
+      return new SpeedScene(members.length ? members : [own('hero', 'hero'), own('helper', 'helper')], s.ms);
     }
     case 'lab': {
       const helper = getDrawing('helper');

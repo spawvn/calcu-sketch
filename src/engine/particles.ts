@@ -2,7 +2,9 @@
  * Small things that fly: drops of paint from a dab, confetti at a payoff. They live in page units, fall
  * with a little gravity and fade out. Deterministic from the seed they are made with.
  */
+
 import { createRng, type Rng } from '../core/rng';
+import { isCalm } from './calm';
 
 interface Bit {
   x: number;
@@ -55,7 +57,9 @@ export class Particles {
 
   /** Scraps of coloured paper falling over the page from above. */
   confetti(colors: readonly string[], n = 36, width = 1000): void {
-    for (let i = 0; i < n; i++) {
+    // calm mode: a third of the paper
+    const count = isCalm() ? Math.ceil(n / 3) : n;
+    for (let i = 0; i < count; i++) {
       this.add({
         x: this.rng.next() * width,
         y: -20 - this.rng.next() * 240,

@@ -1,5 +1,7 @@
 /** The studio's tools, beside the page in landscape and under it in portrait. */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { clockNow } from '../app/game';
+import { addDrawTime } from '../app/services';
 import { layout } from '../app/state';
 import { MOVES, PALETTE, type SizeIndex } from '../draw/model';
 import { C } from '../engine/sketch';
@@ -26,7 +28,24 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
   const p = l.panel;
   const land = l.orientation === 'landscape';
   // reading the signals makes the toolbar follow the scene
-  void scene.changed.value;
+  const changes = scene.changed.value;
+  // Drawing time for "this week" on the grown-ups page: counted while the page is in view and something was
+  // drawn in the last minute, so a studio left open overnight adds nothing.
+  const active = useRef(performance.now());
+  useEffect(() => {
+    active.current = performance.now();
+  }, [changes]);
+  useEffect(() => {
+    const STEP = 5000;
+    let owed = 0;
+    const tick = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && performance.now() - active.current < 60_000) owed += STEP;
+    }, STEP);
+    return () => {
+      window.clearInterval(tick);
+      addDrawTime(clockNow().day, owed);
+    };
+  }, []);
   const tool = scene.tool.value;
   const colour = scene.colour.value;
   const size = scene.size.value;

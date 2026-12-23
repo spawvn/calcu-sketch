@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks';
 import { INTRO, isReleased, modeReleased, openAdventure } from '../app/flow';
 import { go } from '../app/nav';
-import { settings } from '../app/services';
+import { backupDue, settings } from '../app/services';
 import { layout } from '../app/state';
 import type { Rect } from '../core/layout';
 import { type Key, t } from '../i18n';
@@ -45,7 +45,11 @@ export function Cover() {
         data-testid="door-pages"
         onClick={() => go({ name: 'pages' })}
       />
-      <div class="abs parent-door" style={{ right: '10px', bottom: '10px' }}>
+      <div
+        class={`abs parent-door ${backupDue.value ? 'due' : ''}`}
+        data-due={backupDue.value}
+        style={{ right: '10px', bottom: '10px' }}
+      >
         <SkButton
           w={52}
           h={52}

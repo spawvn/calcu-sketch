@@ -6,8 +6,17 @@
 import { computed, signal } from '@preact/signals';
 import { pageById } from '../content/curriculum';
 import { dailyPage, dailySeed, miniPage } from '../core/backpages';
-import type { SessionEvent } from '../core/events';
-import { type Clock, type Learner, newLearner } from '../core/learner';
+import type { LogEntry, SessionEvent } from '../core/events';
+import { mulId } from '../core/items';
+import {
+  type Clock,
+  factOf,
+  isKnown,
+  type Learner,
+  markTablesKnown,
+  newLearner,
+  setFocusTables,
+} from '../core/learner';
 import type { PageDef } from '../core/pages';
 import type { Tool } from '../core/problems';
 import { readable } from '../core/savefile';
@@ -26,9 +35,12 @@ import {
   CHAPTER_6_PAGES,
   finishStoryPage,
   newStory,
+  openChapter6Early,
   PROLOGUE,
   type StoryEvent,
   type StoryState,
+  startOver,
+  unlockChapter,
 } from '../core/story';
 import { getStore } from './services';
 
@@ -210,4 +222,87 @@ export async function reloadGame(): Promise<boolean> {
   active = 'session';
   news = [];
   return loadGame();
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The grown-ups page
+
+/** The whole answer log, oldest first. Entries that are not what the game writes are left out. */
+export async function readLog(): Promise<LogEntry[]> {
+  try {
+    const raw = (await getStore()?.readLog()) ?? [];
+    return raw.filter((e): e is LogEntry => {
+      const o = e as { kind?: unknown; day?: unknown } | null;
+      return (
+        !!o &&
+        typeof o === 'object' &&
+        (o.kind === 'answer' || o.kind === 'page') &&
+        typeof o.day === 'number'
+      );
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** No page is left open: the story or the learner has been changed under it. */
+function putPagesDown(): void {
+  session.value = null;
+  left.session = null;
+  left.side = null;
+  active = 'session';
+  news = [];
+}
+
+/** A grown-up ticks times tables the player knows: their facts need no teaching. A miss still drops a fact. */
+export function tickTables(tables: readonly number[]): void {
+  learner.value = markTablesKnown(learner.value, 'mul', tables, clockNow().day);
+  void getStore()?.set('learner', learner.value);
+}
+
+/** True when every fact of a times table has been asked or placed. */
+export function tableKnown(table: number): boolean {
+  for (let b = 2; b <= 9; b++) if (!isKnown(factOf(learner.value, mulId(table, b)))) return false;
+  return true;
+}
+
+/** "This week: the table of 7": those facts come first on a page. */
+export function focusOn(tables: readonly number[]): void {
+  learner.value = setFocusTables(learner.value, tables);
+  void getStore()?.set('learner', learner.value);
+}
+
+/** Puts the story at the first page of a chapter, to skip ahead or to do something again. */
+export function unlockTo(chapter: number): void {
+  const res = unlockChapter(story.value, learner.value, chapter);
+  story.value = res.story;
+  learner.value = res.learner;
+  putPagesDown();
+  void getStore()?.commit({ story: res.story, learner: res.learner, session: null, side: null });
+}
+
+/** Opens the Leftovers before the story has ended, or closes them again. */
+export function setLeftoversEarly(on: boolean): void {
+  story.value = on ? openChapter6Early(story.value) : { ...story.value, chapter6Early: false };
+  void getStore()?.set('story', story.value);
+}
+
+/**
+ * Start over: story and maths progress go back to the beginning; drawings, settings and the answer log stay.
+ * What was there is kept as a copy first, so it can be put back. `keepIntro`: the first ten minutes are
+ * behind the player, so the prologue's page counts as played.
+ */
+export async function startAgain(keepIntro: boolean): Promise<void> {
+  const store = getStore();
+  try {
+    if (store && !store.readOnly) await store.snapshot('start-over');
+  } catch {
+    // without a copy the start-over still happens: it was asked for with a long press
+  }
+  const fresh = startOver();
+  story.value = fresh.story;
+  learner.value = fresh.learner;
+  putPagesDown();
+  await store?.commit({ story: fresh.story, learner: fresh.learner, session: null, side: null });
+  if (keepIntro) skipPrologue();
 }

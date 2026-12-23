@@ -3,6 +3,7 @@
  * around, and it moves the way its owner chose (hop, waddle, float, wiggle, roll) with squash and stretch.
  * The picture itself is never changed: all of this is how it is shown.
  */
+import { isCalm } from '../engine/calm';
 import { ctx2d, makeCanvas } from '../engine/paper';
 import { ease, type Scope } from '../engine/tween';
 import {
@@ -222,7 +223,8 @@ export class Living {
     else {
       const frames = this.cache.get(this.drawing.id, this.drawing.rev, this.marks, pagePx * fit, this.alive);
       if (frames) {
-        const i = frames.canvases.length > 1 ? Math.floor(this.t / BOIL_MS) % frames.canvases.length : 0;
+        const i =
+          frames.canvases.length > 1 && !isCalm() ? Math.floor(this.t / BOIL_MS) % frames.canvases.length : 0;
         const c = frames.canvases[i] as HTMLCanvasElement;
         ctx.drawImage(c, frames.box.x, frames.box.y, frames.box.w, frames.box.h);
       }

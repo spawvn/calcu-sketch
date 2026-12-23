@@ -93,6 +93,8 @@ export class CutView {
   private key = '';
   /** The word between the answer and what is left over, in the player's language. */
   restWord = 'rest';
+  /** False when the grown-ups page asked for the written layout only once the method is on paper (level 4). */
+  showLayout = true;
   /** Stip's jar: how many leftovers have gone into it on this page. */
   jar = 0;
   private jarPop = 0;
@@ -790,7 +792,8 @@ export class CutView {
     if (this.balance) this.drawBalance(ctx);
     if (s.ladder.length) this.drawLadder(ctx, s);
     this.drawJar(ctx);
-    this.drawLayout(ctx, s.layout, a.x + SCENE_W + 14, a.y + 6, a.w - SCENE_W - 14);
+    if (this.showLayout || s.level >= 4)
+      this.drawLayout(ctx, s.layout, a.x + SCENE_W + 14, a.y + 6, a.w - SCENE_W - 14);
     ctx.restore();
   }
 

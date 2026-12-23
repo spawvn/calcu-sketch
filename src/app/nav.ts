@@ -21,6 +21,8 @@ export type Screen =
   /** The back of the sketchbook: the Creature Club, the daily page, the Leftovers. */
   | { name: 'back'; news?: BackNews }
   | { name: 'club' }
+  /** The speed test of the grown-ups page: a hundred living drawings for `ms` (ten seconds unless a test asks). */
+  | { name: 'speed'; ms?: number }
   | { name: 'lab' }
   | { name: 'demo' };
 

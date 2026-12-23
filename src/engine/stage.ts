@@ -2,7 +2,9 @@
  * The stage: one full-window canvas showing a desk, a sketchbook page and whatever scene is on the page.
  * It owns time (a root Scope), the layout, and pointer input translated into page units.
  */
+
 import { BINDING_OUT, computeLayout, type Insets, type Layout, PAGE_H, PAGE_W } from '../core/layout';
+import { isCalm } from './calm';
 import { applyGrain, ctx2d, makeCanvas, roundRectPath } from './paper';
 import { C } from './sketch';
 import { ease, flushMicrotasks, Scope } from './tween';
@@ -183,7 +185,9 @@ export class Stage {
   /** The sheet that is being turned away, and how far it is (0 to 1). */
   private turning: { snap: HTMLCanvasElement; k: number } | null = null;
   /** True when the player's device asks for less motion: pages change without turning. */
-  static calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  static get calm(): boolean {
+    return isCalm();
+  }
 
   private drawTurn(ctx: CanvasRenderingContext2D): void {
     const turn = this.turning;

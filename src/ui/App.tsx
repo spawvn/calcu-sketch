@@ -13,6 +13,7 @@ import type { CutScene } from '../scenes/cutscene';
 import type { DemoScene } from '../scenes/demo';
 import type { MapScene } from '../scenes/map';
 import type { PlayScene } from '../scenes/play';
+import type { SpeedScene } from '../scenes/speed';
 import type { StudioScene } from '../scenes/studio';
 import { Back, Club } from './Back';
 import { Cover } from './Cover';
@@ -21,7 +22,7 @@ import { DebugTools } from './DebugTools';
 import { Install, Ribbon } from './Install';
 import { Numpad } from './Numpad';
 import { Pages } from './Pages';
-import { Parent } from './Parent';
+import { Parent, SpeedPanel } from './Parent';
 import { Play } from './Play';
 import { SketchBox } from './Sketchy';
 import { Cutscene, Lang, MapPanel } from './Story';
@@ -73,6 +74,7 @@ export function App({ stage }: { stage: Stage }) {
       )}
       {s.name === 'back' && <Back news={s.news} />}
       {s.name === 'club' && <Club scene={sh.scene as ClubScene} />}
+      {s.name === 'speed' && <SpeedPanel scene={sh.scene as SpeedScene} />}
       {s.name === 'lang' && <Lang />}
       {s.name === 'scene' && <Cutscene key={s.id} scene={sh.scene as CutScene} />}
       {s.name === 'map' && <MapPanel scene={sh.scene as MapScene} />}
