@@ -28,10 +28,16 @@ jobs:
         with:
           path: dist
 
+  # One job per browser: the bots that play the whole story take most of the time, and on this machine both
+  # browsers one after the other no longer fit in half an hour.
   e2e:
-    name: End-to-end (Chromium and WebKit)
+    name: End-to-end (${{ matrix.browser }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,12 +45,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run e2e
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run e2e -- --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.browser }}
           path: test-results
           retention-days: 7
 
