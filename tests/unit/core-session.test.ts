@@ -391,6 +391,31 @@ describe('never stuck', () => {
     expect(d.log.at(-1)).toMatchObject({ kind: 'page', end: 'easedOff' });
   });
 
+  it('once the page eases off, Stip writes the rest of the division in hand: one confirm per step', () => {
+    const l = knowsTables();
+    l.method.big.level = 3;
+    const d = open(oneDivision('sp:156:4'), l);
+    // Three steps are missed until Stip shows them.
+    for (let guard = 0; guard < 60 && d.session.shown < 3; guard++) {
+      const v = view(d);
+      type(d, v.shown || v.step === 'small' ? v.expected : v.step === 'cut' ? 0 : v.expected + 1);
+    }
+    expect(eventsOf(d.all, 'easeOff')).toHaveLength(1);
+    expect(view(d).shown).toBe(true);
+    type(d, 0);
+    let confirms = 0;
+    while (!d.session.finished) {
+      expect(view(d).shown).toBe(true);
+      expect(eventsOf(d.events, 'shown')).toEqual([{ type: 'shown', expected: view(d).expected }]);
+      type(d, 0);
+      confirms++;
+    }
+    expect(confirms).toBeGreaterThan(0);
+    expect(confirms).toBeLessThanOrEqual(4);
+    expect(d.session.shown).toBe(3);
+    expect(eventsOf(d.all, 'division').at(-1)?.effect).toMatchObject({ effect: 'solved', quotient: 39 });
+  });
+
   it('a page can always be finished by pressing confirm, whatever is typed', () => {
     for (const id of ['c1p1', 'c2p2', 'c3p3', 'c3p4', 'c4p2', 'c5p3', 'c5boss', 'c6p1', 'c6p4']) {
       const d = open(id, id.startsWith('c1') ? newLearner() : knowsTables(), 3);

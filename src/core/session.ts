@@ -620,7 +620,14 @@ function stepDone(t: Turn, rng: Rng): void {
   a.small = null;
   a.shown = false;
   s.stats.steps++;
-  if (!a.problem.done) return;
+  if (!a.problem.done) {
+    // While the page eases off, Stip writes the rest of the problem in hand: each step takes one confirm.
+    if (s.ease) {
+      a.shown = true;
+      events.push({ type: 'shown', expected: stepOf(a.problem).expected });
+    }
+    return;
+  }
 
   const { spec } = a.problem;
   const dab = a.flawless ? 1 : 0.5;
