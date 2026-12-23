@@ -57,7 +57,7 @@ Appendices: [A. Dutch curriculum notes](#appendix-a-dutch-curriculum-notes) · [
 
 ## 2. Goals
 
-**The player's:** bring the colour back to all five places and cut the Great Blot down to size.
+**The player's:** bring the colour back to all five places and cut the Evil Eraser down to size.
 
 **Learning targets**, measured in the app and shown on the parent page:
 
@@ -81,7 +81,7 @@ Appendices: [A. Dutch curriculum notes](#appendix-a-dutch-curriculum-notes) · [
 ### 3.1 Premise and cast
 
 - **Krabbelland** (Scribbleland). A land inside a sketchbook. Flat as a sheet of paper, because it is one.
-- **De Grote Klodder** (the Great Blot). He slurped up every colour to become the most beautiful blot in the world. Mixing all the colours made him muddy brown-black and gave him a stomach ache. He is too proud to admit it.
+- **De Gemene Gum** (the Evil Eraser). He rubbed every colour out of Scribbleland, which is the one thing an eraser can do to a drawing. A block of rubber in a paper sleeve, with horns, angry eyes, fangs, a pointed tail and a purple mist round him. All that colour is stuck inside him and it has made him mean. Cut down to size he is small and friendly, and rubs out only mistakes.
 - **Klodders** (blots). His gang. Each one sits on a place and hoards its ink. The number on a blot's belly is how much ink it holds.
 - **Stip** (Dot). The last drop of colour, too small for anyone to notice. Guide, hint-giver and comic relief: vain, brave in words, terrified of tissues.
 - **The hero.** Whatever the player draws. Carries the Magic Pencil.
@@ -245,12 +245,12 @@ Every prompt has a built-in default doodle, so the game is complete even if a dr
 
 | | Place (colour) | Maths | Boss and gag | The player draws |
 |---|---|---|---|---|
-| Prologue | The blank page | First stamp: 2 × 3 | The Great Blot asleep on his castle, 936 on his belly. "We can't cut him yet." | A first helper, the hero, a name on the cover |
+| Prologue | The blank page | First stamp: 2 × 3 | The Evil Eraser asleep on his castle, 936 on his belly. "We can't cut him yet." | A first helper, the hero, a name on the cover |
 | 1 | The Polder (green) | Stamp: table facts as rows and as groups; turn-around facts; building 6 × 7 from 5 × 7 | **Snurk** uses the meadow as a mattress and snores in multiples ("zzz … 7 … 14 … 21 …"). Tickle him awake with armies. | Spots for the cows, who have lost theirs; a vegetable for the garden rows |
 | 2 | The Canals (blue) | Cut & Share with small monsters: division facts; × and ÷ of one family side by side | **Kapitein Plons** keeps all the blue as his private bath. Drain it fairly. The rubber duck turns out to be the real captain. | A boat, a fish |
 | 3 | The Cheese Mountains (yellow) | Tens and hundreds through "the small sum": 4 × 30, 3 × 700, 120 : 4, 800 : 4. Then 4 × 67 by splitting, and Stip's ladder | **De Kaasbaas** (the Big Cheese). "This land has no mountains. So we made some. From cheese." | A flag for the summit, a snack |
 | 4 | The Tulip Fields (red) | Two-chunk monsters, the small splits (52 : 4, 104 : 8), levels 1 to 4 | **Mijn & Dijn** (Mine & Also-Mine), twins who cannot share anything, including one hat | A tulip, a scarecrow |
-| 5 | The Ink Castle (purple, then everything) | Big monsters, the big splits (156 : 4, 252 : 6), then three chunks (536 : 4); everything mixed | **The Great Blot.** Stamp to climb, share to open the locks, then cut him: 936 : 4. He ends up small, rainbow-coloured and relieved. "I was SO full." | A key, a crown for whoever earned it |
+| 5 | The Ink Castle (purple, then everything) | Big monsters, the big splits (156 : 4, 252 : 6), then three chunks (536 : 4); everything mixed | **The Evil Eraser.** Stamp to climb, share to open the locks, then cut him: 936 : 4. He ends up small, tame and relieved. "All that colour in my belly made me SO mean." | A key, a crown for whoever earned it |
 
 Each chapter is four pages and a boss page: 26 pages with the prologue. That is about two weeks of daily play at two or three pages a day, and three weeks with detours or on school days only. Pages adapt, and bosses take as long as they take.
 
@@ -263,7 +263,7 @@ Each chapter is four pages and a boss page: 26 pages with the prologue. That is 
 5. Straight away, the first stamp: two rows of three seats. The player stamps the three seats of row one by hand, with the helper just drawn. Stip asks: "Hoeveel zijn dat er samen? Typ het getal en tik op ✓." The numpad pulses.
 6. Draw the hero.
 7. The name on the cover, as the payoff.
-8. The Great Blot, asleep, 936 on his belly.
+8. The Evil Eraser, asleep, 936 on his belly.
 
 So the first sum uses the first drawing within seconds, and the first drawing is on screen within a minute.
 
@@ -273,7 +273,7 @@ Pages per chapter. The level named is the page's ceiling (§4.3):
 - **2 Canals:** first small monsters (sharing into boats; probes for the division facts) · bridge (fact families: stamp 6 × 7, then share 42 : 7 and 42 : 6) · lock (the other meaning: 7 per boat, how many boats?) · floating market (bare quick-fire, × and : mixed) · Kapitein Plons.
 - **3 Cheese Mountains:** cheese market (stacks of ten and of a hundred: 4 × 30 from 4 × 3, 3 × 700 from 3 × 7) · cable car (120 : 4 from 12 : 4, 800 : 4 from 8 : 4, 4500 : 9 from 45 : 9) · cheese cave (6 × 14, then 4 × 67, in two colours) · summit (filling in Stip's ladder for a divisor, the rungs 100 × and 200 × included; mixed tens and hundreds) · De Kaasbaas.
 - **4 Tulip Fields** (small splits, three divisions a page): guided cuts (52 : 4, 65 : 5, 72 : 6) · own cut (also three-digit numbers with a small answer: 104 : 8, 168 : 7) · own subtraction · on paper · Mijn & Dijn.
-- **5 Ink Castle** (big splits, two or three divisions a page): gate (guided: 156 : 4, 252 : 6) · stairs (own cut: 276 : 6, 584 : 8) · ink cellar (own subtraction; the first three-chunk monster, 536 : 4, with the hundreds on the ladder) · throne room (on paper, three chunks once more, small splits bare) · the Great Blot.
+- **5 Ink Castle** (big splits, two or three divisions a page): gate (guided: 156 : 4, 252 : 6) · stairs (own cut: 276 : 6, 584 : 8) · ink cellar (own subtraction; the first three-chunk monster, 536 : 4, with the hundreds on the ladder) · throne room (on paper, three chunks once more, small splits bare) · the Evil Eraser.
 
 **Bosses.** A boss page works like any page, with the paint dabs as the boss's ink, no time stop, and the player's own levels:
 
@@ -283,7 +283,7 @@ Pages per chapter. The level named is the page's ceiling (§4.3):
 | Kapitein Plons | About ten division facts, × mixed in. Every share drains a bucket of his bath into the canals. |
 | De Kaasbaas | Tens, hundreds and two split multiplications roll his cheese tower down to the market, wheel by wheel. |
 | Mijn & Dijn | Four small splits. Each one shares out something the twins were sitting on; the hat is last. |
-| The Great Blot | Three parts: four stamps to climb the stairs, three shares to open the locks, then the cut: 936 : 4, at the player's own level. |
+| The Evil Eraser | Three parts: four stamps to climb the stairs, three shares to open the locks, then the cut: 936 : 4, at the player's own level. |
 
 **Tone.** Silly, warm, never sarcastic at the player's expense. Jokes work in the picture as well as in the words, because the iPad voice cannot deliver a punchline. Monsters are ridiculous, not scary. Cutscenes are 20 seconds at most and always skippable. Stip comments on at most one answer in three and never repeats a line within a page.
 
@@ -304,7 +304,7 @@ The back pages of the sketchbook open:
 ### 3.8 Why the player comes back on day 5
 
 1. **It is theirs.** By day 5 the world is visibly full of the player's drawings and every second page adds one.
-2. **A goal in plain sight.** The map turns from grey to colour, and the 936 on the Great Blot is waiting.
+2. **A goal in plain sight.** The map turns from grey to colour, and the 936 on the Evil Eraser is waiting.
 3. **Something new at the right moments.** The first small ink monsters arrive around day 3 or 4, cutting around day 6 at three pages a day and day 9 at two.
 4. **A small daily surprise.** A joke, a new creature trick, a boss with a gag.
 5. **It stops while it is still fun.** After three pages Stip yawns and suggests saving the rest for tomorrow (a suggestion, not a lock; the parent can change the number or turn it off).
@@ -516,13 +516,13 @@ Squash and stretch, anticipation and overshoot on everything that moves. Ink spl
 
 ### 5.3 Sound and voice
 
-- **Voice:** the iPad's own speech, in the chosen language. Characters differ by pitch and pace (Stip high and quick, the Great Blot low and slow). Every line is also a caption. The parent can pick among installed voices and set the speed.
+- **Voice:** the iPad's own speech, in the chosen language. Characters differ by pitch and pace (Stip high and quick, the Evil Eraser low and slow). Every line is also a caption. The parent can pick among installed voices and set the speed.
 - **Sound effects:** synthesized in code, soft and papery: pencil scratch, stamp thump, ink plop, page turn, a small chime for a first-try answer. No buzzer for wrong answers; a curious "hm?" instead.
 - **Music:** a quiet generated loop that gains one instrument per colour won back. I cannot listen to it, so it ships **off** until someone has listened to it (§9.3).
 
 ### 5.4 Language
 
-One choice at first launch, **Nederlands** or **English**, changeable on the parent page. Everything follows it: story, maths words, numerals as spoken, voice. All text lives in one file per language so it is easy to proofread. Names differ per language where that reads better (Stip/Dot, de Grote Klodder/the Great Blot).
+One choice at first launch, **Nederlands** or **English**, changeable on the parent page. Everything follows it: story, maths words, numerals as spoken, voice. All text lives in one file per language so it is easy to proofread. Names differ per language where that reads better (Stip/Dot, de Gemene Gum/the Evil Eraser).
 
 Sample lines:
 
@@ -532,7 +532,7 @@ Sample lines:
 | Stip, modest as ever | "De laatste druppel kleur van het hele land. Heel zeldzaam. Heel knap." | "Last drop of colour in the whole land. Very rare. Very handsome." |
 | The land | "Dit land is zo plat als een vel papier. Omdat het een vel papier ís." | "This land is as flat as a sheet of paper. Because it IS a sheet of paper." |
 | 40 for 6 × 7 | "Oeh, bijna! Er zijn nog plekken leeg. Hoeveel zijn het er samen?" | "Ooh, almost! Some seats are still empty. How many is that altogether?" |
-| The Great Blot | "Ik heb ALLE kleuren gemengd om de mooiste klodder van de wereld te worden. Nu ben ik … bruin." | "I mixed ALL the colours to be the most beautiful blot in the world. Now I'm … brown." |
+| The Evil Eraser | "Oef. Dat lucht op. Van al die kleur in mijn buik werd ik ZO gemeen." | "Oof. That is better. All that colour in my belly made me SO mean." |
 
 My Dutch is good but not native-child-perfect. A fluent Dutch reader should skim `nl.ts` once before the first play session.
 
@@ -707,7 +707,7 @@ In build order. The hours are a budget I steer by, not a promise: first for the 
 - [x] **M4 Chapter 2** (3 h, total 19). Cut & Share with small monsters at all three support levels, both meanings of division, fact families, the detour scene, Kapitein Plons.
 - [x] **M5 Chapter 3** (3 h, total 22). Ten-stacks and hundred-stacks, tens monsters, split rows, Stip's ladder, the detour scene, de Kaasbaas.
 - [x] **M6 Chapter 4** (4 h, total 26). The full cut-and-share method at levels 1 to 4, notation panel, scratch paper, the detour scene, Mijn & Dijn.
-- [x] **M7 Chapter 5 and the ending** (3 h, total 29). Big monsters, three chunks, level 5, the Great Blot, credits parade.
+- [x] **M7 Chapter 5 and the ending** (3 h, total 29). Big monsters, three chunks, level 5, the Evil Eraser, credits parade.
 - [x] **M8 The back pages** (3 h, total 32). Chapter 6 (remainders), daily page, Creature Club.
 - [x] **M9 Parent page** (3 h, total 35). Progress views, focus settings, chapter unlock, start over, backup reminders, the speed test, and the remaining settings: left-handed layout (the panel moves to the left of the page), calm mode, school notation, the page-count suggestion.
 - [x] **M10 Acceptance** (3 h, total 38). The full test pass of §7.5, fixes for what it finds, a last look at icon, name and launch screen on the simulator's Home Screen, the picture tour, README, the handover note.

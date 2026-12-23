@@ -263,7 +263,7 @@ export const nl: Record<Key, string> = {
   'prompt.meadow': 'We hebben {x} rijen van {y} schilders nodig.',
   'prompt.cows': '{x} koeien met elk {y} vlekken.',
   'prompt.vegetable-garden': '{x} rijen van {y} groenten.',
-  'prompt.snurk': '{x} rijen van {y} kietelaars!',
+  'prompt.snurk': '{x} rijen van {y} kriebelaars!',
   'studio.c1p2': 'De koeien zijn hun vlekken kwijt. Teken een vlek!',
   'studio.c1p3': 'Wat groeit er in de moestuin? Teken een groente!',
   'scene.next': 'Verder',
