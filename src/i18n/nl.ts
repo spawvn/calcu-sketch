@@ -211,6 +211,30 @@ export const nl: Record<Key, string> = {
   'play.wrong.shareTooBig': 'De inkt is op voordat alles vol is. Dat is te veel.',
   'studio.c2p1': 'De inkt moet de gracht op. Teken een bootje!',
   'studio.c2p3': 'Wat zwemt er in de gracht? Teken een vis!',
+  'page.c3p1.intro':
+    'De Kaasbergen! De kaasmarkt is grijs en leeg. Hier gaat kaas in stapels van tien, en in stapels van honderd.',
+  'page.c3p2.intro':
+    'De kabelbaan naar de top. Kabelbanen hadden we niet, alleen bootjes. Dus die hebben we opgehangen. De monsters hier zitten vol stapels!',
+  'page.c3p3.intro':
+    'De kaasgrot. Deze sommen zijn te groot om uit je hoofd te weten. Dus splitsen we ze: eerst de tientallen, dan de rest.',
+  'page.c3p4.intro': 'Bijna boven! Tijd voor mijn beste truc: mijn ladder. Jij vult hem in, ik draag hem.',
+  'page.c3boss.intro':
+    'Daar zit hij, boven op zijn toren: de Kaasbaas. Met elke som rolt er één kaas naar de markt!',
+  'page.c3detour.intro': 'Een omweggetje tussen de kazen door, om de lastige te oefenen.',
+  'boss.kaasbaas.wakes': 'Mijn toren! Mijn mooie toren! … Ach ja. Het was daarboven ook wel eenzaam.',
+  'boss.kaasbaas.done': 'De Kaasbergen zijn weer geel, en de markt heeft kaas voor honderd jaar!',
+  'prompt.tm.see': '{x} rijen van {n} stapels. Elke stapel is {unit}. Hoeveel is dat samen?',
+  'prompt.td.see':
+    '{x} is {n} stapels van {unit}. Verdeel de stapels over {y} bootjes: tik! Hoeveel krijgt elk bootje?',
+  'prompt.tens.half': 'De kleine som op het strookje helpt je. Let op de nullen!',
+  'prompt.split':
+    '{x} × {y} is te groot om uit je hoofd te weten. Dus splitsen we. Eerst de tientallen: {x} × {tens}.',
+  'prompt.split.rest': 'En nu de rest: {x} × {ones}.',
+  'prompt.split.total': 'Tel de twee bij elkaar op, en je hebt {x} × {y}!',
+  'prompt.ladder': 'Dit is mijn ladder voor {y}. Vul de sporten in, van onder naar boven.',
+  'prompt.ladder.big': 'Nu de grote sporten! 100 × {y} is gewoon {y} met twee nullen.',
+  'studio.c3p1': 'Van klimmen krijg je honger. Teken iets lekkers!',
+  'studio.c3p4': 'Op elke top hoort een vlag. Teken die van jou!',
   'ribbon.unsaved': 'Dit kon nog niet bewaard worden. Vraag een volwassene om te kijken.',
   'trouble.title': 'Het schetsboek gaat niet open',
   'trouble.cannot-open':

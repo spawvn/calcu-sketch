@@ -436,12 +436,53 @@ export function fish(seed: number | string = 'fish'): Doodle {
   };
 }
 
+/** A wedge of cheese with holes: the snack for the climb. */
+export function snack(seed: number | string = 'snack'): Doodle {
+  const rng = createRng(seed);
+  const wedge: Pt[] = [
+    [250, 660],
+    [760, 660],
+    [760, 420],
+  ];
+  const hole = (x: number, y: number, r: number): Pt[] => blobRing(rng, x, y, r, r * 0.85, 0.03);
+  return {
+    marks: [
+      scribble(rng, wedge, 5, 36, 0.2),
+      loop(rng, wedge, INK, 11),
+      loop(rng, hole(640, 590, 34), INK, 8),
+      loop(rng, hole(540, 620, 20), INK, 8),
+      loop(rng, hole(700, 500, 22), INK, 8),
+    ],
+    move: 'wiggle',
+  };
+}
+
+/** A flag on a pole, for the summit. */
+export function flag(seed: number | string = 'flag'): Doodle {
+  const rng = createRng(seed);
+  const cloth: Pt[] = [
+    [420, 250],
+    [720, 320],
+    [420, 420],
+  ];
+  const pole: Pt[] = [
+    [410, 720],
+    [410, 230],
+  ];
+  return {
+    marks: [scribble(rng, cloth, 3, 32, 0.3), line(rng, pole, 'pen', INK, 13), loop(rng, cloth, INK, 10)],
+    move: 'float',
+  };
+}
+
 /** The built-in doodle for a prompt of the adventure, or a creature when the prompt has none of its own. */
 export function doodleFor(id: string, seed: number | string = id): Doodle {
   if (id === 'hero') return hero(seed);
   if (id === 'name') return nameDoodle(seed);
   if (id === 'c2.boat') return boat(seed);
   if (id === 'c2.fish') return fish(seed);
+  if (id === 'c3.snack') return snack(seed);
+  if (id === 'c3.flag') return flag(seed);
   return creature(seed);
 }
 

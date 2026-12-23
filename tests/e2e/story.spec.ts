@@ -172,6 +172,88 @@ test.describe('the story', () => {
     await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'true');
   });
 
+  test('the Cheese Mountains: a split sum is typed in three steps, and a ladder rung by rung', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    const card = () =>
+      page.evaluate(() => {
+        const s = window.__cs.showing.value?.scene as unknown as {
+          card: { value: { problem: string; step: string; tokens: string[]; values: number[] } | null };
+        };
+        const v = s.card.value;
+        return {
+          sum: v?.problem ?? '',
+          step: v?.step ?? '',
+          tokens: v?.tokens.join(' ') ?? '',
+          values: v?.values ?? [],
+        };
+      });
+    const goTo = async (id: string, kind: string) => {
+      await page.evaluate((pageId) => {
+        window.__cs.setAnswerMs(2500);
+        window.__cs.go({ name: 'play', page: pageId });
+      }, id);
+      await expect.poll(() => screenName(page)).toBe('play');
+      await speedUp(page);
+      let st = await untilReady(page);
+      for (let n = 0; n < 40 && !(await card()).sum.startsWith(kind); n++) {
+        await typeAnswer(page, st.expected as number);
+        st = await untilReady(page);
+      }
+      return st;
+    };
+
+    // the cheese cave: 6 × 14 is 6 × 10 and 6 × 4, and then the two together
+    let st = await goTo('c3p3', 'sm:');
+    const first = await card();
+    expect(first.step).toBe('part');
+    expect(first.tokens).toContain('×');
+    const [rows, each] = first.sum.split(':').slice(1).map(Number) as [number, number];
+    // a wrong part: the same step waits again, and nothing is painted
+    await typeAnswer(page, (st.expected as number) + 7);
+    const again = await untilReady(page);
+    expect((await card()).tokens).toBe(first.tokens);
+    expect(again.dabs.filled).toBe(st.dabs.filled);
+    await typeAnswer(page, again.expected as number);
+    st = await untilReady(page);
+    expect((await card()).values).toHaveLength(1);
+    await typeAnswer(page, st.expected as number);
+    st = await untilReady(page);
+    const total = await card();
+    expect(total.step).toBe('total');
+    expect(total.tokens).toContain('+');
+    expect(st.expected).toBe(rows * each);
+    const before = st.dabs.filled;
+    await typeAnswer(page, st.expected as number);
+    st = await untilReady(page);
+    // only the whole sum paints: one dab for three steps
+    expect(st.dabs.filled).toBeGreaterThan(before);
+    expect((await card()).sum).not.toBe(first.sum);
+
+    // the summit: Stip's ladder, 10 × to 50 × and then the two big rungs
+    await page.evaluate(() => window.__cs.go({ name: 'map' }));
+    await expect.poll(() => screenName(page)).toBe('map');
+    st = await goTo('c3p4', 'ld:');
+    const ladder = (await card()).sum;
+    const divisor = Number(ladder.split(':')[1]);
+    const rungs = [10, 20, 30, 40, 50, 100, 200];
+    const dabs = st.dabs.filled;
+    for (const [i, times] of rungs.entries()) {
+      const now = await card();
+      expect(now.sum).toBe(ladder);
+      expect(now.values).toHaveLength(i);
+      expect(st.expected).toBe(times * divisor);
+      await typeAnswer(page, st.expected as number);
+      st = await untilReady(page);
+    }
+    expect(st.dabs.filled).toBeGreaterThan(dabs);
+    await playPage(page);
+    await expect(page.getByTestId('play-next')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('a page of the Canals: ink is dealt by hand, a wrong share is acted out, and the page can be painted', async ({
     page,
   }) => {

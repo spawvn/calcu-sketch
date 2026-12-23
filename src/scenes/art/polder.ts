@@ -3,6 +3,7 @@
 import { createRng } from '../../core/rng';
 import { C, type Pt, Sketcher } from '../../engine/sketch';
 import { CANAL_THEMES } from './canals';
+import { CHEESE_THEMES } from './cheese';
 import { Art } from './scenery';
 
 const HZ = 236;
@@ -181,6 +182,7 @@ const THEMES: Record<string, (art: Art) => void> = {
   snurk,
   'shortcut-polder': detour,
   ...CANAL_THEMES,
+  ...CHEESE_THEMES,
 };
 
 /** The picture for a page's theme. A theme without a picture of its own gets the meadow. */

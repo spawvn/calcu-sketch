@@ -205,6 +205,30 @@ export const en = {
   'play.wrong.shareTooBig': 'The ink runs out before everything is full. That is too much.',
   'studio.c2p1': 'The ink has to go out on the canal. Draw a boat!',
   'studio.c2p3': 'What swims in the canal? Draw a fish!',
+  'page.c3p1.intro':
+    'The Cheese Mountains! The cheese market is grey and empty. Here cheese comes in stacks of ten, and in stacks of a hundred.',
+  'page.c3p2.intro':
+    'The cable car to the top. We had no cable cars, only boats. So we hung those up. The monsters here are full of stacks!',
+  'page.c3p3.intro':
+    'The cheese cave. These sums are too big to know by heart. So we split them: first the tens, then the rest.',
+  'page.c3p4.intro': 'Nearly at the top! Time for my best trick: my ladder. You fill it in, I carry it.',
+  'page.c3boss.intro':
+    'There he sits, on top of his tower: the Big Cheese. Every sum rolls one wheel down to the market!',
+  'page.c3detour.intro': 'A little detour between the cheeses, to practise the tricky ones.',
+  'boss.kaasbaas.wakes': 'My tower! My beautiful tower! … Oh well. It was rather lonely up there.',
+  'boss.kaasbaas.done':
+    'The Cheese Mountains are yellow again, and the market has cheese for a hundred years!',
+  'prompt.tm.see': '{x} rows of {n} stacks. Every stack is {unit}. How many is that altogether?',
+  'prompt.td.see':
+    '{x} is {n} stacks of {unit}. Share the stacks between {y} boats: tap! How much does each boat get?',
+  'prompt.tens.half': 'The small sum on the strip helps you. Mind the zeros!',
+  'prompt.split': '{x} × {y} is too big to know by heart. So we split it. First the tens: {x} × {tens}.',
+  'prompt.split.rest': 'And now the rest: {x} × {ones}.',
+  'prompt.split.total': 'Add the two together, and you have {x} × {y}!',
+  'prompt.ladder': 'This is my ladder for {y}. Fill in the rungs, from the bottom up.',
+  'prompt.ladder.big': 'Now the big rungs! 100 × {y} is just {y} with two zeros.',
+  'studio.c3p1': 'Climbing makes you hungry. Draw a snack!',
+  'studio.c3p4': 'Every summit needs a flag. Draw yours!',
   'ribbon.unsaved': 'This could not be saved yet. Ask a grown-up to have a look.',
   'trouble.title': 'The sketchbook will not open',
   'trouble.cannot-open':

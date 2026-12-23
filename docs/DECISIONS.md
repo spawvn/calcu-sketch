@@ -85,3 +85,14 @@ A reviewer read storage, backup, migrations and the saved shapes without having 
 64. **A free page is thrown away only if nothing was ever drawn on it.** Cleared or undone to white, its lines are one "redo" away, so it is kept and shown.
 65. **A due day further off than the longest wait there is counts as due.** It can only have been set while the device's clock ran ahead.
 66. **Lists whose positions are stored are append-only**: the steps of the first ten minutes (`settings.intro`), the order of tables in placement (`placement.table`), and the palette (a stroke stores a colour's position). Nothing is inserted or reordered after the first release. A `PageSession` embeds its page and its problems: its `v` goes up whenever a shape it holds changes, and an open page with another `v` is refused (see 59), never half-read.
+
+## The Cheese Mountains (M5)
+
+67. **Tens and hundreds are stacks with their number written on them.** A stack is never counted: `4 × 30` is four rows of three stacks that each say 10. At See the stacks stand ready on their seats (there is nothing to stamp), the right number puts the running count beside every row, and a number that is too small makes the stacks it does not reach turn pale.
+68. **A monster of tens or hundreds is always shared out**, never measured: `120 : 4` at See is a monster with twelve stacks of ten beside it, four in a row, and one tap deals one stack to every boat. Its caption reads `12 × 10`. At Half-see the small sum is on the taped strip (`12 : 4 = 3`), as it is for times.
+69. **In the mountains the player's boats hang from a cable.** No new vessel is drawn for chapter 3: the boat from the Canals is the gondola, and Stip says why.
+70. **A split multiplication is one picture for its three steps**: the tens as stacks on a yellow ground, the ones as the page's stamp (the snack the player drew) on a blue one. Each part's number lands under its block, and the total slides the two together. Only the whole sum paints a dab.
+71. **Stip's ladder is filled in from the bottom**: 10 × to 50 ×, then 100 × and 200 ×. The rung in hand has the coral outline; the page's sum box asks for that rung.
+72. **De Kaasbaas's tower has one wheel for every sum on his page.** A finished sum rolls the top wheel down to the market and he sinks by one wheel, so the tower is the page's progress.
+73. **With no page left to play, the map says "still being drawn" rather than yawning**: "the rest tomorrow" is an odd thing to say when there is no rest.
+

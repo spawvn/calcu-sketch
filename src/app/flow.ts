@@ -106,6 +106,16 @@ export const PAGE_DRAWINGS: Record<string, { id: string; kind: DrawingKind; prom
   c1p3: { id: 'c1.vegetable', kind: 'prop', prompt: 'studio.c1p3' },
   c2p1: { id: 'c2.boat', kind: 'prop', prompt: 'studio.c2p1' },
   c2p3: { id: 'c2.fish', kind: 'prop', prompt: 'studio.c2p3' },
+  c3p1: { id: 'c3.snack', kind: 'prop', prompt: 'studio.c3p1' },
+  c3p4: { id: 'c3.flag', kind: 'prop', prompt: 'studio.c3p4' },
+};
+
+/** Pages that stamp a drawing made on an earlier page. */
+export const PAGE_STAMPS: Record<string, string> = {
+  c3p2: 'c3.snack',
+  c3p3: 'c3.snack',
+  c3boss: 'c3.snack',
+  c3detour: 'c3.snack',
 };
 
 /** Into a page from the map: through the studio first when the page asks for a drawing it does not have yet. */
@@ -169,8 +179,9 @@ export function mapLine(
   ended: boolean,
 ): { key: Key; place?: number } {
   if (ended) return { key: 'map.end' };
-  if (news?.yawn) return { key: 'map.yawn' };
+  // with nowhere to go on to, "the rest tomorrow" would be an odd thing to say
   if (!canGo) return { key: 'map.soon' };
+  if (news?.yawn) return { key: 'map.yawn' };
   if (news?.detour) return { key: 'map.detour' };
   if (news?.opened) return { key: 'map.opened', place: news.opened };
   if (news) return { key: 'map.done' };

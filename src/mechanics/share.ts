@@ -12,6 +12,7 @@ import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
 import { Blot } from '../scenes/art/blot';
+import { drawCard, drawStack, drawStrip } from './props';
 
 export interface ShareSetup {
   /** The number in the monster: 42 in 42 : 7. */
@@ -26,6 +27,10 @@ export interface ShareSetup {
   strip?: string[] | null;
   /** The times sum of the same family, stamped just before: its picture stays beside the monster. */
   family?: { rows: number; perRow: number } | null;
+  /** 10 or 100: the ink is dealt in stacks that count for that many (120 : 4 is 12 stacks of ten). */
+  unit?: number;
+  /** What the boats lie on: water, or the cable they hang from in the mountains. */
+  look?: 'water' | 'cable';
 }
 
 /** Called as things happen, for sound. */
@@ -69,6 +74,8 @@ export class ShareView {
   /** Rounds dealt by hand (sharing out), or boats filled by hand (measuring). */
   private dealt = 0;
   private dealing = false;
+  /** At See, a monster of tens or hundreds shows its stacks beside it: how many are still there. */
+  private hoard = 0;
   private size = 100;
   private t = 0;
 
@@ -87,10 +94,22 @@ export class ShareView {
     return s ? s.whole / s.by : 0;
   }
 
+  /** How many rounds dealing by hand takes: one for every one in the answer, or for every stack in it. */
+  private get rounds(): number {
+    return Math.max(1, Math.round(this.answer / (this.setupNow?.unit ?? 1)));
+  }
+
+  /** How many stacks stand beside the monster at See: 12 for 120 : 4. */
+  private get hoardSize(): number {
+    const s = this.setupNow;
+    const unit = s?.unit ?? 1;
+    return s && unit > 1 && s.support === 'see' ? Math.round(s.whole / unit) : 0;
+  }
+
   /** How many more times the player can deal by hand. */
   get handLeft(): number {
     const s = this.setupNow;
-    return s?.hand && s.support === 'see' ? Math.max(0, this.answer - this.dealt) : 0;
+    return s?.hand && s.support === 'see' ? Math.max(0, this.rounds - this.dealt) : 0;
   }
 
   // ---------- setting up ----------
@@ -103,9 +122,11 @@ export class ShareView {
     this.dealt = 0;
     this.dealing = false;
     this.ink = 1;
+    this.hoard = this.hoardSize;
     const a = this.area;
     const m = this.monster;
-    m.x = a.x + a.w / 2;
+    // a monster with its stacks beside it stands a little to the right
+    m.x = a.x + a.w / 2 + (this.hoard > 0 ? 50 : 0);
     m.y = a.y + 118;
     m.color = INK;
     m.mood = 'grumpy';
@@ -240,6 +261,7 @@ export class ShareView {
     }
     if (s.meaning === 'measuring') this.boats = [];
     this.dealt = 0;
+    this.hoard = this.hoardSize;
     this.monster.mood = 'grumpy';
     this.monster.belly = String(s.whole);
     await this.drain(scope, 1, 360);
@@ -259,7 +281,7 @@ export class ShareView {
     this.dealing = true;
     this.monster.belly = '';
     const n = this.dealt + 1;
-    const left = 1 - n / this.answer;
+    const left = 1 - n / this.rounds;
     void (async () => {
       if (s.meaning === 'sharing') {
         hooks.lump?.(n);
@@ -268,12 +290,13 @@ export class ShareView {
             scope.wait(i * 35).then(async () => {
               await this.fly(scope, b, 9, 220);
               b.drops = n;
+              this.hoard = Math.max(0, this.hoard - 1);
             }),
           ),
         );
       } else {
         hooks.boat?.(n);
-        const boat = await this.sailIn(scope, n - 1, Math.min(MAX_BOATS, this.answer), 260);
+        const boat = await this.sailIn(scope, n - 1, Math.min(MAX_BOATS, this.rounds), 260);
         await this.fly(scope, boat, 16, 220);
         boat.drops = s.by;
       }
@@ -294,6 +317,7 @@ export class ShareView {
     while (this.dealing) await scope.wait(30);
     this.monster.belly = '';
     this.monster.mood = 'giggle';
+    this.hoard = 0;
     if (s.meaning === 'sharing') {
       for (const b of this.boats) b.drops = 0;
       const each = 1 / this.boats.length;
@@ -333,6 +357,7 @@ export class ShareView {
     while (this.dealing) await scope.wait(30);
     for (const b of this.boats) b.drops = 0;
     this.monster.belly = '';
+    this.hoard = 0;
     const tooBig = actOut === 'shareTooBig' || actOut === 'tooMany' || actOut === 'wild';
     if (s.meaning === 'sharing') {
       // every boat is to get `typed`: how many boats can the monster fill?
@@ -428,54 +453,11 @@ export class ShareView {
     const s = this.setupNow;
     if (!s || this.empty) return;
     const a = this.area;
-    // the water the boats lie on
-    if (this.boats.length || s.meaning === 'measuring') {
-      const top = a.y + 250;
-      ctx.save();
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = '#f4f8fb';
-      roundRectPath(ctx, a.x + 10, top, a.w - 20, a.h - 250, 28);
-      ctx.fill();
-      ctx.globalAlpha = 0.35;
-      ctx.strokeStyle = C.blue;
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      for (let row = 0; row < 3; row++) {
-        const y = top + 70 + row * 110;
-        if (y > a.y + a.h - 20) break;
-        ctx.beginPath();
-        for (let x = a.x + 40; x < a.x + a.w - 60; x += 86) {
-          const dx = Math.sin(this.t / 900 + row + x / 200) * 6;
-          ctx.moveTo(x + dx + row * 30, y);
-          ctx.quadraticCurveTo(x + dx + row * 30 + 14, y - 9, x + dx + row * 30 + 28, y);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
+    if (s.look === 'cable') this.cable(ctx);
+    else if (this.boats.length || s.meaning === 'measuring') this.water(ctx);
+    this.stacks(ctx);
     // the strip of Half-see, taped beside the monster: ▢ × 7 = 42
-    if (s.support === 'half' && s.strip?.length) {
-      const widths = s.strip.map((t) => (t === '?' ? 40 : t.length * 23));
-      const gap = 12;
-      const inner = widths.reduce((sum, w) => sum + w, 0) + gap * (widths.length - 1);
-      const w = inner + 44;
-      ctx.save();
-      ctx.translate(a.x + a.w - w / 2 - 18, a.y + 52);
-      ctx.rotate(-0.03);
-      this.card(ctx, w, 64);
-      let x = -inner / 2;
-      s.strip.forEach((t, i) => {
-        const tw = widths[i] as number;
-        if (t === '?') {
-          ctx.strokeStyle = C.coral;
-          ctx.lineWidth = 3.5;
-          roundRectPath(ctx, x + 2, -19, 36, 38, 7);
-          ctx.stroke();
-        } else drawText(ctx, t, x + tw / 2, 2, { size: 38, weight: 700, font: FONT_NUM, color: C.ink });
-        x += tw + gap;
-      });
-      ctx.restore();
-    }
+    if (s.support === 'half' && s.strip?.length) drawStrip(ctx, s.strip, a.x + a.w - 18, a.y + 20);
     // the family's times sum, as it was stamped: x rows of y, and what they came to
     if (s.family) {
       const { rows, perRow } = s.family;
@@ -485,7 +467,7 @@ export class ShareView {
       ctx.save();
       ctx.translate(a.x + 18 + w / 2, a.y + 14 + h / 2);
       ctx.rotate(0.025);
-      this.card(ctx, w, h);
+      drawCard(ctx, w, h);
       ctx.fillStyle = C.coral;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < perRow; c++) {
@@ -510,7 +492,13 @@ export class ShareView {
     for (const b of this.boats) {
       b.body.draw(ctx, pagePx);
       const top = b.body.y - b.body.height;
-      if (b.drops > 0) {
+      const unit = s.unit ?? 1;
+      if (b.drops > 0 && unit > 1 && s.meaning === 'sharing') {
+        // stacks of ten or a hundred, side by side over the boat
+        const each = Math.min(44, (this.size * 1.25) / b.drops);
+        for (let i = 0; i < b.drops; i++)
+          drawStack(ctx, b.body.x + (i - (b.drops - 1) / 2) * each, top - 6, each * 1.15, unit);
+      } else if (b.drops > 0) {
         ctx.save();
         ctx.fillStyle = INK;
         const perRow = 5;
@@ -536,16 +524,116 @@ export class ShareView {
     ctx.restore();
   }
 
-  /** A paper card taped to the page, drawn around the origin. */
-  private card(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-    ctx.fillStyle = '#fffdf2';
-    ctx.strokeStyle = C.ink;
-    ctx.lineWidth = 3;
-    roundRectPath(ctx, -w / 2, -h / 2, w, h, 8);
+  /** The water the boats lie on. */
+  private water(ctx: CanvasRenderingContext2D): void {
+    const a = this.area;
+    const top = a.y + 250;
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = '#f4f8fb';
+    roundRectPath(ctx, a.x + 10, top, a.w - 20, a.h - 250, 28);
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 201, 60, 0.75)';
-    ctx.fillRect(-26, -h / 2 - 10, 52, 18);
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = C.blue;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let row = 0; row < 3; row++) {
+      const y = top + 70 + row * 110;
+      if (y > a.y + a.h - 20) break;
+      ctx.beginPath();
+      for (let x = a.x + 40; x < a.x + a.w - 60; x += 86) {
+        const dx = Math.sin(this.t / 900 + row + x / 200) * 6;
+        ctx.moveTo(x + dx + row * 30, y);
+        ctx.quadraticCurveTo(x + dx + row * 30 + 14, y - 9, x + dx + row * 30 + 28, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** In the mountains the boats hang from a cable: one cable for every row of them. */
+  private cable(ctx: CanvasRenderingContext2D): void {
+    const s = this.setupNow;
+    if (!s) return;
+    const a = this.area;
+    const count = s.meaning === 'sharing' ? s.by : Math.min(MAX_BOATS, Math.max(this.rounds, 1));
+    const slots = this.slots(count);
+    const rows = count <= 6 ? 1 : 2;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let row = 0; row < rows; row++) {
+      const y = slots.at(row * Math.ceil(count / rows)).y - this.size * 0.78 - 84;
+      // two posts and the cable between them, sagging a little
+      ctx.strokeStyle = '#8a5a34';
+      ctx.lineWidth = 9;
+      for (const x of [a.x + 14, a.x + a.w - 14]) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 14);
+        ctx.lineTo(x, y + 44);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(34, 29, 43, 0.75)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x + 14, y);
+      ctx.quadraticCurveTo(a.x + a.w / 2, y + 16, a.x + a.w - 14, y);
+      ctx.stroke();
+    }
+    // every boat hangs from its cable by two lines
+    ctx.strokeStyle = 'rgba(34, 29, 43, 0.6)';
+    ctx.lineWidth = 2.5;
+    for (const b of this.boats) {
+      const k = (b.body.x - a.x) / a.w;
+      const cy = b.y - this.size * 0.78 - 84 + 16 * 4 * k * (1 - k) * 0.5;
+      const top = b.body.y - b.body.height * 0.55;
+      for (const dx of [-0.3, 0.3]) {
+        ctx.beginPath();
+        ctx.moveTo(b.body.x, cy);
+        ctx.lineTo(b.body.x + dx * b.body.width, top);
+        ctx.stroke();
+      }
+      ctx.fillStyle = C.ink;
+      ctx.beginPath();
+      ctx.arc(b.body.x, cy, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /** The monster's stacks at See, in rows of one for every boat: 120 : 4 is 12 stacks of ten, 4 in a row. */
+  private stacks(ctx: CanvasRenderingContext2D): void {
+    const s = this.setupNow;
+    const total = this.hoardSize;
+    if (!s || total === 0) return;
+    const a = this.area;
+    const unit = s.unit ?? 1;
+    const w = 270;
+    const h = 150;
+    // rows of one stack for every boat, or of a few times that many when the rows would get too small
+    let cols = Math.min(s.by, total);
+    let cell = 0;
+    for (let k = 1; k <= 6; k++) {
+      const c = Math.min(s.by * k, total);
+      const size = Math.min(46, w / c, h / Math.ceil(total / c));
+      if (size > cell + 0.5) {
+        cell = size;
+        cols = c;
+      }
+    }
+    const rows = Math.ceil(total / cols);
+    const x0 = a.x + 20 + (w - cols * cell) / 2;
+    const y0 = a.y + 34;
+    for (let i = 0; i < this.hoard; i++) {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      drawStack(ctx, x0 + (c + 0.5) * cell, y0 + (r + 1) * cell, cell * 0.96, unit);
+    }
+    drawText(ctx, `${total} × ${unit}`, a.x + 20 + w / 2, y0 + rows * cell + 26, {
+      size: 28,
+      weight: 700,
+      font: FONT_NUM,
+      color: C.ink,
+    });
   }
 
   /** A lump of ink with a number on it. */

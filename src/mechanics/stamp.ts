@@ -9,6 +9,7 @@ import type { Drawing } from '../draw/model';
 import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
+import { drawStack } from './props';
 
 export type StampSupport = 'see' | 'half' | 'bare';
 export type StampPicture = 'rows' | 'groups';
@@ -24,6 +25,8 @@ export interface StampSetup {
   hand?: boolean;
   /** What a group looks like: a cow with its spots, or a plain pen. */
   look?: 'cow' | 'pen';
+  /** 10 or 100: every seat holds a stack that counts for that many (4 × 30 is 4 rows of 3 stacks of ten). */
+  unit?: number;
 }
 
 /** Called as things happen, for sound. */
@@ -101,6 +104,16 @@ export class StampView {
     return this.setupNow.rows * this.setupNow.perRow;
   }
 
+  /** True when the stacks stand on their seats before the answer (tens and hundreds at See). */
+  private get ready(): boolean {
+    return this.unit > 1 && this.setupNow.support === 'see';
+  }
+
+  /** What one seat counts for: 1, or 10 or 100 when the seats hold stacks. */
+  get unit(): number {
+    return this.setupNow.unit ?? 1;
+  }
+
   /** Lays out a new sum. Everything from the one before is gone. */
   setup(s: StampSetup): void {
     this.setupNow = s;
@@ -114,6 +127,13 @@ export class StampView {
     this.tintRows = 0;
     this.empty = false;
     this.layout();
+    // stacks of ten or a hundred stand ready at See: the question is what they come to, not how many fit
+    if (this.ready) {
+      for (const seat of this.seats) {
+        seat.taken = true;
+        this.newStamp(seat.x, seat.y);
+      }
+    }
   }
 
   private layout(): void {
@@ -209,8 +229,8 @@ export class StampView {
     if (!last) return;
     const g = this.groups[row];
     const label: Label = g
-      ? { x: g.x + g.w / 2, y: g.y + g.h + this.cell * 0.34, text: String(count), k: 0 }
-      : { x: last.x + this.cell * 0.95, y: last.y - this.cell * 0.36, text: String(count), k: 0 };
+      ? { x: g.x + g.w / 2, y: g.y + g.h + this.cell * 0.34, text: String(count * this.unit), k: 0 }
+      : { x: last.x + this.cell * 0.95, y: last.y - this.cell * 0.36, text: String(count * this.unit), k: 0 };
     this.labels.push(label);
     void scope.run(260, (k) => (label.k = k), ease.outBack);
   }
@@ -308,7 +328,18 @@ export class StampView {
   /** Too few: that many are stamped, and the empty seats show. */
   async playTooFew(scope: Scope, typed: number, hooks: StampHooks = {}): Promise<void> {
     await this.liftFlap(scope, hooks);
-    const n = clamp(typed - this.stamps.length, 0, this.total);
+    if (this.ready) {
+      // the stacks stand there already: the ones the number does not reach turn pale
+      const reach = clamp(Math.round(typed / this.unit), 0, this.total);
+      const rest = this.stamps.slice(reach);
+      hooks.stamp?.(reach);
+      await scope.run(420, (k) => {
+        for (const st of rest) st.alpha = 1 - 0.72 * k;
+      });
+      await scope.wait(700);
+      return;
+    }
+    const n = clamp(Math.round(typed / this.unit) - this.stamps.length, 0, this.total);
     const each = clamp(1800 / Math.max(1, n), 30, 110);
     let left = n;
     for (const seat of this.seats) {
@@ -335,7 +366,7 @@ export class StampView {
       hooks.stamp?.(this.stamps.length);
       await scope.wait(each);
     }
-    const extra = clamp(typed - this.total, 1, 12);
+    const extra = clamp(Math.round(typed / this.unit) - this.total, 1, 12);
     this.outside = extra;
     const g = this.grid;
     const size = this.size;
@@ -383,6 +414,21 @@ export class StampView {
 
   /** After a wrong number: the stamps walk off and the page is empty again. */
   async walkOff(scope: Scope): Promise<void> {
+    if (this.ready) {
+      // stacks that stood ready stay: only what the wrong number added goes
+      const extra = this.stamps.slice(this.seats.length);
+      const pale = this.stamps.filter((st) => st.alpha < 1);
+      this.labels = [];
+      await scope.run(360, (k) => {
+        for (const st of extra) st.alpha = 1 - k;
+        for (const st of pale) st.alpha = Math.max(st.alpha, k);
+      });
+      this.stamps = this.stamps.slice(0, this.seats.length);
+      for (const st of this.stamps) st.alpha = 1;
+      this.outside = 0;
+      this.pulse = 0;
+      return;
+    }
     const all = this.stamps;
     this.labels = [];
     await scope.run(
@@ -630,7 +676,11 @@ export class StampView {
       }
     }
     const order = [...this.stamps].sort((a, b) => a.y - b.y);
-    for (const s of order) s.draw(ctx, pagePx);
+    const unit = this.unit;
+    for (const s of order) {
+      if (unit > 1) drawStack(ctx, s.x, s.y - s.lift, s.size * 0.95, unit, s.alpha);
+      else s.draw(ctx, pagePx);
+    }
     for (const l of this.labels) {
       if (l.k <= 0) continue;
       const size = clamp(cell * 0.5, 26, 54) * l.k;

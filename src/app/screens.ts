@@ -12,7 +12,7 @@ import { LabScene } from '../scenes/lab';
 import { MapScene } from '../scenes/map';
 import { PlayScene } from '../scenes/play';
 import { StudioScene } from '../scenes/studio';
-import { afterScene, isReleased, mapLine, PAGE_DRAWINGS } from './flow';
+import { afterScene, isReleased, mapLine, PAGE_DRAWINGS, PAGE_STAMPS } from './flow';
 import { resolvePage, story } from './game';
 import { type Screen, screen } from './nav';
 import { ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
@@ -55,7 +55,11 @@ function makeScene(s: Screen): Scene {
       return new PlayScene(resolvePage(s.page), {
         hero: getDrawing('hero') ? own('hero', 'hero') : null,
         helper,
-        stamp: ask ? own(ask.id, ask.kind) : helper,
+        stamp: ask
+          ? own(ask.id, ask.kind)
+          : PAGE_STAMPS[s.page]
+            ? own(PAGE_STAMPS[s.page] as string, 'prop')
+            : helper,
         wake: (s.wake && getDrawing(s.wake)) || null,
         boat: own('c2.boat', 'prop'),
       });

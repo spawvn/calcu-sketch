@@ -9,6 +9,7 @@ import { saveDrawing } from '../app/services';
 import { newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
 import type { ErrorType } from '../core/errors';
 import type { SessionEvent } from '../core/events';
+import { ladderRungs } from '../core/generate';
 import type { HintMove } from '../core/hints';
 import { PAGE_H, PAGE_W, type Rect } from '../core/layout';
 import type { PageDef } from '../core/pages';
@@ -16,14 +17,17 @@ import { createRng } from '../core/rng';
 import type { StepView } from '../core/session';
 import { FrameCache, Living } from '../draw/living';
 import type { Drawing } from '../draw/model';
-import { drawText, FONT_NUM } from '../engine/paper';
+import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { Particles } from '../engine/particles';
 import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
 import { type Key, tableOf } from '../i18n';
+import { LadderView } from '../mechanics/ladder';
+import { drawStrip } from '../mechanics/props';
 import { type ShareHooks, ShareView } from '../mechanics/share';
+import { SplitView } from '../mechanics/split';
 import { type StampHooks, StampView } from '../mechanics/stamp';
 import { sfx } from '../platform/audio';
 import { Blot } from './art/blot';
@@ -67,7 +71,7 @@ function familyOf(item: string | null | undefined): { rows: number; perRow: numb
 /** The boss of each chapter: what he looks like while the page is played, and what is said when he gives in. */
 const BOSSES: Record<
   number,
-  { color: string; snores: boolean; wakes: Key; done: Key; rx: number; ry: number }
+  { color: string; snores: boolean; wakes: Key; done: Key; rx: number; ry: number; tower?: boolean }
 > = {
   1: {
     color: C.violetDark,
@@ -85,7 +89,20 @@ const BOSSES: Record<
     rx: 170,
     ry: 74,
   },
+  // De Kaasbaas sits on a tower of cheeses: every sum rolls one wheel down to the market
+  3: {
+    color: '#f0a400',
+    snores: false,
+    wakes: 'boss.kaasbaas.wakes',
+    done: 'boss.kaasbaas.done',
+    rx: 104,
+    ry: 50,
+    tower: true,
+  },
 };
+
+/** Where the Kaasbaas's tower stands. */
+const TOWER_BASE = 252;
 
 interface Spot {
   x: number;
@@ -174,7 +191,13 @@ export class PlayScene implements Scene {
   /** Cut & Share for small monsters. */
   share: ShareView;
   /** Which verb the sum in hand uses. */
-  private mech: 'stamp' | 'share' = 'stamp';
+  private mech: 'stamp' | 'share' | 'split' | 'ladder' = 'stamp';
+  /** Split rows: 6 × 14 in two colours. */
+  private split: SplitView;
+  /** Stip's ladder, filled in rung by rung. */
+  private ladder = new LadderView(AREA);
+  /** The small sum of a tens sum at Half-see, taped to the page: 4 × 3 = 12. */
+  private strip: string[] | null = null;
   private shareHooks: ShareHooks = {
     lump: (n) => sfx('stamp', n),
     boat: (n) => sfx('row', n - 1),
@@ -195,6 +218,10 @@ export class PlayScene implements Scene {
   /** The drawing a mini page wakes up. */
   private sleeper: Living | null = null;
   private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
+  /** The Kaasbaas's tower: the wheels still in it, how high one is, and the one rolling away. */
+  private wheels = 0;
+  private wheelH = 10;
+  private rolling: { x: number; y: number; rot: number } | null = null;
   private spots: Spot[] = [];
   private bits = new Particles(17);
   private spotPlan: Spot[] = [];
@@ -222,6 +249,7 @@ export class PlayScene implements Scene {
     this.stamp = new StampView(this.frames, drawings.stamp, AREA);
     this.stamp.clear();
     this.share = new ShareView(this.frames, drawings.boat ?? drawings.stamp, AREA);
+    this.split = new SplitView(this.frames, drawings.stamp, AREA);
     this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
     this.helper = new Living(drawings.helper, this.frames);
     if (this.hero) {
@@ -263,6 +291,12 @@ export class PlayScene implements Scene {
     const filled = s ? s.dabs.halves / 2 : 0;
     this.dabs.value = { planned: s?.dabs.planned ?? 0, filled };
     this.spotPlan = planSpots(this.dabs.peek().planned, this.page.id);
+    if (this.bossLook?.tower && this.boss) {
+      const planned = Math.max(1, this.dabs.peek().planned);
+      this.wheels = Math.max(0, planned - Math.round(filled));
+      this.wheelH = Math.min(13, 132 / planned);
+      this.boss.y = TOWER_BASE - this.wheels * this.wheelH - this.boss.ry * 0.82;
+    }
     for (let i = 0; i < Math.round(filled); i++)
       this.spots.push(this.spotPlan[i % this.spotPlan.length] as Spot);
     this.layers.restore(this.spots);
@@ -329,14 +363,45 @@ export class PlayScene implements Scene {
     this.typed.value = '';
     this.verdict.value = 'none';
     this.hint.value = null;
+    this.strip = null;
+    const kind = v?.problem.slice(0, v.problem.indexOf(':'));
+    if (v && kind === 'sm') {
+      // a split multiplication: both parts, then the total, on one picture
+      const [rows, each] = v.problem.split(':').slice(1).map(Number) as [number, number];
+      this.stamp.clear();
+      this.share.clear();
+      this.ladder.clear();
+      this.mech = 'split';
+      this.split.setup({ rows, each }, v.values);
+      this.promptStep(v);
+      return;
+    }
+    if (v && kind === 'ld') {
+      const parts = v.problem.split(':');
+      this.stamp.clear();
+      this.share.clear();
+      this.split.clear();
+      this.mech = 'ladder';
+      this.ladder.setup({ divisor: Number(parts[1]), rungs: ladderRungs(parts[2] === 'h') }, v.values);
+      this.promptStep(v);
+      return;
+    }
+    this.split.clear();
+    this.ladder.clear();
     // A times sum always has its ground, even when no picture is shown before the answer: the typed number
     // is acted out on it afterwards.
-    if (v?.kind === 'fact' && v.x !== null && v.y !== null && v.problem.startsWith('d:')) {
-      // a division fact is a small monster: x shared by y
+    if (v?.kind === 'fact' && v.x !== null && v.y !== null && (kind === 'd' || kind === 'td')) {
+      // a division fact is a small monster: x shared by y. With tens or hundreds its ink comes in stacks.
       this.stamp.clear();
       this.mech = 'share';
+      const answer = v.x / v.y;
+      const unit = kind === 'td' ? (answer % 100 === 0 ? 100 : 10) : 1;
       const meaning =
-        v.picture === 'sharing' || v.picture === 'measuring' ? v.picture : this.page.pictures.div;
+        unit > 1
+          ? 'sharing'
+          : v.picture === 'sharing' || v.picture === 'measuring'
+            ? v.picture
+            : this.page.pictures.div;
       this.share.setup({
         whole: v.x,
         by: v.y,
@@ -345,13 +410,23 @@ export class PlayScene implements Scene {
         hand: v.tools.includes('hand'),
         strip: v.strip,
         family: familyOf(v.beside),
+        unit,
+        look: this.page.chapter === 3 ? 'cable' : 'water',
       });
       if (v.support !== 'bare') {
         this.prompts++;
         const byHand = v.support === 'see' && v.tools.includes('hand');
+        const key: Key =
+          unit > 1
+            ? v.support === 'see'
+              ? 'prompt.td.see'
+              : 'prompt.tens.half'
+            : byHand
+              ? `prompt.${meaning}.see`
+              : `prompt.${meaning}`;
         say(
-          byHand ? `prompt.${meaning}.see` : `prompt.${meaning}`,
-          { x: v.x, y: v.y },
+          key,
+          { x: v.x, y: v.y, n: Math.round(v.x / unit), unit },
           'stip',
           this.prompts > 2 && v.support !== 'see',
         );
@@ -360,8 +435,33 @@ export class PlayScene implements Scene {
     }
     this.share.clear();
     this.mech = 'stamp';
-    if (v?.kind !== 'fact' || v.x === null || v.y === null || !v.problem.startsWith('m:')) {
+    if (v?.kind !== 'fact' || v.x === null || v.y === null || (kind !== 'm' && kind !== 'tm')) {
       this.stamp.clear();
+      return;
+    }
+    if (kind === 'tm') {
+      // 4 × 30: four rows of three stacks of ten
+      const unit = v.y % 100 === 0 ? 100 : 10;
+      const see = v.support === 'see';
+      this.stamp.setup({
+        rows: v.x,
+        perRow: Math.round(v.y / unit),
+        support: see ? 'see' : 'bare',
+        picture: 'rows',
+        hand: v.tools.includes('hand'),
+        look: 'pen',
+        unit,
+      });
+      if (v.support === 'half') this.strip = v.strip;
+      if (v.support !== 'bare') {
+        this.prompts++;
+        say(
+          see ? 'prompt.tm.see' : 'prompt.tens.half',
+          { x: v.x, y: v.y, n: Math.round(v.y / unit), unit },
+          'stip',
+          this.prompts > 2 && !see,
+        );
+      }
       return;
     }
     const picture = v.picture === 'rows' || v.picture === 'groups' ? v.picture : this.page.pictures.mul;
@@ -393,6 +493,53 @@ export class PlayScene implements Scene {
             : 'prompt.rows';
     this.prompts++;
     say(key, { x: v.x, y: v.y }, 'stip', this.prompts > 2 && v.support !== 'see');
+  }
+
+  /** What Stip says about the step in hand of a split multiplication or a ladder. */
+  private promptStep(v: StepView): void {
+    if (this.mech === 'split') {
+      const s = this.split.setupNow;
+      if (!s) return;
+      const key: Key =
+        v.step === 'total' ? 'prompt.split.total' : v.values.length ? 'prompt.split.rest' : 'prompt.split';
+      say(key, { x: s.rows, y: s.each, tens: Math.floor(s.each / 10) * 10, ones: s.each % 10 });
+    } else if (this.mech === 'ladder') {
+      const s = this.ladder.setupNow;
+      if (!s) return;
+      const next = s.rungs[v.values.length] ?? 0;
+      if (v.values.length === 0) say('prompt.ladder', { y: s.divisor });
+      else if (next === 100) say('prompt.ladder.big', { y: s.divisor });
+    }
+  }
+
+  /**
+   * A step of a longer sum is done: its number goes into the picture. True when the sum goes on with its
+   * next step, so the picture stays.
+   */
+  private async stepDone(step: string, value: number, scope: Scope): Promise<boolean> {
+    if (this.mech === 'split') {
+      if (step === 'total') {
+        await this.split.playTotal(scope, value);
+        return false;
+      }
+      await this.split.playPart(scope, value, {
+        row: (n) => sfx('row', n - 1),
+      });
+      return true;
+    }
+    if (this.mech === 'ladder') {
+      sfx('row', this.ladder.filled);
+      await this.ladder.playRung(scope, value);
+      return this.ladder.filled < (this.ladder.setupNow?.rungs.length ?? 0);
+    }
+    return false;
+  }
+
+  /** The next step of the same sum: the picture stays, the box is empty, Stip says what comes now. */
+  private nextStep(): void {
+    this.refresh();
+    const v = this.card.peek();
+    if (v) this.promptStep(v);
   }
 
   /** The same step again, after something was acted out: the box is empty, the picture stays. */
@@ -447,7 +594,7 @@ export class PlayScene implements Scene {
       markTool('hand');
       return;
     }
-    if (v && this.stamp.handStamp(scope, x, y, this.hooks, v.firstStamp)) {
+    if (v && this.mech === 'stamp' && this.stamp.handStamp(scope, x, y, this.hooks, v.firstStamp)) {
       markTool('hand');
       if (v.firstStamp && this.stamp.handLeft === 0) {
         say('play.howmany');
@@ -488,18 +635,22 @@ export class PlayScene implements Scene {
         this.mood.value = 'wow';
         sfx('right');
         const pictured = this.pictured;
-        if (pictured) await this.actRight(scope);
+        const longer = this.mech === 'split' || this.mech === 'ladder';
+        const stays = longer ? await this.stepDone(e.step, e.typed, scope) : false;
+        if (pictured && !longer) await this.actRight(scope);
         if (this.boss) await this.tickle(e.typed, scope);
         this.rights++;
-        if (this.rights % 3 === 1) sayFresh(YES);
+        if (this.rights % 3 === 1 && !stays) sayFresh(YES);
         if (this.rights % 2 === 0) void this.helper.react(scope, 'cheer');
         else void (this.hero ?? this.helper).react(scope, 'cheer');
-        if (pictured) await this.actLeave(scope, true);
+        if (stays) this.nextStep();
+        else if (pictured) await this.actLeave(scope, true);
         else await scope.wait(450);
         this.mood.value = 'happy';
         break;
       }
       case 'problemDone':
+        if (this.bossLook?.tower) await this.rollWheel(scope);
         await this.paint(e.dab, scope);
         break;
       case 'dabs':
@@ -582,16 +733,19 @@ export class PlayScene implements Scene {
         this.refresh();
         const v = this.card.peek();
         const text = say('play.shown', { sum: sumText(v?.tokens ?? [], e.expected), answer: e.expected });
-        if (this.pictured) await this.actRight(scope);
+        if (this.pictured && (this.mech === 'stamp' || this.mech === 'share')) await this.actRight(scope);
         else await this.beat(readingMs(text) * 0.5);
         break;
       }
-      case 'completed':
+      case 'completed': {
         this.typed.value = String(e.written);
         this.verdict.value = 'right';
-        if (this.pictured) await this.actLeave(scope, true);
+        const longer = this.mech === 'split' || this.mech === 'ladder';
+        if (longer && (await this.stepDone(e.step, e.written, scope))) this.nextStep();
+        else if (this.pictured) await this.actLeave(scope, true);
         else await scope.wait(400);
         break;
+      }
       case 'easeOff': {
         const text = say('play.easeOff');
         await this.beat(readingMs(text));
@@ -623,6 +777,9 @@ export class PlayScene implements Scene {
     this.hint.value = null;
     this.stamp.clear();
     this.share.clear();
+    this.split.clear();
+    this.ladder.clear();
+    this.strip = null;
     this.mech = 'stamp';
     this.mood.value = 'wow';
     if (this.boss) await this.bossWakes(scope);
@@ -643,7 +800,10 @@ export class PlayScene implements Scene {
 
   /** True when the sum in hand has a picture on the page that can act a number out. */
   private get pictured(): boolean {
-    return this.mech === 'share' ? !this.share.empty : !this.stamp.empty;
+    if (this.mech === 'share') return !this.share.empty;
+    if (this.mech === 'split') return !this.split.empty;
+    if (this.mech === 'ladder') return !this.ladder.empty;
+    return !this.stamp.empty;
   }
 
   private actRight(scope: Scope): Promise<void> {
@@ -654,6 +814,8 @@ export class PlayScene implements Scene {
 
   private actLeave(scope: Scope, happy: boolean): Promise<void> {
     if (this.mech === 'share') return this.share.leave(scope, happy);
+    if (this.mech === 'split') return this.split.leave(scope);
+    if (this.mech === 'ladder') return this.ladder.leave(scope);
     return happy ? this.stamp.runOff(scope) : this.stamp.walkOff(scope);
   }
 
@@ -698,7 +860,7 @@ export class PlayScene implements Scene {
     const before = b.mood;
     b.mood = 'giggle';
     if (this.bossLook?.snores) this.snore.text = `z z … ${product} …`;
-    else {
+    else if (!this.bossLook?.tower) {
       // every share drains a bucket of the bath he sits in
       b.ry = Math.max(40, b.ry - 3);
       b.y += 2;
@@ -707,6 +869,30 @@ export class PlayScene implements Scene {
     await scope.run(520, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 3) * 0.08));
     b.sy = 1;
     b.mood = before;
+  }
+
+  /** The top wheel of the Kaasbaas's tower rolls down to the market, and he sinks a little. */
+  private async rollWheel(scope: Scope): Promise<void> {
+    const b = this.boss;
+    if (!b || this.wheels <= 0) return;
+    this.wheels--;
+    const dir = this.wheels % 2 ? 1 : -1;
+    const y0 = TOWER_BASE - (this.wheels + 0.5) * this.wheelH;
+    const wheel = { x: b.x, y: y0, rot: 0 };
+    this.rolling = wheel;
+    sfx('tumble');
+    const by = b.y;
+    await scope.run(
+      640,
+      (k) => {
+        wheel.x = b.x + dir * k * 640;
+        wheel.y = y0 + (TOWER_BASE + 50 - y0) * Math.min(1, k * 1.8) ** 2;
+        wheel.rot = dir * k * 10;
+        b.y = by + this.wheelH * Math.min(1, k * 3);
+      },
+      ease.inQuad,
+    );
+    this.rolling = null;
   }
 
   private async bossWakes(scope: Scope): Promise<void> {
@@ -730,11 +916,28 @@ export class PlayScene implements Scene {
     b.alpha = 0;
   }
 
+  /** The wheels of cheese the Kaasbaas sits on, the widest at the bottom. */
+  private drawTower(ctx: CanvasRenderingContext2D, x: number): void {
+    const h = this.wheelH;
+    ctx.save();
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < this.wheels; i++) {
+      const w = 190 - i * 3 + (i % 2) * 8;
+      ctx.fillStyle = i % 2 ? C.orange : C.yellow;
+      roundRectPath(ctx, x - w / 2, TOWER_BASE - (i + 1) * h, w, h + 1, Math.min(5, h * 0.4));
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // ---------- frame by frame ----------
 
   update(dt: number): void {
     this.stamp.update(dt);
     this.share.update(dt);
+    this.split.update(dt);
     this.hero?.update(dt);
     this.helper.update(dt);
     this.sleeper?.update(dt);
@@ -746,6 +949,7 @@ export class PlayScene implements Scene {
     this.layers?.draw(ctx);
     const b = this.boss;
     if (b) {
+      if (this.bossLook?.tower && b.alpha > 0) this.drawTower(ctx, b.x);
       b.draw(ctx);
       if (b.mood !== 'awake' && b.alpha > 0 && this.snore.k > 0) {
         const k = this.snore.k;
@@ -759,8 +963,35 @@ export class PlayScene implements Scene {
       }
     }
     this.sleeper?.draw(ctx, stage.pagePixelScale);
+    if (this.rolling) {
+      const w = this.rolling;
+      ctx.save();
+      ctx.translate(w.x, w.y);
+      ctx.rotate(w.rot);
+      ctx.fillStyle = C.yellow;
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = C.orange;
+      for (const [hx, hy, r] of [
+        [-9, -6, 5],
+        [8, 4, 6],
+        [-3, 12, 3.5],
+      ] as const) {
+        ctx.beginPath();
+        ctx.arc(hx, hy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     this.stamp.draw(ctx, stage.pagePixelScale);
     this.share.draw(ctx, stage.pagePixelScale);
+    this.split.draw(ctx, stage.pagePixelScale);
+    this.ladder.draw(ctx);
+    if (this.strip && this.mech === 'stamp') drawStrip(ctx, this.strip, AREA.x + AREA.w - 18, AREA.y + 20);
     this.helper.draw(ctx, stage.pagePixelScale);
     this.hero?.draw(ctx, stage.pagePixelScale);
     this.bits.draw(ctx);
