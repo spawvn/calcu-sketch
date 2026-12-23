@@ -213,7 +213,7 @@ export const en = {
   'play.leave': 'Back to the cover',
   'play.next': 'Turn the page',
   'play.hint': 'Ask Dot for a hint',
-  'play.dabs': '{filled} of {planned} dabs of paint',
+  'play.stars': '{filled} of {planned} stars',
   'play.intro': 'This page has lost its colour. Every sum paints a bit of it back!',
   'play.hand': 'Tap the seats to stamp the first row yourself.',
   'play.howmany': 'How many is that altogether? Type the number and tap ✓.',

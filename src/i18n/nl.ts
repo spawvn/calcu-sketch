@@ -217,7 +217,7 @@ export const nl: Record<Key, string> = {
   'play.leave': 'Terug naar de kaft',
   'play.next': 'Sla de bladzijde om',
   'play.hint': 'Vraag Stip om een tip',
-  'play.dabs': '{filled} van {planned} klodders verf',
+  'play.stars': '{filled} van {planned} sterren',
   'play.intro': 'Deze bladzijde is haar kleur kwijt. Elke som verft er een stukje van terug!',
   'play.hand': 'Tik op de stoelen en stempel de eerste rij zelf.',
   'play.howmany': 'Hoeveel zijn dat er samen? Typ het getal en tik op ✓.',
