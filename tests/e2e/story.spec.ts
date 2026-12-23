@@ -108,7 +108,9 @@ test.describe('the story', () => {
     // three too many: the same sum comes back with an empty box, and nothing is painted
     await typeAnswer(page, (first.expected as number) + 3);
     // (what Stip says depends on the sum: three too many can also be the fact next door)
-    await expect(page.getByTestId('caption')).toContainText(/geen plek|som ernaast|Tel de laatste|plus|cijfers/);
+    await expect(page.getByTestId('caption')).toContainText(
+      /geen plek|som ernaast|Tel de laatste|plus|cijfers/,
+    );
     const again = await untilReady(page);
     expect(again.sum).toBe(first.sum);
     expect(again.typed).toBe('');
