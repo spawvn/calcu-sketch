@@ -7,6 +7,7 @@ import {
   clear,
   isBlank,
   isEmpty,
+  mainColour,
   newDrawing,
   redo,
   type StrokeMark,
@@ -98,6 +99,39 @@ describe('drawing model', () => {
     expect(s.c).toBe(15);
     expect(s.w).toBe(9);
     expect(s.p.length).toBe(6);
+  });
+});
+
+describe('the colour a drawing is mostly made of', () => {
+  const line = (c: number, w: number, len: number, tool: StrokeMark['tool'] = 'pen'): StrokeMark => ({
+    k: 's',
+    tool,
+    c,
+    w,
+    p: [0, 0, 0.5, len, 0, 0.5],
+  });
+
+  it('is the colour that covers the most paper, not the one with the most lines', () => {
+    const d = newDrawing('monster-1', 'monster', 0);
+    expect(mainColour(d)).toBeNull();
+    // three thin black lines, and one fat stroke of orange
+    for (let i = 0; i < 3; i++) addMark(d, line(0, 5, 200), 1);
+    addMark(d, line(4, 36, 300, 'marker'), 2);
+    expect(mainColour(d)).toBe(4);
+  });
+
+  it('does not count the eraser, an eye, or what was wiped away', () => {
+    const d = newDrawing('monster-1', 'monster', 0);
+    addMark(d, line(11, 54, 900, 'marker'), 1);
+    clear(d, 2);
+    addMark(d, line(3, 9, 100), 3);
+    addMark(d, line(9, 64, 900, 'eraser'), 4);
+    addMark(d, { k: 'e', x: 50, y: 50, r: 20 }, 5);
+    expect(mainColour(d)).toBe(3);
+    // a single dot is a colour too
+    const dot = newDrawing('monster-2', 'monster', 0);
+    addMark(dot, { k: 's', tool: 'pen', c: 7, w: 9, p: [10, 10, 0.5] }, 1);
+    expect(mainColour(dot)).toBe(7);
   });
 });
 

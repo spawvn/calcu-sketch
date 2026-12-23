@@ -35,14 +35,17 @@ const DOCS_SET: Record<string, string[]> = {
     'back-pages',
     'creature-club',
     'leftovers',
+    'workshop',
+    'workshop-cut',
+    'workshop-tamed',
     'studio',
     'my-pages',
     'parent',
     'parent-grid',
     'parent-settings',
   ],
-  'port-nl': ['cover', 'cut', 'total-with-layout', 'studio'],
-  'land-en': ['cover', 'map-start', 'cut', 'back-pages', 'parent'],
+  'port-nl': ['cover', 'cut', 'total-with-layout', 'workshop', 'studio'],
+  'land-en': ['cover', 'map-start', 'cut', 'back-pages', 'workshop', 'workshop-cut', 'parent'],
 };
 
 interface Variant {
@@ -250,6 +253,75 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
     }
     await play(page, 'daily');
     await shot('daily-page');
+  }
+
+  // the Monster Workshop: an empty bench, a stand-in monster, its ink being cut, and the monster tamed
+  await go(page, { name: 'workshop' });
+  await page.waitForTimeout(500);
+  if (v.full) await shot('workshop-empty');
+  await page.getByTestId('workshop-draw').click();
+  await page.waitForTimeout(600);
+  await page.getByTestId('tool-marker').click();
+  await page.getByTestId('colour-8').click();
+  for (const [rx, ry] of [
+    [230, 200],
+    [150, 130],
+    [70, 60],
+  ] as const)
+    await mouseStroke(
+      page,
+      Array.from({ length: 37 }, (_, i) => {
+        const a = (i / 36) * Math.PI * 2;
+        const k = rx > 200 ? 1 + 0.08 * Math.sin(a * 7) : 1;
+        return [500 + Math.cos(a) * rx * k, 520 + Math.sin(a) * ry * k] as [number, number];
+      }),
+    );
+  await page.getByTestId('tool-pen').click();
+  await page.getByTestId('colour-0').click();
+  await mouseStroke(page, [
+    [400, 620],
+    [450, 660],
+    [550, 660],
+    [600, 620],
+  ]);
+  await mouseStroke(page, [
+    [360, 340],
+    [300, 240],
+  ]);
+  await mouseStroke(page, [
+    [640, 340],
+    [700, 240],
+  ]);
+  await page.getByTestId('tool-eye').click();
+  await mouseStroke(page, [
+    [430, 470],
+    [430, 470],
+  ]);
+  await mouseStroke(page, [
+    [570, 470],
+    [570, 470],
+  ]);
+  if (v.full) await shot('workshop-studio');
+  await page.getByTestId('done').click();
+  await page.waitForTimeout(600);
+  await shot('workshop', 700);
+  if (v.full) {
+    await page.getByTestId('workshop-giant').click();
+    await page.waitForTimeout(400);
+    await speedUp(page, 12);
+    await untilReady(page);
+    await shot('workshop-play');
+    let st = await untilReady(page);
+    await typeAnswer(page, st.expected as number);
+    st = await untilReady(page);
+    await typeAnswer(page, st.expected as number);
+    await untilReady(page);
+    await shot('workshop-cut');
+    await until(page, ['never']);
+    await shot('workshop-tamed', 1400);
+    await page.getByTestId('play-next').click();
+    await page.waitForTimeout(900);
+    await shot('workshop-after', 900);
   }
   await go(page, {
     name: 'studio',

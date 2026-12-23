@@ -105,6 +105,30 @@ function club(art: Art): void {
   art.tufts(26, { x: 40, y: 340, w: 920, h: 650 });
 }
 
+/**
+ * The Monster Workshop: a workbench with three bottles of ink, small, big and giant, and a plan on the wall.
+ * The middle of the bench is left free: the monster stands there.
+ */
+function workshop(art: Art): void {
+  art.sky(SHELF, '#e6def4');
+  // the plan on the wall: a blot, and where to cut it
+  art.shape(box(700, 36, 900, 186), { fill: C.white, gap: 9, w: 7, angle: 10, smooth: false });
+  art.shape(ellipsePts(800, 112, 62, 40, 16), { fill: C.violet, gap: 6, w: 6, angle: 40, smooth: true });
+  const plan = art.prop();
+  plan.strokes.push({ d: art.sk.seg([790, 58], [792, 168], 0.8, 0), color: C.red, w: 5 });
+  jar(art, 96, 48, 78, '#3b2a8c', C.ink);
+  jar(art, 180, 66, 112, '#3b2a8c', C.ink);
+  jar(art, 290, 92, 156, '#3b2a8c', C.ink);
+  art.shape(box(20, SHELF - 4, 980, SHELF + 12), {
+    fill: '#a9744a',
+    gap: 6,
+    w: 6,
+    angle: 0,
+    smooth: false,
+  });
+  art.ground(SHELF + 12, '#f3ecda');
+}
+
 export const BACK_THEMES: Record<string, (art: Art) => void> = {
   'leftovers-jar': shelf(1),
   'leftovers-small': shelf(2),
@@ -112,4 +136,5 @@ export const BACK_THEMES: Record<string, (art: Art) => void> = {
   'leftovers-mixed': shelf(6),
   daily,
   club,
+  workshop,
 };

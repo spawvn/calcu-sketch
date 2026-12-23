@@ -1061,6 +1061,23 @@ button:disabled {
   gap: 18px;
 }
 
+.workshop-keys {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.workshop-sizes {
+  display: flex;
+}
+
+.workshop-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
 .back-head {
   margin: 0 0 4px;
   font-family: var(--font-num);

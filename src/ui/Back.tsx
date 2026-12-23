@@ -7,10 +7,12 @@ import {
   leftoversOpen,
   leftoversPage,
   modeReleased,
+  tamedMonsters,
+  workshopOpen,
 } from '../app/flow';
 import { clockNow, story } from '../app/game';
 import { type BackNews, go } from '../app/nav';
-import { settings } from '../app/services';
+import { drawingsRev, settings } from '../app/services';
 import { layout } from '../app/state';
 import { CHAPTER_6_PAGES } from '../core/story';
 import { type Key, t } from '../i18n';
@@ -85,6 +87,9 @@ function Tile({
   );
 }
 
+/** The back pages that have a tile, in the order they are listed. */
+const TILES = ['club', 'daily', 'workshop', 'leftovers'] as const;
+
 export function Back({ news }: { news?: BackNews }) {
   const l = layout.value;
   const p = l.panel;
@@ -96,8 +101,14 @@ export function Back({ news }: { news?: BackNews }) {
   const dailyDone = dailyDoneToday();
   const restOn = leftoversOpen();
   const restDone = s.chapter6Done.length;
+  void drawingsRev.value;
+  const workshopOn = workshopOpen();
+  const tamed = tamedMonsters().length;
+  // every released back page gets a tile: they share the height of the page
+  const tiles = TILES.filter((m) => modeReleased(m)).length;
+  const gap = tiles > 3 ? 12 : 18;
   const w = Math.min(l.page.w - 70 * l.scale - 20, 640);
-  const h = Math.min(150, (l.page.h - 120) / 3 - 18);
+  const h = Math.min(150, (l.page.h - 100) / Math.max(3, tiles) - gap);
   return (
     <>
       <div
@@ -108,6 +119,7 @@ export function Back({ news }: { news?: BackNews }) {
           top: `${l.page.y}px`,
           width: `${l.page.w}px`,
           height: `${l.page.h}px`,
+          gap: `${gap}px`,
         }}
       >
         <h1 class="back-head">{t('back.title')}</h1>
@@ -136,6 +148,26 @@ export function Back({ news }: { news?: BackNews }) {
             testid="back-daily"
             disabled={!dailyOn || dailyDone}
             onPress={() => go({ name: 'play', page: 'daily' })}
+          />
+        )}
+        {modeReleased('workshop') && (
+          <Tile
+            w={w}
+            h={h}
+            seed={64}
+            icon="monster"
+            fill="#e6def4"
+            title={t('back.workshop')}
+            sub={
+              !workshopOn
+                ? t('back.locked')
+                : tamed
+                  ? t('back.workshop.sub.n', { n: tamed })
+                  : t('back.workshop.sub')
+            }
+            testid="back-workshop"
+            disabled={!workshopOn}
+            onPress={() => go({ name: 'workshop' })}
           />
         )}
         {modeReleased('leftovers') && (

@@ -9,8 +9,8 @@ import { type Drawing, type DrawingKind, isEmpty } from '../draw/model';
 import type { Key } from '../i18n';
 import { TRICKS } from '../scenes/club';
 import { clockNow, endPage, skipPrologue, story, whenPageFinished } from './game';
-import { go, type MapNews, type Screen } from './nav';
-import { allDrawings, getDrawing, settings, updateSettings } from './services';
+import { go, type MapNews, type Screen, screen } from './nav';
+import { allDrawings, getDrawing, monsters, saveDrawing, settings, updateSettings } from './services';
 import { debugOn } from './state';
 
 /** The steps of the first ten minutes, in order. */
@@ -64,6 +64,14 @@ export const leftoversPage = (): string => nextChapter6Page(story.peek()) ?? 'c6
 export const leftoversOpen = (): boolean => debugOn || chapter6Open(story.peek());
 /** The daily page comes with the back pages, after the story. */
 export const dailyOpen = (): boolean => debugOn || story.peek().ended;
+/** So does the Monster Workshop: its monsters are whole divisions, which the story teaches first. */
+export const workshopOpen = (): boolean => debugOn || story.peek().ended;
+/** True for a page of the Monster Workshop. */
+export const isWorkshopPage = (id: string | undefined): boolean => !!id && id.startsWith('workshop-');
+/** The monster on the workbench: the newest one that has been drawn and not been tamed yet. */
+export const benchMonster = (): Drawing | null => monsters().find((d) => !d.alive && !isEmpty(d)) ?? null;
+/** The monsters that were taken on and tamed, newest first. */
+export const tamedMonsters = (): Drawing[] => monsters().filter((d) => d.alive && !isEmpty(d));
 /** True when today's daily page is finished. */
 export const dailyDoneToday = (): boolean => settings.peek().dailyDay === clockNow().day;
 
@@ -198,6 +206,13 @@ whenPageFinished((id) => {
   earned = got;
   // bringing a drawing to life is its own reward, and the first stamp belongs to the first ten minutes
   if (id === 'mini' || (id === 'p0' && settings.peek().intro === INTRO.stamp)) return;
+  if (isWorkshopPage(id)) {
+    // the monster is tamed: from this answer on it lives with the creatures
+    const s = screen.peek();
+    const d = s.name === 'play' && s.foe ? getDrawing(s.foe) : undefined;
+    if (d && !d.alive) saveDrawing({ ...d, alive: true, updated: Date.now(), rev: d.rev + 1 });
+    return;
+  }
   if (id === 'daily') {
     // one fresh page a day: the first time it is finished, the creatures learn a trick
     const day = clockNow().day;
@@ -233,6 +248,11 @@ export function afterPage(id: string): void {
     advanceIntro();
     return;
   }
+  if (isWorkshopPage(id)) {
+    const s = screen.peek();
+    go({ name: 'workshop', tamed: s.name === 'play' ? s.foe : undefined });
+    return;
+  }
   if (id === 'daily') {
     go({ name: 'back', news: { daily: true, trick: got?.trick ?? false } });
     return;
@@ -258,6 +278,7 @@ export function afterPage(id: string): void {
 /** Leaving a page halfway: it waits on the map. */
 export function leaveToMap(from?: string): void {
   if (from === 'mini') go({ name: 'pages' });
+  else if (isWorkshopPage(from)) go({ name: 'workshop' });
   else if (from === 'daily' || (from && CHAPTER_6_PAGES.includes(from))) go({ name: 'back' });
   else go(settings.peek().intro < INTRO.done ? { name: 'cover' } : { name: 'map' });
 }

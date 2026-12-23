@@ -60,6 +60,7 @@ interface Hooks {
   store: {
     readLog(): Promise<{ id: string }[]>;
     setMeta(key: string, value: unknown): Promise<void>;
+    listDrawings(): Promise<{ id: string; kind: string; alive?: boolean; marks: unknown[] }[]>;
   } | null;
   setAnswerMs(ms: number | null): void;
   showing: { value: { screen: { name: string }; scene: Record<string, unknown> } | null };

@@ -4,11 +4,19 @@
  * in order, one thing at a time, while the panel beside the page shows the sum, the numpad and Stip.
  */
 import { signal } from '@preact/signals';
-import { addMathsTime, askHint, beginPage, giveAnswer, markTool, session, view } from '../app/game';
+import {
+  addMathsTime,
+  askHint,
+  beginPage,
+  giveAnswer,
+  markTool,
+  type PlayEvent,
+  session,
+  view,
+} from '../app/game';
 import { saveDrawing, settings } from '../app/services';
 import { newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
 import type { ErrorType } from '../core/errors';
-import type { SessionEvent } from '../core/events';
 import { ladderRungs } from '../core/generate';
 import type { HintMove } from '../core/hints';
 import { PAGE_H, PAGE_W, type Rect } from '../core/layout';
@@ -16,7 +24,7 @@ import type { PageDef } from '../core/pages';
 import { createRng } from '../core/rng';
 import type { StepView } from '../core/session';
 import { FrameCache, Living } from '../draw/living';
-import type { Drawing } from '../draw/model';
+import { type Drawing, mainColour, PALETTE } from '../draw/model';
 import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { Particles } from '../engine/particles';
 import { RevealLayers } from '../engine/reveal';
@@ -206,7 +214,31 @@ export interface PlayDrawings {
   boat?: Drawing;
   /** What grows in the flowerbeds when a monster's ink is shared out. Defaults to the stamp. */
   plant?: Drawing;
+  /** The monster the player drew for the Monster Workshop: the ink that is cut on this page is its own. */
+  foe?: Drawing | null;
 }
+
+/** The ink of a monster that has no colour of its own. */
+const INK_BLUE = '#3b2a8c';
+
+/** A colour made deep enough for white numbers to be read on it. */
+function deep(hex: string): string {
+  let [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  const light = () => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  for (let n = 0; n < 8 && light() > 0.58; n++) {
+    r = Math.round(r * 0.9 + 0x22 * 0.1);
+    g = Math.round(g * 0.9 + 0x1d * 0.1);
+    b = Math.round(b * 0.9 + 0x2b * 0.1);
+  }
+  return `#${[r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** How tall the player's monster stands on the workbench, by the size that was picked for it. */
+const FOE_SIZE: Record<string, number> = {
+  'workshop-small': 150,
+  'workshop-big': 185,
+  'workshop-giant': 220,
+};
 
 export class PlayScene implements Scene {
   /** For tests and the bot: the time every answer is said to have taken, instead of the real one. */
@@ -275,6 +307,11 @@ export class PlayScene implements Scene {
   }
 
   private bossLook: (typeof BOSSES)[number] | undefined;
+  /** The player's monster on a page of the Monster Workshop, how tall it stood at first, and how much is left of it. */
+  private foe: Living | null = null;
+  private foeSize = 0;
+  private foeK: number | null = null;
+  private foeInk: string = INK_BLUE;
   /** The drawing a mini page wakes up. */
   private sleeper: Living | null = null;
   private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
@@ -307,6 +344,17 @@ export class PlayScene implements Scene {
 
   constructor(page: PageDef, drawings: PlayDrawings) {
     this.page = page;
+    if (drawings.foe) {
+      const f = new Living(drawings.foe, this.frames);
+      f.alive = true;
+      this.foeSize = FOE_SIZE[page.id] ?? 185;
+      f.size = this.foeSize;
+      f.x = 500;
+      f.y = 232;
+      this.foe = f;
+      const c = mainColour(drawings.foe);
+      this.foeInk = c === null ? INK_BLUE : deep(PALETTE[c] ?? INK_BLUE);
+    }
     if (drawings.wake) {
       const w = new Living(drawings.wake, this.frames);
       w.alive = drawings.wake.alive;
@@ -389,7 +437,7 @@ export class PlayScene implements Scene {
     void this.start(events, resumed);
   }
 
-  private async start(events: SessionEvent[], resumed: boolean): Promise<void> {
+  private async start(events: PlayEvent[], resumed: boolean): Promise<void> {
     if (this.boss) void this.snoring();
     if (!resumed) {
       const own = `page.${this.page.id}.intro`;
@@ -602,7 +650,18 @@ export class PlayScene implements Scene {
   /** The monster as the maths has it. While what is left is being typed, the chunk is off already. */
   private syncCut(v: StepView): void {
     if (!v.division) return;
-    this.cut.sync(v.division, v.step === 'left' ? Number(v.tokens[2]) || 0 : 0);
+    const pending = v.step === 'left' ? Number(v.tokens[2]) || 0 : 0;
+    if (this.foe) {
+      // the ink on the page is the player's monster's own, in its colour; it shrinks with every piece it loses
+      this.cut.ink = this.foeInk;
+      this.cut.faceless = true;
+      const d = v.division;
+      const k = 0.5 + 0.5 * (Math.max(0, d.monster.left - pending) / Math.max(1, d.whole));
+      if (this.foeK !== null && k < this.foeK - 0.001 && this.scope)
+        void this.foe.react(this.scope, 'surprise');
+      this.foeK = k;
+    }
+    this.cut.sync(v.division, pending);
   }
 
   /** What Stip says about the step in hand of a split multiplication or a ladder. */
@@ -757,7 +816,7 @@ export class PlayScene implements Scene {
 
   // ---------- acting out what happened ----------
 
-  private async play(events: SessionEvent[]): Promise<void> {
+  private async play(events: PlayEvent[]): Promise<void> {
     if (!events.length) return;
     this.busy.value = true;
     const t0 = performance.now();
@@ -774,7 +833,7 @@ export class PlayScene implements Scene {
     this.ready();
   }
 
-  private async act(e: SessionEvent, scope: Scope): Promise<void> {
+  private async act(e: PlayEvent, scope: Scope): Promise<void> {
     switch (e.type) {
       case 'next':
         this.showSum();
@@ -996,13 +1055,22 @@ export class PlayScene implements Scene {
     this.mood.value = 'wow';
     if (this.boss) await this.bossWakes(scope);
     if (this.sleeper) await this.wakes(this.sleeper, scope);
+    if (this.foe) await this.tamed(this.foe, scope);
     sfx('win');
     const own = `page.${this.page.id}.done`;
-    say(this.bossLook ? this.bossLook.done : own in tableOf('en') ? (own as Key) : 'play.done');
+    say(
+      this.foe
+        ? 'workshop.done'
+        : this.bossLook
+          ? this.bossLook.done
+          : own in tableOf('en')
+            ? (own as Key)
+            : 'play.done',
+    );
     void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
-    // on a mini page the woken drawing has the page to itself
-    if (!this.sleeper) void this.stamp.celebrate(scope);
+    // on a mini page the woken drawing has the page to itself, and so has a tamed monster
+    if (!this.sleeper && !this.foe) void this.stamp.celebrate(scope);
     this.bits.confetti(CONFETTI);
     await this.layers?.revealAll(scope, 1500);
     this.done.value = { cutShort };
@@ -1054,6 +1122,24 @@ export class PlayScene implements Scene {
     w.alive = true;
     sfx('pop');
     await w.react(scope, 'cheer');
+  }
+
+  // ---------- the Monster Workshop ----------
+
+  /** The monster's ink is all shared out: it hops down from the bench to the middle of the page and cheers. */
+  private async tamed(f: Living, scope: Scope): Promise<void> {
+    this.foeK = null;
+    const s0 = f.size;
+    await f.jump(scope, 500, 780, 260, 620);
+    await scope.run(
+      360,
+      (k) => {
+        f.size = s0 + (240 - s0) * k;
+      },
+      ease.outBack,
+    );
+    sfx('pop');
+    await f.react(scope, 'cheer');
   }
 
   // ---------- Snurk ----------
@@ -1228,6 +1314,12 @@ export class PlayScene implements Scene {
     this.hero?.update(dt);
     this.helper.update(dt);
     this.sleeper?.update(dt);
+    if (this.foe) {
+      this.foe.update(dt);
+      // it shrinks with its ink, a little at a time
+      if (this.foeK !== null)
+        this.foe.size += (this.foeSize * this.foeK - this.foe.size) * Math.min(1, dt / 220);
+    }
     this.boss?.update(dt);
     this.twin?.update(dt);
     if (this.rainbow && this.boss) {
@@ -1270,6 +1362,7 @@ export class PlayScene implements Scene {
       }
     }
     this.sleeper?.draw(ctx, stage.pagePixelScale);
+    this.foe?.draw(ctx, stage.pagePixelScale);
     if (this.rolling) {
       const w = this.rolling;
       ctx.save();

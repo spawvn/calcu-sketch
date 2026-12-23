@@ -11,11 +11,11 @@ import * as game from '../../src/app/game';
 import { screen } from '../../src/app/nav';
 import * as services from '../../src/app/services';
 import { PAGES, pageById } from '../../src/content/curriculum';
-import { dailyPage, miniPage } from '../../src/core/backpages';
+import { dailyPage, miniPage, workshopPage } from '../../src/core/backpages';
 import { newLearner } from '../../src/core/learner';
 import type { PageSession } from '../../src/core/session';
 import { newStory } from '../../src/core/story';
-import { addMark, newDrawing, visibleMarks } from '../../src/draw/model';
+import { addMark, type Drawing, newDrawing, visibleMarks } from '../../src/draw/model';
 import { StudioScene } from '../../src/scenes/studio';
 
 // the app's modules listen for the page going away; there is no page here
@@ -274,6 +274,78 @@ describe('the app goes away between the last answer and "turn the page"', () => 
     finish();
     flow.afterPage('daily');
     expect(screen.value).toEqual({ name: 'back', news: { daily: true, trick: true } });
+  });
+});
+
+describe('the Monster Workshop', () => {
+  /** A monster with a line on it, as the studio would have saved it. */
+  function monster(): string {
+    const d = services.newMonster();
+    addMark(d, { k: 's', tool: 'marker', c: 4, w: 36, p: [100, 100, 0.5, 300, 300, 0.5] }, Date.now());
+    services.saveDrawing(d);
+    return d.id;
+  }
+
+  it('taking a monster on does not cost the page of the day or the story page', async () => {
+    const store = await fresh(ended());
+    game.beginPage(dailyPage(game.story.value));
+    play(3);
+    const half = open();
+    game.leavePage();
+    game.beginPage(game.resolvePage('workshop-giant'));
+    expect(open().page).toMatchObject({ id: 'workshop-giant', kind: 'workshop', counts: false });
+    play(1);
+    game.leavePage();
+    await store.flush();
+    expect((await store.get<PageSession>('side'))?.id).toBe(half.id);
+    expect(await store.get<PageSession>('session')).toBeFalsy();
+    game.beginPage(dailyPage(game.story.value));
+    expect(open().id).toBe(half.id);
+    // the three sizes are three pages, and each is made on the spot
+    for (const size of ['small', 'big', 'giant'] as const)
+      expect(game.resolvePage(`workshop-${size}`)).toEqual(workshopPage(size));
+  });
+
+  it('a monster is tamed by the last answer, not by the button after it', async () => {
+    await fresh(ended());
+    const id = monster();
+    expect(flow.benchMonster()?.id).toBe(id);
+    expect(flow.tamedMonsters()).toEqual([]);
+    const pageNo = game.learner.value.pageNo;
+    const tricks = services.settings.value.tricks;
+    screen.value = { name: 'play', page: 'workshop-small', foe: id };
+    game.beginPage(game.resolvePage('workshop-small'));
+    // left in the middle: still wild, still on the bench
+    play(1);
+    game.leavePage();
+    expect(flow.benchMonster()?.id).toBe(id);
+    game.beginPage(game.resolvePage('workshop-small'));
+    finish();
+    expect(open().finished).toBe(true);
+    // the app goes away here: the monster is alive in storage all the same
+    await relaunch();
+    expect(services.getDrawing(id)).toMatchObject({ kind: 'monster', alive: true });
+    expect(flow.benchMonster()).toBeNull();
+    expect(flow.tamedMonsters().map((d) => d.id)).toEqual([id]);
+    expect(flow.clubMembers().map((d) => d.id)).toContain(id);
+    // a monster is practice, not a page of the story: no page is counted and no trick is learned
+    expect(game.learner.value.pageNo).toBe(pageNo);
+    expect(services.settings.value.tricks).toBe(tricks);
+    expect(game.story.value.done).not.toContain('workshop-small');
+  });
+
+  it('the next monster is a new drawing, and an empty one is not kept on the bench', async () => {
+    await fresh(ended());
+    const first = monster();
+    services.saveDrawing({ ...(services.getDrawing(first) as Drawing), alive: true });
+    const empty = services.newMonster();
+    expect(flow.benchMonster()).toBeNull();
+    const second = monster();
+    expect(new Set([first, empty.id, second]).size).toBe(3);
+    expect(flow.benchMonster()?.id).toBe(second);
+    expect(flow.tamedMonsters().map((d) => d.id)).toEqual([first]);
+    expect(flow.isWorkshopPage('workshop-big')).toBe(true);
+    expect(flow.isWorkshopPage('daily')).toBe(false);
   });
 });
 

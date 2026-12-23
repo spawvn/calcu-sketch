@@ -17,10 +17,13 @@ export type Screen =
   | { name: 'parent' }
   /** A page of the adventure, by its id (`p0`, `c1p1` …). */
   /** `wake` is the free-page drawing that three sums bring to life (the mini page). */
-  | { name: 'play'; page: string; wake?: string }
+  /** `foe` is the monster the player drew for the Monster Workshop (the pages `workshop-…`). */
+  | { name: 'play'; page: string; wake?: string; foe?: string }
   /** The back of the sketchbook: the Creature Club, the daily page, the Leftovers. */
   | { name: 'back'; news?: BackNews }
   | { name: 'club' }
+  /** The Monster Workshop: draw a monster, pick its size, take it on. `tamed`: the one that was just beaten. */
+  | { name: 'workshop'; tamed?: string }
   /** The speed test of the grown-ups page: a hundred living drawings for `ms` (ten seconds unless a test asks). */
   | { name: 'speed'; ms?: number }
   | { name: 'lab' }

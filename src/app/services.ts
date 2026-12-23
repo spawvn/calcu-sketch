@@ -264,6 +264,20 @@ export function newFreePage(): Drawing {
   return d;
 }
 
+/** The monsters of the Monster Workshop, newest first. A tamed one is alive and lives with the creatures. */
+export const monsters = (): Drawing[] =>
+  allDrawings()
+    .filter((d) => d.kind === 'monster')
+    .sort((a, b) => b.created - a.created);
+
+/** A new, empty monster. Not saved until something is drawn. */
+export function newMonster(): Drawing {
+  const id = `monster-${Date.now().toString(36)}${Math.floor(Math.random() * 46656).toString(36)}`;
+  const d = newDrawing(id, 'monster', Date.now());
+  drawings.set(id, d);
+  return d;
+}
+
 /** After an import: read everything again from the store. */
 export async function reloadDrawings(): Promise<void> {
   if (!store) return;

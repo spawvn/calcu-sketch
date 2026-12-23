@@ -1,6 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
   firstClosedChapter,
+  lineOf,
+  mouseStroke,
   open,
   playPage,
   releasedPages,
@@ -71,6 +73,38 @@ async function playBackPages(page: Page, answer: (expected: number, n: number) =
   return finished;
 }
 
+/**
+ * The Monster Workshop: the bot draws three monsters, a square each, and takes one on at every size.
+ * Returns how many it tamed.
+ */
+async function playWorkshop(page: Page, answer: (expected: number, n: number) => number): Promise<number> {
+  let tamed = 0;
+  await expect(page.getByTestId('back-workshop')).toBeEnabled();
+  await page.getByTestId('back-workshop').click();
+  await expect.poll(() => screenName(page)).toBe('workshop');
+  for (const size of ['small', 'big', 'giant']) {
+    await expect(page.getByTestId(`workshop-${size}`)).toBeDisabled();
+    await page.getByTestId('workshop-draw').click();
+    await expect.poll(() => screenName(page)).toBe('studio');
+    await mouseStroke(page, lineOf(300, 300, 700, 300));
+    await mouseStroke(page, lineOf(700, 300, 700, 700));
+    await mouseStroke(page, lineOf(700, 700, 300, 700));
+    await mouseStroke(page, lineOf(300, 700, 300, 300));
+    await page.getByTestId('done').click();
+    await expect.poll(() => screenName(page)).toBe('workshop');
+    await page.getByTestId(`workshop-${size}`).click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await playPage(page, answer);
+    await page.getByTestId('play-next').click();
+    await expect.poll(() => screenName(page)).toBe('workshop');
+    tamed++;
+  }
+  await page.getByTestId('back').click();
+  await expect.poll(() => screenName(page)).toBe('back');
+  await expect(page.getByTestId('back-workshop-sub')).toContainText(String(tamed));
+  return tamed;
+}
+
 test.describe('a bot plays the released story', () => {
   test.setTimeout(720_000);
   const story = (played: string[]) => played.filter((p) => !p.endsWith('detour'));
@@ -113,6 +147,8 @@ test.describe('a bot plays the released story', () => {
         expect(after.chapter6Done).toEqual(['c6p1', 'c6p2', 'c6p3', 'c6p4']);
         await expect(page.getByTestId('back-daily')).toBeDisabled();
         await expect(page.getByTestId('back-leftovers-sub')).toContainText(lang === 'nl' ? 'klaar' : 'done');
+        // and three monsters of its own making, one of every size
+        expect(await playWorkshop(page, (e) => e)).toBe(3);
       }
       expect(errors).toEqual([]);
     });
@@ -132,6 +168,7 @@ test.describe('a bot plays the released story', () => {
     if (closed > 5) {
       expect(now.ended).toBe(true);
       expect(await playBackPages(page, wrongly)).toBe(5);
+      expect(await playWorkshop(page, wrongly)).toBe(3);
     }
     expect(errors).toEqual([]);
   });

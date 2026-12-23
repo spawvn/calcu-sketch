@@ -89,6 +89,8 @@ export class CutView {
   colour: string = C.red;
   /** The monster's own colour: ink, or mud for the Great Blot. */
   ink: string = INK;
+  /** True when the monster is only ink, without a face: its owner stands beside it (the Monster Workshop). */
+  faceless = false;
   private away = 0;
   private key = '';
   /** The word between the answer and what is left over, in the player's language. */
@@ -215,6 +217,7 @@ export class CutView {
     m.x = this.mx;
     m.y = this.my;
     m.color = this.ink;
+    m.faceless = this.faceless;
     m.mood = 'grumpy';
     m.sx = 1;
     m.sy = 1;

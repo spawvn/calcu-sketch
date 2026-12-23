@@ -14,7 +14,17 @@ import { MapScene } from '../scenes/map';
 import { PlayScene } from '../scenes/play';
 import { SpeedScene } from '../scenes/speed';
 import { StudioScene } from '../scenes/studio';
-import { afterScene, clubMembers, isReleased, mapLine, PAGE_DRAWINGS, PAGE_STAMPS } from './flow';
+import { WorkshopScene } from '../scenes/workshop';
+import {
+  afterScene,
+  benchMonster,
+  clubMembers,
+  isReleased,
+  mapLine,
+  PAGE_DRAWINGS,
+  PAGE_STAMPS,
+  tamedMonsters,
+} from './flow';
 import { resolvePage, story } from './game';
 import { type Screen, screen } from './nav';
 import { allDrawings, ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
@@ -63,6 +73,7 @@ function makeScene(s: Screen): Scene {
             ? own(PAGE_STAMPS[s.page] as string, 'prop')
             : helper,
         wake: (s.wake && getDrawing(s.wake)) || null,
+        foe: (s.foe && getDrawing(s.foe)) || null,
         boat: own('c2.boat', 'prop'),
         plant: own('c4.tulip', 'prop'),
       });
@@ -95,6 +106,8 @@ function makeScene(s: Screen): Scene {
         settings.peek().tricks,
       );
     }
+    case 'workshop':
+      return new WorkshopScene(benchMonster(), tamedMonsters(), s.tamed);
     case 'speed': {
       const members = clubMembers();
       return new SpeedScene(members.length ? members : [own('hero', 'hero'), own('helper', 'helper')], s.ms);
@@ -110,7 +123,11 @@ function makeScene(s: Screen): Scene {
 
 /** Which sheet of the sketchbook a screen is: going from one sheet to another turns the page. */
 const sheetOf = (s: Screen): string =>
-  s.name === 'play' ? `play:${s.page}:${s.wake ?? ''}` : s.name === 'studio' ? `studio:${s.id}` : s.name;
+  s.name === 'play'
+    ? `play:${s.page}:${s.wake ?? s.foe ?? ''}`
+    : s.name === 'studio'
+      ? `studio:${s.id}`
+      : s.name;
 
 export function runScreens(stage: Stage): void {
   let last: string | null = null;

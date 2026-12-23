@@ -5,7 +5,20 @@
  */
 import { computed, signal } from '@preact/signals';
 import { pageById } from '../content/curriculum';
-import { dailyPage, dailySeed, miniPage } from '../core/backpages';
+import {
+  answerTower,
+  dailyPage,
+  dailySeed,
+  hintInTower,
+  type MonsterSize,
+  miniPage,
+  startTower,
+  type TowerEvent,
+  type TowerResult,
+  type TowerState,
+  towerPage,
+  workshopPage,
+} from '../core/backpages';
 import type { LogEntry, SessionEvent } from '../core/events';
 import { mulId } from '../core/items';
 import {
@@ -49,6 +62,10 @@ export const story = signal<StoryState>(newStory());
 export const session = signal<PageSession | null>(null);
 /** What is on screen to be answered, or null between pages. */
 export const view = computed<StepView | null>(() => (session.value ? currentView(session.value) : null));
+/** The climb of the Ink Tower in hand, or null. While the tower is on screen, its page is `session`. */
+export const tower = signal<TowerState | null>(null);
+/** What an answer can lead to: everything a page can do, and what only happens in the tower. */
+export type PlayEvent = TowerEvent;
 
 /** Days are counted in the player's own time zone: "tomorrow" starts at midnight where the iPad is. */
 export function clockNow(now = Date.now()): Clock {
@@ -60,13 +77,30 @@ export function clockNow(now = Date.now()): Clock {
  * Several pages can be left open at the same time: one of the story (`session`), one of the Leftovers, the
  * page of the day (`side`), and the three sums that bring a drawing to life (`mini`). Each kind has its own
  * place, so opening one never costs the player another that was half done. `session` is the one on screen.
- * All but `mini` are kept in storage: three sums are not worth a place there.
+ * All but `mini` are kept in storage: three sums are not worth a place there. A monster of the workshop is
+ * one division: it waits in `mini` too, and is taken on again if the game is closed in the middle. A climb
+ * of the Ink Tower has a place of its own, in memory only: the height reached is written floor by floor,
+ * the climb itself ends when the game is closed.
  */
-type Slot = 'session' | 'leftovers' | 'side' | 'mini';
+type Slot = 'session' | 'leftovers' | 'side' | 'mini' | 'tower';
 const KEPT: readonly Slot[] = ['session', 'leftovers', 'side'];
 const slotOf = (page: PageDef): Slot =>
-  page.id === 'mini' ? 'mini' : page.chapter <= 5 ? 'session' : page.chapter === 6 ? 'leftovers' : 'side';
-const left: Record<Slot, PageSession | null> = { session: null, leftovers: null, side: null, mini: null };
+  page.kind === 'tower'
+    ? 'tower'
+    : page.id === 'mini' || page.kind === 'workshop'
+      ? 'mini'
+      : page.chapter <= 5
+        ? 'session'
+        : page.chapter === 6
+          ? 'leftovers'
+          : 'side';
+const left: Record<Slot, PageSession | null> = {
+  session: null,
+  leftovers: null,
+  side: null,
+  mini: null,
+  tower: null,
+};
 let active: Slot = 'session';
 /** What the story did when the page in hand was finished, for the map to tell. */
 let news: StoryEvent[] = [];
@@ -74,6 +108,11 @@ let news: StoryEvent[] = [];
 let finished: (pageId: string) => void = () => {};
 export function whenPageFinished(fn: (pageId: string) => void): void {
   finished = fn;
+}
+/** Told with every floor of the Ink Tower that is climbed: the height reached must not wait for the fall. */
+let climbed: (height: number) => void = () => {};
+export function whenTowerClimbed(fn: (height: number) => void): void {
+  climbed = fn;
 }
 /** Every open page put down, in storage too. */
 const NO_PAGES = { session: null, leftovers: null, side: null } as const;
@@ -175,18 +214,40 @@ function keep(res: SessionResult): SessionEvent[] {
 export function resolvePage(id: string): PageDef {
   if (id === 'mini') return miniPage();
   if (id === 'daily') return dailyPage(story.value);
+  if (id === 'tower') return towerPage();
+  const monster = /^workshop-(small|big|giant)$/.exec(id);
+  if (monster) return workshopPage(monster[1] as MonsterSize);
   return pageById(id);
 }
 
 /** The day a page was started on: its id begins with that moment. */
 const startDay = (s: PageSession): number => clockNow(Number.parseInt(s.id, 36) || 0).day;
 
+/** What a turn in the tower left: kept like an answer anywhere, without a place in storage for the climb. */
+function keepTower(res: TowerResult): PlayEvent[] {
+  const before = tower.value?.height ?? 0;
+  learner.value = res.learner;
+  tower.value = res.tower;
+  session.value = res.tower.session;
+  const log = res.events.flatMap((e) => (e.type === 'log' ? [e.entry] : []));
+  void getStore()?.commit({ learner: res.learner }, log);
+  if (res.tower.height > before) climbed(res.tower.height);
+  return res.events;
+}
+
 /** Starts a page, or carries on with the one that was left open if it is the same page. */
-export function beginPage(page: PageDef): SessionEvent[] {
+export function beginPage(page: PageDef): PlayEvent[] {
   show(slotOf(page));
   news = [];
   const open = session.value;
   const now = Date.now();
+  if (page.kind === 'tower') {
+    // a climb that was left to look at something else goes on; one that ended starts at the bottom again
+    const t = tower.value;
+    if (t && !t.ended && open === t.session) return [];
+    tower.value = null;
+    return keepTower(startTower(learner.value, clockNow(now), `tower:${now}`));
+  }
   const clock = clockNow(now);
   // today's page is today's: one left half done on another day is not carried on with
   const stale = page.id === 'daily' && !!open && startDay(open) !== clock.day;
@@ -196,28 +257,42 @@ export function beginPage(page: PageDef): SessionEvent[] {
   return keep(startPage(learner.value, page, clock, seed));
 }
 
-export function giveAnswer(typed: number, ms: number): SessionEvent[] {
+/** The climb in hand, when the tower is the page on screen. */
+const climbing = (): TowerState | null => (active === 'tower' ? tower.value : null);
+
+/** The page in hand changed without an answer (time, a tool): the climb it belongs to must hold the same page. */
+function setSession(s: PageSession): void {
+  session.value = s;
+  const t = climbing();
+  if (t) tower.value = { ...t, session: s };
+}
+
+export function giveAnswer(typed: number, ms: number): PlayEvent[] {
   const s = session.value;
   if (!s) return [];
+  const t = climbing();
+  if (t) return keepTower(answerTower(t, learner.value, typed, ms, clockNow()));
   return keep(coreAnswer(s, learner.value, typed, ms, clockNow()));
 }
 
-export function askHint(): SessionEvent[] {
+export function askHint(): PlayEvent[] {
   const s = session.value;
   if (!s) return [];
+  const t = climbing();
+  if (t) return keepTower(hintInTower(t, learner.value, clockNow()));
   return keep(requestHint(s, learner.value, clockNow()));
 }
 
 /** Counts time spent on the maths part of the page (not scenes, drawing or idling). */
 export function addMathsTime(ms: number): void {
   const s = session.value;
-  if (s && ms > 0) session.value = addPageTime(s, ms);
+  if (s && ms > 0) setSession(addPageTime(s, ms));
 }
 
 /** The player used a tool before answering (stamped by hand, opened the ladder): the answer counts as a slow one. */
 export function markTool(tool: Tool): void {
   const s = session.value;
-  if (s) session.value = useTool(s, tool);
+  if (s) setSession(useTool(s, tool));
 }
 
 /**
@@ -227,6 +302,7 @@ export function markTool(tool: Tool): void {
 export function endPage(): StoryEvent[] {
   session.value = null;
   left[active] = null;
+  if (active === 'tower') tower.value = null;
   if (KEPT.includes(active)) void getStore()?.set(active, null);
   const events = news;
   news = [];
@@ -254,6 +330,7 @@ export function leavePage(): void {
   if (s?.finished) {
     session.value = null;
     left[active] = null;
+    if (active === 'tower') tower.value = null;
   }
 }
 
@@ -262,6 +339,7 @@ export async function reloadGame(): Promise<boolean> {
   learner.value = newLearner();
   story.value = newStory();
   session.value = null;
+  tower.value = null;
   for (const slot of Object.keys(left) as Slot[]) left[slot] = null;
   active = 'session';
   news = [];
@@ -292,6 +370,7 @@ export async function readLog(): Promise<LogEntry[]> {
 /** No page is left open: the story or the learner has been changed under it. */
 function putPagesDown(): void {
   session.value = null;
+  tower.value = null;
   for (const slot of Object.keys(left) as Slot[]) left[slot] = null;
   active = 'session';
   news = [];

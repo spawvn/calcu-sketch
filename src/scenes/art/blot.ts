@@ -18,6 +18,8 @@ export class Blot {
   mood: BlotMood = 'awake';
   /** The number written on the belly, if any. */
   belly = '';
+  /** True for a blot that is only ink: a body and a number, and no face of its own. */
+  faceless = false;
   alpha = 1;
   /** Extra squash and stretch, set by tweens. */
   sx = 1;
@@ -92,6 +94,19 @@ export class Blot {
       Math.PI * 1.42,
     );
     ctx.stroke();
+    if (this.faceless) {
+      if (this.belly) {
+        drawText(ctx, this.belly, 0, 0, {
+          size: Math.min(this.ry * 0.8, (this.rx * 1.5) / Math.max(2, this.belly.length)),
+          weight: 700,
+          font: FONT_NUM,
+          color: C.white,
+          alpha: 0.92,
+        });
+      }
+      ctx.restore();
+      return;
+    }
     // the face
     const e = Math.min(this.rx, this.ry) * 0.2;
     const ey = -this.ry * (this.belly ? 0.46 : 0.28);

@@ -21,7 +21,8 @@ export type IconName =
   | 'wiggle'
   | 'roll'
   | 'life'
-  | 'gear';
+  | 'gear'
+  | 'monster';
 
 const INK = '#221d2b';
 
@@ -114,6 +115,17 @@ const paths: Record<IconName, ComponentChildren> = {
       <circle cx="22" cy="24" r="12" fill="#ff6a3d" />
       <path d="M22 12a12 12 0 0112 12M38 10q7 8 3 20M40 30l1-7M40 30l-7-2" fill="none" />
       <path d="M5 40h38" stroke-width="2.6" />
+    </>
+  ),
+  monster: (
+    <>
+      <path
+        d="M8 31c0-13 6-22 16-22s16 9 16 22c0 5-3 7-5 5s-4-2-5 1-5 3-6 0-4-3-5-1-5 2-6 0-5-1-5-5z"
+        fill="#8f5be8"
+      />
+      <circle cx="18" cy="23" r="4" fill="#fffdf6" />
+      <circle cx="30" cy="23" r="4" fill="#fffdf6" />
+      <path d="M9 8l5 5M39 8l-5 5" />
     </>
   ),
   gear: (

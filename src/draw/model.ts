@@ -156,6 +156,28 @@ export const isEmpty = (d: Pick<Drawing, 'marks'>): boolean =>
   !visibleMarks(d).some((m) => m.k === 'e' || (m.k === 's' && m.tool !== 'eraser'));
 
 /**
+ * The colour a drawing is mostly made of: the palette index whose lines cover the most paper (length × width).
+ * The eraser does not count. Null for a drawing without lines.
+ */
+export function mainColour(d: Pick<Drawing, 'marks'>): number | null {
+  const paper = new Map<number, number>();
+  for (const m of visibleMarks(d)) {
+    if (m.k !== 's' || m.tool === 'eraser') continue;
+    // a dot is as long as it is wide
+    let len = m.w;
+    for (let i = 3; i + 1 < m.p.length; i += 3)
+      len += Math.hypot(
+        (m.p[i] as number) - (m.p[i - 3] as number),
+        (m.p[i + 1] as number) - (m.p[i - 2] as number),
+      );
+    paper.set(m.c, (paper.get(m.c) ?? 0) + len * m.w);
+  }
+  let best: number | null = null;
+  for (const [c, a] of paper) if (best === null || a > (paper.get(best) as number)) best = c;
+  return best;
+}
+
+/**
  * True when nothing was ever drawn that could still come back. A page cleared or undone to white is empty
  * but not blank: its lines are one "redo" away, so it is kept.
  */

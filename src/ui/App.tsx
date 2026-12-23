@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { afterPage, afterStudio, leaveToMap } from '../app/flow';
+import { afterPage, afterStudio, isWorkshopPage, leaveToMap } from '../app/flow';
 import { leavePage, session } from '../app/game';
 import { showing } from '../app/screens';
 import { lookingAround, removeDrawing, trouble, writeFailed } from '../app/services';
@@ -28,6 +28,7 @@ import { SketchBox } from './Sketchy';
 import { Cutscene, Lang, MapPanel } from './Story';
 import { Studio } from './Studio';
 import { Trouble } from './Trouble';
+import { Workshop } from './Workshop';
 
 /** Whatever belongs to the screen that is showing, plus the debug panel when it is asked for. */
 export function App({ stage }: { stage: Stage }) {
@@ -54,15 +55,16 @@ export function App({ stage }: { stage: Stage }) {
           }
           onDone={() => {
             const d = (sh.scene as StudioScene).drawing;
-            // a free page nothing was ever drawn on is not kept; one that was cleared keeps its way back
-            if (d.kind === 'free' && isBlank(d)) removeDrawing(d.id);
+            // a free page nothing was ever drawn on is not kept; one that was cleared keeps its way back.
+            // The same goes for a monster nobody drew.
+            if ((d.kind === 'free' || d.kind === 'monster') && isBlank(d)) removeDrawing(d.id);
             afterStudio(s);
           }}
         />
       )}
       {s.name === 'play' && (
         <Play
-          key={`${s.page}:${s.wake ?? ''}`}
+          key={`${s.page}:${s.wake ?? s.foe ?? ''}`}
           scene={sh.scene as PlayScene}
           onLeave={() => {
             // the arrow on a finished page is "turn the page": what comes after a page must not hang on one button
@@ -71,11 +73,12 @@ export function App({ stage }: { stage: Stage }) {
             leaveToMap(s.page);
           }}
           onDone={() => afterPage(s.page)}
-          nextLabel={s.page === 'mini' ? 'play.back' : 'play.next'}
+          nextLabel={s.page === 'mini' ? 'play.back' : isWorkshopPage(s.page) ? 'workshop.back' : 'play.next'}
         />
       )}
       {s.name === 'back' && <Back news={s.news} />}
       {s.name === 'club' && <Club scene={sh.scene as ClubScene} />}
+      {s.name === 'workshop' && <Workshop tamed={s.tamed} />}
       {s.name === 'speed' && <SpeedPanel scene={sh.scene as SpeedScene} />}
       {s.name === 'lang' && <Lang />}
       {s.name === 'scene' && <Cutscene key={s.id} scene={sh.scene as CutScene} />}
