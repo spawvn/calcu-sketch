@@ -19,11 +19,12 @@ const monsters = (page: Page): Promise<{ id: string; alive: boolean; marks: numb
       .map((d) => ({ id: d.id, alive: !!d.alive, marks: d.marks.length }));
   });
 
-/** What the play page shows of the monster and its sum. */
+/** What the play page shows of the monster, its cake, the ones at the plates, and its sum. */
 const foe = (page: Page) =>
   page.evaluate(() => {
     const s = window.__cs.showing.value?.scene as unknown as {
       foe: { size: number; y: number; drawing: { id: string } } | null;
+      cut: { food: string; rubber: boolean; seats: { eater: { drawing: { id: string } } }[] };
       card: { value: { problem: string } | null };
     };
     return {
@@ -31,6 +32,8 @@ const foe = (page: Page) =>
       size: s.foe?.size ?? 0,
       y: s.foe?.y ?? 0,
       sum: s.card.value?.problem ?? '',
+      food: s.cut.rubber ? 'rubber' : s.cut.food,
+      eaters: [...new Set(s.cut.seats.map((b) => b.eater.drawing.id))],
     };
   });
 
@@ -57,7 +60,9 @@ test.describe('the Monster Workshop', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a monster is drawn, given a size, cut down to nothing and tamed', async ({ page }) => {
+  test('a monster is drawn, its cake is given a size and shared out, and the monster is tamed', async ({
+    page,
+  }) => {
     test.setTimeout(180_000);
     const errors = watchErrors(page);
     await open(page);
@@ -95,12 +100,16 @@ test.describe('the Monster Workshop', () => {
     const start = await foe(page);
     expect(start.id).toBe(made?.id);
     expect(start.sum).toContain(':');
+    // what is cut is a cake, and the ones at the plates are the monster's own family
+    expect(start.food).toBe('cake');
+    expect(start.eaters).toEqual([made?.id]);
     await page.getByTestId('play-leave').click();
     await expect.poll(() => screenName(page)).toBe('workshop');
     await expect(page.getByTestId('workshop-line')).toContainText('Wat een monster');
     expect((await monsters(page))[0]).toMatchObject({ alive: false });
 
-    // taken on again and cut down: it shrinks with its ink, and is tamed with the last answer
+    // taken on again and its cake shared out: the monster stays as big as it was drawn, and is tamed with
+    // the last answer
     await page.getByTestId('workshop-big').click();
     await expect.poll(() => screenName(page)).toBe('play');
     await speedUp(page);
@@ -111,6 +120,7 @@ test.describe('the Monster Workshop', () => {
     const after = await foe(page);
     expect(after.y).toBeGreaterThan(600);
     expect(before).toBeGreaterThan(100);
+    expect(after.size).toBeGreaterThanOrEqual(before);
     await expect.poll(async () => (await monsters(page))[0]?.alive).toBe(true);
     await expect(page.getByTestId('play-next')).toContainText('werkplaats');
     await page.getByTestId('play-next').click();

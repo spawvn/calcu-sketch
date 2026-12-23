@@ -179,7 +179,7 @@ export const en = {
   'parent.look.calm': 'Calm mode',
   'parent.look.notation': 'School notation',
   'parent.look.why':
-    'Left-handed puts the number pad on the left of the page. Calm mode: no page turns, no shimmer, less confetti. School notation writes the sum out beside the monster with the little roof, from the first cut on; switched off, it appears only once the player works on paper.',
+    'Left-handed puts the number pad on the left of the page. Calm mode: no page turns, no shimmer, less confetti. School notation writes the division out beside the picture with the little roof, from the first cut on; switched off, it appears only once the player works on paper.',
   'parent.practice': 'Practice',
   'parent.practice.known':
     'Times tables the player knows already (their facts are not taught, only checked):',
@@ -318,30 +318,29 @@ export const en = {
   'page.mini.done': "It's alive! Look, it is blinking at you.",
   'play.resume': 'On we go, right where we stopped.',
   'page.c2p1.intro':
-    "The canals are grey. The Evil Eraser's ink monsters have gulped down all the blue! Share their ink fairly between the boats.",
+    'The canals are grey. The Evil Eraser has rubbed out all the blue! Painting is hungry work: share the pancakes fairly between the boats.',
   'page.c2p2.intro': 'On the bridge, sums belong together: first stamp, then share fairly.',
   'page.c2p3.intro': 'The lock only lets full boats through. How many boats do we need?',
   'page.c2p4.intro': 'The floating market! Times sums and sharing sums lie all mixed up here.',
   'page.c2boss.intro':
-    'There floats Captain Splash. He keeps all the blue as his own bath water! Share it out fairly.',
+    'There floats Captain Splash. He keeps all the blue as his own bath water! Every sum lets a little out of his bath.',
   'page.c2detour.intro': 'A little detour under the bridges, to practise the tricky ones.',
   'boss.plons.wakes': 'Hey, my bath! … Oh well, sharing fairly is quite nice too.',
   'boss.plons.done':
     'The bath is empty and the Canals are blue again! And the rubber duck? It was the real captain all along.',
   'prompt.sharing': 'Share {x} fairly between {y} boats. How much does each boat get?',
-  'prompt.measuring': 'Every boat takes {y} drops of ink. How many boats are needed for {x} drops?',
+  'prompt.measuring': 'Every boat takes {y} pancakes. How many boats are needed for {x} pancakes?',
   'prompt.sharing.see':
-    '{x} shared fairly between {y} boats. Tap the monster to deal it out and count what each boat gets.',
-  'prompt.measuring.see':
-    'Every boat takes {y} drops of ink. Tap to fill a boat and count how many boats come.',
-  'play.wrong.shareTooSmall': 'There is still ink in the monster! There is room for more.',
-  'play.wrong.shareTooBig': 'The ink runs out before everything is full. That is too much.',
-  'studio.c2p1': 'The ink has to go out on the canal. Draw a boat!',
+    '{x} shared fairly between {y} boats. Tap the stack to deal it out and count what each boat gets.',
+  'prompt.measuring.see': 'Every boat takes {y} pancakes. Tap to fill a boat and count how many boats come.',
+  'play.wrong.shareTooSmall': 'There is still some left! It all has to go.',
+  'play.wrong.shareTooBig': 'It runs out before everyone has a share. That number is too big.',
+  'studio.c2p1': 'The pancakes have to go out on the canal. Draw a boat!',
   'studio.c2p3': 'What swims in the canal? Draw a fish!',
   'page.c3p1.intro':
     'The Cheese Mountains! The cheese market is grey and empty. Here cheese comes in stacks of ten, and in stacks of a hundred.',
   'page.c3p2.intro':
-    'The cable car to the top. We had no cable cars, only boats. So we hung those up. The monsters here are full of stacks!',
+    'The cable car to the top. We had no cable cars, only boats. So we hung those up. The cheese goes up in stacks here!',
   'page.c3p3.intro':
     'The cheese cave. These sums are too big to know by heart. So we split them: first the tens, then the rest.',
   'page.c3p4.intro': 'Nearly at the top! Time for my best trick: my ladder. You fill it in, I carry it.',
@@ -363,18 +362,18 @@ export const en = {
   'studio.c3p1': 'Climbing makes you hungry. Draw a snack!',
   'studio.c3p4': 'Every summit needs a flag. Draw yours!',
   'page.c4p1.intro':
-    'The Tulip Fields! These monsters are too big to share out in one go. So we cut them into chunks first.',
+    'The Tulip Fields! Time for a picnic. But this cake is too big to share out in one go. So we cut it into chunks first.',
   'page.c4p2.intro':
-    'No more dotted lines on the monsters. You choose the cut yourself now. My ladder is in the corner!',
+    'No more dotted lines on the cake. You choose the cut yourself now. My ladder is in the corner!',
   'page.c4p2.intro.early':
-    'More monsters in the tulips! When the cutting goes well, the dotted lines go away and you choose the cut yourself.',
-  'page.c4p3.intro': 'From now on you also work out what is left of the monster after your cut.',
+    'More cake among the tulips! When the cutting goes well, the dotted lines go away and you choose the cut yourself.',
+  'page.c4p3.intro': 'From now on you also work out what is left of the cake after your cut.',
   'page.c4p3.intro.early':
     'You know how it goes: cut, share, add up. Step by step you do more of it yourself.',
   'page.c4p4.intro':
-    'Now the way it goes in your workbook: you fill in the paper, and the monster does what you write.',
+    'Now the way it goes in your workbook: you fill in the paper, and the pencil cuts what you write.',
   'page.c4p4.intro.early':
-    'Have a look at the paper beside the monster too: that is how you write these sums in your workbook.',
+    'Have a look at the paper beside the cake too: that is how you write these sums in your workbook.',
   'page.c4boss.intro':
     'Mine and Also-Mine. Twins who cannot share anything. Not even their one hat. Show them how sharing goes!',
   'page.c4detour.intro': 'A little detour between the tulips, to practise the cutting.',
@@ -388,16 +387,18 @@ export const en = {
   'prompt.cut.news.own':
     'Look: no more dotted lines. Choose a chunk of {x} yourself that is easy to share between {y}. My ladder in the corner helps.',
   'prompt.cut.news.paper':
-    'Now as in your workbook, without the ladder: the monster does what you write on the paper. Which chunk of {x} is easy to share between {y}?',
-  'prompt.left': 'How much is left of the monster? {x} − {y}.',
-  'prompt.left.news': 'This is new: now you work out how much is left of the monster. {x} − {y}.',
-  'prompt.share': 'Share the chunk of {x} between the {y} flowerbeds. How much does each bed get?',
-  'prompt.total': 'How much has every bed got now, altogether?',
+    'Now as in your workbook, without the ladder: the pencil cuts what you write on the paper. Which chunk of {x} is easy to share between {y}?',
+  'prompt.left': 'How much is left? {x} − {y}.',
+  'prompt.left.news': 'This is new: now you work out how much is left. {x} − {y}.',
+  'prompt.share': 'Share the chunk of {x} between the {y} plates. How much goes on each plate?',
+  'prompt.share.pots': 'Share the chunk of {x} between the {y} paint pots. How much goes in each pot?',
+  'prompt.total': 'How much is on every plate now, altogether?',
+  'prompt.total.pots': 'How much is in every pot now, altogether?',
   'prompt.answer': '{x} : {y}. Work it out your own way. The scratch paper is yours.',
   'play.cut.tidy': 'Snip! The neatest cut there is.',
-  'play.reopened': 'Not yet. No problem: we open the monster up and do it step by step.',
+  'play.reopened': 'Not yet. No problem: we cut it into chunks and do it step by step.',
   'play.chunkReopened': 'That chunk of {x} is a tough one. We cut the chunk itself into smaller pieces.',
-  'play.wrong.chunkTooBig': 'The monster says: I am not THAT big! Cut off less than {x}.',
+  'play.wrong.chunkTooBig': 'It is not THAT big! Cut off less than {x}.',
   'play.wrong.chunkNotFair':
     '{typed} cannot be shared fairly between {y}: some is left over. Look at my ladder for a better chunk.',
   'play.wrong.chunkNotFair.line':
@@ -405,25 +406,25 @@ export const en = {
   'play.wrong.chunkNotFair.plain':
     '{typed} cannot be shared fairly between {y}: some is left over. Try another chunk.',
   'play.wrong.chunkZero': 'Nothing came off. Cut off a piece that is easy to share.',
-  'play.wrong.chunkWhole': 'That is the whole monster! Cut off a piece that is easy to share.',
+  'play.wrong.chunkWhole': 'That is all of it at once! Cut off a piece that is easy to share.',
   'play.wrong.wrongLeft':
-    'The balance is tipping! The chunk and what is left do not make the whole monster together. Work it out once more.',
+    'The balance is tipping! The chunk and what is left do not add up to the whole number. Work it out once more.',
   'play.wrong.wrongTotal': 'Almost! Add the pieces together once more, nice and slowly.',
   'play.wrong.forgotShare': 'That is one of the pieces. Add them all together!',
-  'studio.c4p1': 'What grows in the flowerbeds? Draw a tulip!',
+  'studio.c4p1': 'What flowers in the Tulip Fields? Draw a tulip!',
   'studio.c4p3': 'Who keeps the birds off the tulips? Draw a scarecrow!',
   'page.c5p1.intro':
-    'The Ink Castle! The monsters here are big: hundreds. Cut off the big chunk first, then share as always.',
+    'The Ink Castle! This is where the Evil Eraser keeps his chocolate: giant bars, hundreds big. Cut off the big chunk first, then share as always.',
   'page.c5p2.intro':
     'The stairs. No dotted lines here: you choose the cuts. My ladder goes up to the hundreds now.',
   'page.c5p2.intro.early':
-    'The stairs. A big monster on every step! Cut off the big chunk first, then the rest.',
+    'The stairs. A giant bar on every step! Cut off the big chunk first, then the rest.',
   'page.c5p3.intro':
-    'The ink cellar. Some monsters need two cuts here: three chunks. Just take them one at a time.',
+    'The ink cellar. Some bars need two cuts here: three chunks. Just take them one at a time.',
   'page.c5p4.intro':
-    'The throne room. Nearly there! Here it goes the way of the workbook: paper first, monster after.',
+    'The throne room. Nearly there! Here it goes the way of the workbook: paper first, chocolate after.',
   'page.c5p4.intro.early':
-    'The throne room. Nearly there! A few more big monsters, and then we face the Evil Eraser.',
+    'The throne room. Nearly there! A few more giant bars, and then we face the Evil Eraser.',
   'page.c5boss.intro':
     'There he is. The Evil Eraser, 936 on his belly. Stamp to climb the stairs, share to open the locks. And then … we cut him.',
   'boss.eraser.wakes':
@@ -438,16 +439,16 @@ export const en = {
   'studio.c5boss': 'Whoever cuts the Evil Eraser down to size earns a crown. Draw yours!',
   'word.rest': 'remainder',
   'page.c6p1.intro':
-    'The Leftovers! Sometimes a bit is left that nobody can share fairly. Those are leftovers. I keep them in my jar.',
-  'page.c6p2.intro': 'Bigger monsters, same idea: cut, share, and the leftover goes in my jar.',
+    'The Leftovers! With fresh bread, some crumbs are left that nobody can share fairly. Those are leftovers. I keep them in my jar.',
+  'page.c6p2.intro': 'Bigger loaves, same idea: cut, share, and the leftover goes in my jar.',
   'page.c6p3.intro':
-    'Now the big monsters. A leftover is always smaller than the number of beds. Otherwise every bed could have one more!',
+    'Now the big loaves. A leftover is always smaller than the number of plates. Otherwise every plate could have one more!',
   'page.c6p4.intro': 'Everything mixed. My jar is nearly full. I am very proud of it.',
   'prompt.rest': '{x} : {y} = {q}. How much is left over? That is the remainder.',
   'prompt.share.rest':
-    'Share {x} between the {y} flowerbeds. How much does each bed get? Something may be left over.',
+    'Share {x} between the {y} plates. How much goes on each plate? Something may be left over.',
   'play.jar': '{n} for my jar! That makes {total}. Beautiful.',
-  'play.wrong.restTooBig': '{typed} left? Then every bed can have one more.',
+  'play.wrong.restTooBig': '{typed} left? Then every plate can have one more.',
   'play.wrong.rest.rule':
     '{typed} left over cannot be: the remainder is always smaller than {y}. Check: {q} × {y}, and how many more is it to {x}?',
   'play.wrong.rest.balance':
@@ -514,22 +515,25 @@ export const en = {
   'tower.yes3': 'Well done. The tower did not even wobble.',
   'tower.yes4': 'Rung by rung. That is how it is done.',
   'back.workshop': 'The Monster Workshop',
-  'back.workshop.sub': 'Draw a monster and take it on',
+  'back.workshop.sub': 'Draw a monster and tame it',
   'back.workshop.sub.n': 'Tamed: {n}',
   'workshop.hello': 'Welcome to the Monster Workshop! Draw a monster. The sillier, the better.',
   'workshop.again': 'The workbench is empty. Time for a new monster!',
-  'workshop.ready': 'What a monster! How big is it? Pick a size and take it on.',
+  'workshop.ready': 'What a monster! And it is hungry. How big should the cake be?',
   'workshop.tamed': 'Tamed! Your monster lives with your creatures now. Another one?',
   'workshop.draw': 'Draw a monster',
   'workshop.redraw': 'Keep drawing',
   'workshop.size.small': 'Small',
   'workshop.size.big': 'Big',
   'workshop.size.giant': 'Giant',
-  'workshop.done': 'Tamed! Without all that ink it is rather sweet, really.',
+  'workshop.done': 'Tamed! With a fair share of cake it is rather sweet, really.',
   'workshop.back': 'Back to the workshop',
-  'page.workshop-small.intro': 'A small monster. Cut its ink into pieces and share them out!',
-  'page.workshop-big.intro': 'A big monster! Cut its ink into pieces and share them out.',
-  'page.workshop-giant.intro': 'A giant! That is a lot of ink. Cut it down piece by piece.',
+  'page.workshop-small.intro':
+    'A small cake. Your monster has brought its family: cut the cake into pieces and share them fairly!',
+  'page.workshop-big.intro':
+    'A big cake! Your monster has brought its family: cut the cake into pieces and share them fairly.',
+  'page.workshop-giant.intro':
+    'A giant cake! The whole monster family wants a fair share. Cut it down piece by piece.',
   'studio.monster': 'Draw a monster! The eye button gives it eyes.',
   'page.daily.intro': "Today's page: a bit of everything, and only today like this.",
   'club.hello':

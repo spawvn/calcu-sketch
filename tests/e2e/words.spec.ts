@@ -9,7 +9,7 @@ async function play(page: Page, id: string) {
   return untilReady(page);
 }
 
-/** What the cutting board shows for the monster in hand. */
+/** What the cutting board shows for the sum in hand. */
 const board = (page: Page) =>
   page.evaluate(() => {
     const s = window.__cs.showing.value?.scene as unknown as {
@@ -69,7 +69,7 @@ test.describe('what Stip says fits what is on the page', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a page says the dotted lines are gone only once they are, and then at the monster it is true for', async ({
+  test('a page says the dotted lines are gone only once they are, and then at the cake it is true for', async ({
     page,
   }) => {
     const errors = watchErrors(page);
@@ -82,7 +82,7 @@ test.describe('what Stip says fits what is on the page', () => {
     // that they are gone.
     await page.evaluate(() => window.__cs.go({ name: 'play', page: 'c4p2' }));
     await expect.poll(() => screenName(page)).toBe('play');
-    await expect(caption).toContainText('Nog meer monsters');
+    await expect(caption).toContainText('Nog meer taart');
     await speedUp(page);
     let now = await untilReady(page);
     for (let n = 0; n < 20 && now.step !== 'cut'; n++) {
@@ -93,7 +93,7 @@ test.describe('what Stip says fits what is on the page', () => {
     expect(cut.notches).toBeGreaterThan(0);
     await expect(caption).toContainText('stippellijn');
 
-    // Two monsters cut without a slip, and the next one comes without dotted lines: that is when Stip says so.
+    // Two cakes cut without a slip, and the next one comes without dotted lines: that is when Stip says so.
     for (let n = 0; n < 80 && !now.done; n++) {
       cut = await board(page);
       if (cut.step === 'cut' && cut.notches === 0) break;
@@ -111,7 +111,7 @@ test.describe('what Stip says fits what is on the page', () => {
     await speedUp(page, 1);
     await page.evaluate(() => window.__cs.go({ name: 'play', page: 'c4p2' }));
     await expect.poll(() => screenName(page)).toBe('play');
-    await expect(caption).toContainText('Geen stippellijntjes meer op de monsters');
+    await expect(caption).toContainText('Geen stippellijntjes meer op de taart');
     await speedUp(page);
     now = await untilReady(page);
     for (let n = 0; n < 20 && now.step !== 'cut'; n++) {

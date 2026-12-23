@@ -186,7 +186,7 @@ export const nl: Record<Key, string> = {
   'parent.look.calm': 'Rustige stand',
   'parent.look.notation': 'Schoolnotatie',
   'parent.look.why':
-    'Linkshandig zet het cijferblok links van de bladzijde. Rustige stand: geen omslaande bladzijden, geen trillende lijntjes, minder confetti. Schoolnotatie schrijft de som naast het monster uit met het splitsdakje, vanaf de eerste snee; uitgezet verschijnt die pas als er op papier wordt gewerkt.',
+    'Linkshandig zet het cijferblok links van de bladzijde. Rustige stand: geen omslaande bladzijden, geen trillende lijntjes, minder confetti. Schoolnotatie schrijft de deelsom naast het plaatje uit met het splitsdakje, vanaf de eerste snee; uitgezet verschijnt die pas als er op papier wordt gewerkt.',
   'parent.practice': 'Oefenen',
   'parent.practice.known':
     'Tafels die de speler al kent (die sommen worden niet aangeleerd, alleen nagekeken):',
@@ -326,31 +326,31 @@ export const nl: Record<Key, string> = {
   'page.mini.done': 'Hij leeft! Kijk, hij knippert naar je.',
   'play.resume': 'We gaan verder waar we waren.',
   'page.c2p1.intro':
-    'De grachten zijn grijs. De inktmonsters van de Gemene Gum hebben al het blauw opgeslokt! Verdeel hun inkt eerlijk over de bootjes.',
+    'De grachten zijn grijs. De Gemene Gum heeft al het blauw weggegumd! Verven maakt hongerig: verdeel de pannenkoeken eerlijk over de bootjes.',
   'page.c2p2.intro': 'Op de brug horen sommen bij elkaar: eerst stempelen, dan eerlijk delen.',
   'page.c2p3.intro': 'De sluis laat alleen volle bootjes door. Hoeveel bootjes hebben we nodig?',
   'page.c2p4.intro': 'De drijvende markt! Hier liggen keersommen en deelsommen door elkaar.',
   'page.c2boss.intro':
-    'Daar dobbert Kapitein Plons. Hij houdt al het blauw als zijn eigen badwater! Deel het eerlijk uit.',
+    'Daar dobbert Kapitein Plons. Hij houdt al het blauw als zijn eigen badwater! Met elke som loopt zijn bad een stukje leeg.',
   'page.c2detour.intro': 'Een omweggetje onder de bruggen door, om de lastige sommen te oefenen.',
   'boss.plons.wakes': 'Hé, mijn bad! … Ach, eerlijk delen is ook wel fijn.',
   'boss.plons.done':
     'Het bad is leeg en de Grachten zijn weer blauw! En het badeendje? Dat was al die tijd de echte kapitein.',
   'prompt.sharing': '{x} eerlijk verdelen over {y} bootjes. Hoeveel krijgt elk bootje?',
   'prompt.measuring':
-    'In elk bootje gaan {y} druppels inkt. Hoeveel bootjes zijn er nodig voor {x} druppels?',
+    'In elk bootje gaan {y} pannenkoeken. Hoeveel bootjes zijn er nodig voor {x} pannenkoeken?',
   'prompt.sharing.see':
-    '{x} eerlijk over {y} bootjes. Tik op het monster om uit te delen en tel wat elk bootje krijgt.',
+    '{x} eerlijk over {y} bootjes. Tik op de stapel om uit te delen en tel wat elk bootje krijgt.',
   'prompt.measuring.see':
-    'In elk bootje gaan {y} druppels inkt. Tik om een bootje te vullen en tel hoeveel bootjes er komen.',
-  'play.wrong.shareTooSmall': 'Er zit nog inkt in het monster! Er kan nog meer bij.',
-  'play.wrong.shareTooBig': 'De inkt is op voordat alles vol is. Dat is te veel.',
-  'studio.c2p1': 'De inkt moet de gracht op. Teken een bootje!',
+    'In elk bootje gaan {y} pannenkoeken. Tik om een bootje te vullen en tel hoeveel bootjes er komen.',
+  'play.wrong.shareTooSmall': 'Er is nog wat over! Alles moet op.',
+  'play.wrong.shareTooBig': 'Het is op voordat iedereen zijn deel heeft. Dat getal is te groot.',
+  'studio.c2p1': 'De pannenkoeken moeten de gracht op. Teken een bootje!',
   'studio.c2p3': 'Wat zwemt er in de gracht? Teken een vis!',
   'page.c3p1.intro':
     'De Kaasbergen! De kaasmarkt is grijs en leeg. Hier gaat kaas in stapels van tien, en in stapels van honderd.',
   'page.c3p2.intro':
-    'De kabelbaan naar de top. Kabelbanen hadden we niet, alleen bootjes. Dus die hebben we opgehangen. De monsters hier zitten vol stapels!',
+    'De kabelbaan naar de top. Kabelbanen hadden we niet, alleen bootjes. Dus die hebben we opgehangen. De kaas gaat hier in stapels omhoog!',
   'page.c3p3.intro':
     'De kaasgrot. Deze sommen zijn te groot om uit je hoofd te weten. Dus splitsen we ze: eerst de tientallen, dan de rest.',
   'page.c3p4.intro': 'Bijna boven! Tijd voor mijn beste truc: mijn ladder. Jij vult hem in, ik draag hem.',
@@ -372,18 +372,18 @@ export const nl: Record<Key, string> = {
   'studio.c3p1': 'Van klimmen krijg je honger. Teken iets lekkers!',
   'studio.c3p4': 'Op elke top hoort een vlag. Teken die van jou!',
   'page.c4p1.intro':
-    'De Tulpenvelden! Deze monsters zijn te groot om in één keer te verdelen. Dus snijden we ze eerst in stukken.',
+    'De Tulpenvelden! Tijd voor een picknick. Maar deze taart is te groot om in één keer te verdelen. Dus snijden we hem eerst in stukken.',
   'page.c4p2.intro':
-    'Geen stippellijntjes meer op de monsters. Je kiest de snee nu zelf. Mijn ladder staat in de hoek!',
+    'Geen stippellijntjes meer op de taart. Je kiest de snee nu zelf. Mijn ladder staat in de hoek!',
   'page.c4p2.intro.early':
-    'Nog meer monsters in de tulpen! Gaat het snijden goed, dan verdwijnen de stippellijntjes en kies jij de snee zelf.',
-  'page.c4p3.intro': 'Vanaf nu reken je ook zelf uit wat er na jouw snee van het monster over is.',
+    'Nog meer taart tussen de tulpen! Gaat het snijden goed, dan verdwijnen de stippellijntjes en kies jij de snee zelf.',
+  'page.c4p3.intro': 'Vanaf nu reken je ook zelf uit wat er na jouw snee van de taart over is.',
   'page.c4p3.intro.early':
     'Je weet hoe het gaat: snijden, verdelen, optellen. Stap voor stap doe jij er steeds meer van zelf.',
   'page.c4p4.intro':
-    'Nu zoals het in je schrift gaat: jij vult het blaadje in, en het monster doet wat jij schrijft.',
+    'Nu zoals het in je schrift gaat: jij vult het blaadje in, en het potlood snijdt wat jij schrijft.',
   'page.c4p4.intro.early':
-    'Kijk ook eens naar het blaadje naast het monster: zo schrijf je deze sommen in je schrift.',
+    'Kijk ook eens naar het blaadje naast de taart: zo schrijf je deze sommen in je schrift.',
   'page.c4boss.intro':
     'Mijn en Dijn. Een tweeling die niets kan delen. Zelfs hun ene hoed niet. Laat ze zien hoe delen gaat!',
   'page.c4detour.intro': 'Een omweggetje tussen de tulpen door, om het snijden te oefenen.',
@@ -398,16 +398,18 @@ export const nl: Record<Key, string> = {
   'prompt.cut.news.own':
     'Kijk: geen stippellijntjes meer. Kies zelf een stuk van {x} dat je makkelijk door {y} kunt delen. Mijn ladder in de hoek helpt.',
   'prompt.cut.news.paper':
-    'Nu zoals in je schrift, zonder ladder: het monster doet wat jij op het blaadje schrijft. Welk stuk van {x} kun je makkelijk door {y} delen?',
-  'prompt.left': 'Hoeveel is er over van het monster? {x} − {y}.',
-  'prompt.left.news': 'Dit is nieuw: nu reken jij uit hoeveel er van het monster over is. {x} − {y}.',
-  'prompt.share': 'Verdeel het stuk van {x} over de {y} bloembedden. Hoeveel krijgt elk bed?',
-  'prompt.total': 'Hoeveel heeft elk bed nu bij elkaar?',
+    'Nu zoals in je schrift, zonder ladder: het potlood snijdt wat jij op het blaadje schrijft. Welk stuk van {x} kun je makkelijk door {y} delen?',
+  'prompt.left': 'Hoeveel is er nog over? {x} − {y}.',
+  'prompt.left.news': 'Dit is nieuw: nu reken jij uit hoeveel er nog over is. {x} − {y}.',
+  'prompt.share': 'Verdeel het stuk van {x} over de {y} bordjes. Hoeveel komt er op elk bordje?',
+  'prompt.share.pots': 'Verdeel het stuk van {x} over de {y} verfpotten. Hoeveel gaat er in elke pot?',
+  'prompt.total': 'Hoeveel ligt er nu in totaal op elk bordje?',
+  'prompt.total.pots': 'Hoeveel zit er nu in totaal in elke pot?',
   'prompt.answer': '{x} : {y}. Reken het uit op jouw manier. Het kladblaadje is van jou.',
   'play.cut.tidy': 'Knip! De netste snee die er is.',
-  'play.reopened': 'Nog niet. Geeft niets: we maken het monster open en doen het stap voor stap.',
+  'play.reopened': 'Nog niet. Geeft niets: we snijden het in stukken en doen het stap voor stap.',
   'play.chunkReopened': 'Dat stuk van {x} is een lastige. We snijden het stuk zelf in kleinere stukjes.',
-  'play.wrong.chunkTooBig': 'Het monster zegt: zó groot ben ik niet! Snijd er minder dan {x} af.',
+  'play.wrong.chunkTooBig': 'Zó groot is het niet! Snijd er minder dan {x} af.',
   'play.wrong.chunkNotFair':
     '{typed} kun je niet eerlijk door {y} delen: er blijft iets over. Kijk op mijn ladder voor een beter stuk.',
   'play.wrong.chunkNotFair.line':
@@ -415,25 +417,25 @@ export const nl: Record<Key, string> = {
   'play.wrong.chunkNotFair.plain':
     '{typed} kun je niet eerlijk door {y} delen: er blijft iets over. Probeer een ander stuk.',
   'play.wrong.chunkZero': 'Er ging niets af. Snijd er een stuk af dat makkelijk te delen is.',
-  'play.wrong.chunkWhole': 'Dat is het hele monster! Snijd er een stuk af dat makkelijk te delen is.',
+  'play.wrong.chunkWhole': 'Dat is alles in één keer! Snijd er een stuk af dat makkelijk te delen is.',
   'play.wrong.wrongLeft':
-    'De weegschaal hangt scheef! Het stuk en wat er over is zijn samen niet het hele monster. Reken het nog eens na.',
+    'De weegschaal hangt scheef! Het stuk en wat er over is, zijn samen niet het hele getal. Reken het nog eens na.',
   'play.wrong.wrongTotal': 'Bijna! Tel de stukjes nog eens rustig bij elkaar op.',
   'play.wrong.forgotShare': 'Dat is één van de stukjes. Tel ze allemaal bij elkaar op!',
-  'studio.c4p1': 'Wat groeit er in de bloembedden? Teken een tulp!',
+  'studio.c4p1': 'Wat bloeit er in de Tulpenvelden? Teken een tulp!',
   'studio.c4p3': 'Wie houdt de vogels bij de tulpen weg? Teken een vogelverschrikker!',
   'page.c5p1.intro':
-    'Het Inktkasteel! De monsters hier zijn groot: honderden. Snijd eerst het grote stuk eraf, en verdeel dan zoals altijd.',
+    'Het Inktkasteel! Hier bewaart de Gemene Gum zijn chocola: reuzenrepen van honderden. Snijd eerst het grote stuk eraf, en verdeel dan zoals altijd.',
   'page.c5p2.intro':
     'De trap. Hier zijn geen stippellijntjes: jij kiest de sneden. Mijn ladder gaat nu tot de honderden.',
   'page.c5p2.intro.early':
-    'De trap. Op elke tree staat een groot monster! Snijd eerst het grote stuk eraf, en dan de rest.',
+    'De trap. Op elke tree ligt een reuzenreep! Snijd eerst het grote stuk eraf, en dan de rest.',
   'page.c5p3.intro':
-    'De inktkelder. Sommige monsters hebben hier twee sneden nodig: drie stukken. Gewoon één voor één.',
+    'De inktkelder. Sommige repen hebben hier twee sneden nodig: drie stukken. Gewoon één voor één.',
   'page.c5p4.intro':
-    'De troonzaal. Bijna! Hier gaat het zoals in je schrift: eerst het blaadje, dan het monster.',
+    'De troonzaal. Bijna! Hier gaat het zoals in je schrift: eerst het blaadje, dan de chocola.',
   'page.c5p4.intro.early':
-    'De troonzaal. Bijna! Nog een paar grote monsters, en dan staan we voor de Gemene Gum.',
+    'De troonzaal. Bijna! Nog een paar reuzenrepen, en dan staan we voor de Gemene Gum.',
   'page.c5boss.intro':
     'Daar is hij. De Gemene Gum, met 936 op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan … snijden we hem.',
   'boss.eraser.wakes':
@@ -448,16 +450,16 @@ export const nl: Record<Key, string> = {
   'studio.c5boss': 'Wie de Gemene Gum klein krijgt, verdient een kroon. Teken die van jou!',
   'word.rest': 'rest',
   'page.c6p1.intro':
-    'De Restjes! Soms blijft er iets over dat niemand eerlijk kan delen. Dat zijn restjes. Ik spaar ze in mijn pot.',
-  'page.c6p2.intro': 'Grotere monsters, zelfde idee: snijden, verdelen, en het restje gaat in mijn pot.',
+    'De Restjes! Bij vers brood blijven er soms kruimels over die niemand eerlijk kan delen. Dat zijn restjes. Ik spaar ze in mijn pot.',
+  'page.c6p2.intro': 'Grotere broden, zelfde idee: snijden, verdelen, en het restje gaat in mijn pot.',
   'page.c6p3.intro':
-    'Nu de grote monsters. Een restje is altijd kleiner dan het aantal bedden. Anders kon elk bed er nog één bij krijgen!',
+    'Nu de grote broden. Een restje is altijd kleiner dan het aantal bordjes. Anders kon elk bordje er nog één bij krijgen!',
   'page.c6p4.intro': 'Alles door elkaar. Mijn pot is bijna vol. Ik ben er heel trots op.',
   'prompt.rest': '{x} : {y} = {q}. Hoeveel blijft er over? Dat is de rest.',
   'prompt.share.rest':
-    'Verdeel {x} over de {y} bloembedden. Hoeveel krijgt elk bed? Er mag iets overblijven.',
+    'Verdeel {x} over de {y} bordjes. Hoeveel komt er op elk bordje? Er mag iets overblijven.',
   'play.jar': '{n} voor mijn pot! Dat zijn er al {total}. Prachtig.',
-  'play.wrong.restTooBig': '{typed} over? Dan kan elk bed er nog één bij krijgen.',
+  'play.wrong.restTooBig': '{typed} over? Dan kan elk bordje er nog één bij krijgen.',
   'play.wrong.rest.rule':
     '{typed} over kan niet: de rest is altijd kleiner dan {y}. Reken na: {q} × {y}, en hoeveel is het dan nog tot {x}?',
   'play.wrong.rest.balance':
@@ -527,22 +529,25 @@ export const nl: Record<Key, string> = {
   'tower.yes3': 'Goed zo. De toren wiebelt er niet eens van.',
   'tower.yes4': 'Sport voor sport. Zo doe je dat.',
   'back.workshop': 'De Monsterwerkplaats',
-  'back.workshop.sub': 'Teken een monster en pak het aan',
+  'back.workshop.sub': 'Teken een monster en maak het tam',
   'back.workshop.sub.n': 'Getemd: {n}',
   'workshop.hello': 'Welkom in de Monsterwerkplaats! Teken een monster. Hoe gekker, hoe beter.',
   'workshop.again': 'De werkbank is leeg. Tijd voor een nieuw monster!',
-  'workshop.ready': 'Wat een monster! Hoe groot is het? Kies een maat en pak het aan.',
+  'workshop.ready': 'Wat een monster! En het heeft honger. Hoe groot moet de taart zijn?',
   'workshop.tamed': 'Getemd! Je monster woont nu bij je wezens. Nog een?',
   'workshop.draw': 'Teken een monster',
   'workshop.redraw': 'Verder tekenen',
   'workshop.size.small': 'Klein',
   'workshop.size.big': 'Groot',
-  'workshop.size.giant': 'Reus',
-  'workshop.done': 'Getemd! Zonder al die inkt is het eigenlijk best lief.',
+  'workshop.size.giant': 'Enorm',
+  'workshop.done': 'Getemd! Met een eerlijk stuk taart is het eigenlijk best lief.',
   'workshop.back': 'Terug naar de werkplaats',
-  'page.workshop-small.intro': 'Een klein monster. Snijd zijn inkt in stukken en verdeel ze!',
-  'page.workshop-big.intro': 'Een groot monster! Snijd zijn inkt in stukken en verdeel ze.',
-  'page.workshop-giant.intro': 'Een reus! Dat is veel inkt. Snijd hem stuk voor stuk kleiner.',
+  'page.workshop-small.intro':
+    'Een kleine taart. Je monster heeft zijn familie meegenomen: snijd de taart in stukken en verdeel ze eerlijk!',
+  'page.workshop-big.intro':
+    'Een grote taart! Je monster heeft zijn familie meegenomen: snijd de taart in stukken en verdeel ze eerlijk.',
+  'page.workshop-giant.intro':
+    'Een reuzentaart! De hele monsterfamilie wil een eerlijk deel. Snijd hem stuk voor stuk kleiner.',
   'studio.monster': 'Teken een monster! Met de oogjesknop geef je het ogen.',
   'page.daily.intro': 'De bladzijde van vandaag: van alles wat, en alleen vandaag zo.',
   'club.hello':
