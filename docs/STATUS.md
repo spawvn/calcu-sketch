@@ -1,11 +1,11 @@
 # Build status
 
-_Updated 2026-12-23 09:20 CET_
+_Updated 2026-12-23 09:50 CET_
 
 ## Where the build stands
 
 - **Run started:** 2026-12-22 23:34 CET. Hours below are working hours. Budgets and cut rules: [PLAN.md §7.3](PLAN.md).
-- **Milestone in hand:** none. **The run has ended.** Every milestone of [PLAN.md §7.3](PLAN.md) is ticked, M0 to M11, and the acceptance checks of §7.5 were run again on the last build. What comes next is not the builder's: [HANDOVER.md](HANDOVER.md), section 1.
+- **Milestone in hand:** none. **The run has ended.** Every milestone of [PLAN.md §7.3](PLAN.md) is ticked, M0 to M11, and the acceptance checks of §7.5 were run again on the last build. The pull request was merged into `main` on 23 December 2026, when the owner said so; the site deploys from `main` now. What comes next is not the builder's: [HANDOVER.md](HANDOVER.md), section 1.
 - **Done so far:**
   - The pre-flight and M0 Foundation: the shell, the engine, the art kit, the layout as a tested pure function, the debug panel, icons, manifest, offline copy, CI and deploys.
   - The plan review by four independent readers, folded into [PLAN.md](PLAN.md).
@@ -51,7 +51,7 @@ _Updated 2026-12-23 09:20 CET_
 - **Found on the simulated iPad and fixed:** started from its offline copy, the installed game laid its page out before the system had reported the status bar and the window's final size, so the top of the page sat under the clock. The stage now checks both every half second.
 - **Not looked at on the simulated iPad:** the Monster Workshop, the Ink Tower, Stip's homework and the music switch (played in Chromium and WebKit by the tests; the puppet workshop was drawn by touch in the simulator's Safari on the last build, and walked). Also not: the Cheese Mountains, the Leftovers and today's page (all seen in the desktop browser at the iPad's size and played by the bots in Chromium and WebKit). The simulator's own speed test reports 8 frames a second with a hundred drawings: it paints without a graphics card, so the number says nothing about an iPad ([DECISIONS.md](DECISIONS.md), 135).
 - **CI:** green for the last code commit (`709caf6`) in all four jobs, no test tried twice: check and build, Chromium (6 minutes), WebKit (16 minutes), deploy. The way there: the end-to-end tests became one job per browser (`581dd4e`); WebKit on the CI machine paints without a graphics card and took half an hour, was green for `d9cc84d` and for `dde79a1` (the second only because the often-wrong bot, out of its twelve minutes, was tried again), and failed for `7a3508a` on two tests out of time. Nothing was wrong in the game. Decision 166: tests get twice their time on CI and the bots thirty minutes, WebKit plays the bots at 1× there, the job may take an hour, and tests that timed a movement between two looks from outside (a puppet's walk, the hero's cheer, the ending's parade) measure it over game time inside the page. The live site reports the commit it was built from; it was opened in the simulated iPad's Safari on the `7a3508a` build.
-- **Next:** nothing for the builder. The first sitting with a real iPad: [HANDOVER.md](HANDOVER.md), section 1. The pull request stays a draft, unmerged, for the owner.
+- **Next:** nothing for the builder. The first sitting with a real iPad: [HANDOVER.md](HANDOVER.md), section 1.
 
 ## Carried forward from the save-format review
 
