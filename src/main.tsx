@@ -13,6 +13,7 @@ import { go, screen } from './app/nav';
 import { runScreens, showing } from './app/screens';
 import { boot, getStore, settings, trouble, updateSettings } from './app/services';
 import { debugOn, layout, param } from './app/state';
+import { hush } from './app/talk';
 import { screenAfterUpdate, watchForUpdate } from './app/update';
 import { musicLayers } from './core/music';
 import { Stage } from './engine/stage';
@@ -23,14 +24,21 @@ import { readInsets } from './platform/insets';
 import { needsInstall } from './platform/install';
 import { musicState, setMusic } from './platform/music';
 import { initPwa, pretendUpdate, updateReady } from './platform/pwa';
+import { taps, watchTaps } from './platform/taps';
 import { App } from './ui/App';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 
 blockBrowserGestures();
+// first of all listeners: the echo of a double tap is dropped before anything else hears it
+watchTaps();
 initAudio();
 watchPointers();
+// nobody goes on talking to a screen that is off
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hush();
+});
 
 const stage = new Stage(canvas, { insets: readInsets });
 stage.onLayout = (l) => {
@@ -101,6 +109,10 @@ async function start(): Promise<void> {
       updateWaiting: () => updateReady.value,
       setAnswerMs: (ms: number | null) => {
         PlayScene.answerMs = ms;
+      },
+      /** For tests: how long after a tap that changed the screen a second tap on the same spot is dropped. */
+      setEchoMs: (ms: number) => {
+        taps.echoMs = ms;
       },
       /** For tests and the debug panel: a game that has its language and its first ten minutes behind it. */
       skipIntro: (lang: 'nl' | 'en' = 'nl') => {

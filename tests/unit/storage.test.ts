@@ -169,6 +169,51 @@ describe('a write that does not land', () => {
     expect((await s.getDrawing('hero'))?.marks.length).toBe(2);
   });
 
+  it('two writes on their way at once: the older one failing never undoes the newer one that landed', async () => {
+    const s = await fresh();
+    failWrites(s, 1);
+    // not waited for: the second is sent while the first is still out
+    const first = s.set('k', 1);
+    const second = s.set('k', 2);
+    await Promise.all([first, second]);
+    expect(await s.get('k')).toBe(2);
+    // nothing is owed: what failed was older than what is on disk
+    expect(s.owing).toBe(false);
+    await s.set('other', 0);
+    await s.flush();
+    expect(await s.get('k')).toBe(2);
+  });
+
+  it('two writes on their way at once, both failing: the one asked for last is the one that is owed', async () => {
+    const s = await fresh();
+    failWrites(s, 2);
+    const first = s.set('k', 1);
+    const second = s.set('k', 2);
+    await Promise.all([first, second]);
+    expect(s.owing).toBe(true);
+    expect(await s.get('k')).toBeUndefined();
+    await s.flush();
+    expect(await s.get('k')).toBe(2);
+    expect(s.owing).toBe(false);
+
+    // and the other way round: the newer one fails first
+    const t = await fresh();
+    const inner = t as unknown as { send(ops: unknown): Promise<void> };
+    const real = inner.send.bind(t);
+    let calls = 0;
+    inner.send = (ops) => {
+      calls++;
+      if (calls === 1) return new Promise((_, reject) => setTimeout(() => reject(new Error('late')), 20));
+      if (calls === 2) return Promise.reject(new Error('at once'));
+      return real(ops);
+    };
+    const a = t.set('k', 1);
+    const b = t.set('k', 2);
+    await Promise.all([a, b]);
+    await t.flush();
+    expect(await t.get('k')).toBe(2);
+  });
+
   it('does not hold new work back behind a debt that cannot be paid', async () => {
     const s = await fresh();
     failWrites(s, 1);

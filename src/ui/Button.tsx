@@ -1,7 +1,11 @@
-/** A hand-drawn button that answers on touch-down, with an optional press-and-hold for anything destructive. */
+/**
+ * A hand-drawn button that answers on touch-down, with an optional press-and-hold for anything destructive.
+ * Inside a list that scrolls it answers on the lift instead (`onLift`).
+ */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { C } from '../engine/sketch';
+import { taps } from '../platform/taps';
 import { SketchBox } from './Sketchy';
 
 export interface SkButtonProps {
@@ -17,6 +21,11 @@ export interface SkButtonProps {
   /** Milliseconds the button has to be held before it fires. A ring fills while holding. */
   hold?: number;
   r?: number;
+  /**
+   * Answers when the finger lifts, not when it lands. For a button inside something that scrolls: a finger
+   * that lands on it to push the list along must not press it.
+   */
+  onLift?: boolean;
   onPress: () => void;
   children?: ComponentChildren;
 }
@@ -32,6 +41,7 @@ export function SkButton({
   disabled = false,
   hold = 0,
   r = 14,
+  onLift = false,
   onPress,
   children,
 }: SkButtonProps) {
@@ -44,8 +54,12 @@ export function SkButton({
   };
   useEffect(() => stop, []);
   const down = (e: PointerEvent) => {
+    // a button that waits for the lift leaves the touch to the list it sits in
+    if (onLift && !hold) return;
     e.preventDefault();
     if (disabled) return;
+    // the side of a hand resting beside the pencil is not a finger
+    if (taps.isPalm(e.pointerType, e.width, e.height, e.timeStamp)) return;
     if (!hold) {
       onPress();
       return;
@@ -69,8 +83,10 @@ export function SkButton({
       onPointerUp={stop}
       onPointerLeave={stop}
       onPointerCancel={stop}
+      onClick={onLift && !hold ? () => !disabled && onPress() : undefined}
       onKeyDown={(e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && !disabled && !hold) onPress();
+        // a button that answers on the lift gets its key press as a click
+        if ((e.key === 'Enter' || e.key === ' ') && !disabled && !hold && !onLift) onPress();
       }}
     >
       <SketchBox

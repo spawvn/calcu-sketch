@@ -70,8 +70,10 @@ export function initAudio(): void {
       for (const run of waiting.splice(0)) run();
     }
   };
-  window.addEventListener('pointerdown', wake, { capture: true, passive: true });
-  window.addEventListener('keydown', wake, { capture: true, passive: true });
+  // Not every browser counts the landing of a finger as a touch that may start sound; the lift and the click
+  // always are. Asking again costs nothing, and it is also what wakes the sound after the game was away.
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const)
+    window.addEventListener(type, wake, { capture: true, passive: true });
 }
 
 function tone(

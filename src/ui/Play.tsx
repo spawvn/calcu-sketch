@@ -1,6 +1,6 @@
 /** What sits around a page being played: the row of stars, Stip and his bubble, the sum, and the numpad. */
 import { signal } from '@preact/signals';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { layout } from '../app/state';
 import { caption } from '../app/talk';
 import { PAGE_W, type Rect } from '../core/layout';
@@ -256,7 +256,16 @@ export function Play({
   const extra = (hint ? hint.length * 30 + 6 : 0) + (v?.parent || cutting ? 34 : 0);
   const [scratch, setScratch] = useState(false);
   const canScratch = !!v && !done && v.tools.includes('scratch');
-  scratchId.value = v?.problem ?? '';
+  const problem = v?.problem ?? '';
+  scratchId.value = problem;
+  // What was scribbled for a sum is thrown away when the sum leaves the page, and with the page itself: the
+  // same sum coming back later gets a clean sheet.
+  const lastProblem = useRef(problem);
+  if (lastProblem.current !== problem) {
+    scribbles.delete(lastProblem.current);
+    lastProblem.current = problem;
+  }
+  useEffect(() => () => scribbles.clear(), []);
   const cardW = Math.min(l.work.w - 8, 350);
   const cardH = Math.min(l.work.h - 8, 104 + extra);
   const long = v ? v.tokens.join(' ').length > 9 : false;
@@ -401,7 +410,11 @@ export function Play({
           pulse={scene.pulse.value}
           onDigit={(d) => scene.digit(d)}
           onDelete={() => scene.del()}
-          onOk={() => scene.ok()}
+          onOk={() => {
+            // the sheet lies over the page: it goes away so that what the answer does can be seen
+            setScratch(false);
+            scene.ok();
+          }}
         />
       )}
     </>

@@ -158,11 +158,33 @@ export class StudioScene implements Scene {
   // ---------- input ----------
 
   pointer(ev: PagePointer): void {
-    if (this.busy.value) return;
-    const tool = this.tool.value;
-    if (tool === 'eye') this.eyePointer(ev);
-    else this.strokePointer(ev, tool);
+    const line = this.capture.live;
+    if (ev.type !== 'down' && line?.id === ev.id) {
+      // A line in the making belongs to the pointer that draws it. Whatever the other hand switched on
+      // meanwhile, that pointer's moves and its lift still reach the line, with the tool it began with:
+      // a line that never ends would let no new one begin.
+      this.strokePointer(ev, line.tool);
+    } else if (ev.type !== 'down' && this.liveEye?.id === ev.id) this.eyePointer(ev);
+    else if (ev.type === 'up' || ev.type === 'cancel') {
+      // a pen that lifts is up, also when it was drawing nothing: the latch must not think it is still down
+      if (ev.type === 'up') this.capture.up(ev.id, ev.kind);
+      else this.capture.cancel(ev.id, ev.kind);
+    } else if (!this.busy.value) {
+      const tool = this.tool.value;
+      if (tool === 'eye') this.eyePointer(ev);
+      else this.strokePointer(ev, tool);
+    }
     this.latched.value = this.capture.latched(ev.t);
+  }
+
+  /** A show begins: whatever was being drawn at that moment is let go, and nothing of it is kept. */
+  private dropLive(): void {
+    const line = this.capture.live;
+    if (line) {
+      this.capture.cancel(line.id, line.kind);
+      if (line.tool === 'eraser') this.rebuild();
+    }
+    this.liveEye = null;
   }
 
   update(dt: number): void {
@@ -288,6 +310,7 @@ export class StudioScene implements Scene {
     d.builtin = true;
     this.surprised = { start, end: d.marks.length };
     this.touched();
+    this.dropLive();
     this.busy.value = true;
     this.replay = 0;
     await scope.run(1300, (k) => {
@@ -330,6 +353,7 @@ export class StudioScene implements Scene {
     sprite.y = b.y + b.h;
     const home = { x: sprite.x, y: sprite.y };
     this.sprite = sprite;
+    this.dropLive();
     this.busy.value = true;
     // a short walk to whichever side has more room, and back
     const right = PAGE_W - (b.x + b.w);

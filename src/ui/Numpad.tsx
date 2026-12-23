@@ -2,6 +2,7 @@
 import { useEffect } from 'preact/hooks';
 import type { Layout } from '../core/layout';
 import { C } from '../engine/sketch';
+import { taps } from '../platform/taps';
 import { SketchBox } from './Sketchy';
 
 export interface NumpadProps {
@@ -50,6 +51,8 @@ export function Numpad({
   const press = (k: (typeof KEYS)[number]) => (e: PointerEvent) => {
     e.preventDefault();
     if (disabled) return;
+    // the hand that holds the pencil over the scratch paper may rest on the keys
+    if (taps.isPalm(e.pointerType, e.width, e.height, e.timeStamp)) return;
     if (k === 'del') onDelete();
     else if (k === 'ok') {
       if (canOk) onOk();
