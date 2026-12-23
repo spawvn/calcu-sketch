@@ -12,7 +12,7 @@ An offline iPad web app: a drawing-and-maths adventure for children of about 9 t
 ## Rules
 
 - This repository and its website are public. Nothing about a real child, family, household or their device goes into anything GitHub stores: tracked files, commit messages, branch names, pull requests, issues, Actions logs, the site. No name, age, school details, play-session notes, photos, drawings, backup files, device reports or device screenshots. See `docs/PLAN.md` §7.1. Private material lives in the git-ignored `private/` folder. Public text says "the player".
-- The first version was built on `claude/build-v1` in one unattended run and merged into `main` on 23 December 2026. New work goes on a branch of its own with a pull request. Never push to `main`. Merge only when the owner says so.
+- The first version was built on `claude/build-v1` in one unattended run and merged into `main` on 23 December 2026. For this repository the owner has said that pushing to `main` and merging pull requests are at the builder's discretion: changes are talked through, and carrying them out needs no approval. Look at CI before merging a pull request and after a push to `main`, and never merge past a failing check.
 - Commit small and often. Read every diff before committing it.
 - The unattended run has ended. Its watchdog timer and keep-awake task are gone and are not to be set up again. Non-obvious choices are still written in `docs/DECISIONS.md`.
 - A refused action is not tried another way.
