@@ -24,7 +24,7 @@ Appendices: [A. Dutch curriculum notes](#appendix-a-dutch-curriculum-notes) · [
 ## 0. The short version
 
 - **For whom.** Children around group 6 of Dutch primary school (ages 9 to 10) who would rather draw than do sums, in Dutch or English. "The player" in this plan is whoever holds the iPad.
-- **The game.** Krabbelland, a land inside a sketchbook, has lost its colour. The player draws a hero and helpers, and they repaint it. Two maths verbs do all the work: **Stamp** (×: print the player's creature in rows) and **Cut & Share** (division: slice an ink monster into easy chunks and share them out). Every action needs a number typed on a big numpad. The game then acts that number out, right or wrong.
+- **The game.** Krabbelland, a land inside a sketchbook, has lost its colour. The player draws a hero and helpers, and they repaint it. Two maths verbs do all the work: **Stamp** (×: print the player's creature in rows) and **Cut & Share** (division: slice a cake, a bar of chocolate or a loaf into easy chunks and share them out between the player's creatures). Every action needs a number typed on a big numpad. The game then acts that number out, right or wrong.
 - **Where it leads.** Five short chapters climb one ladder: times-table facts → division facts → tens and hundreds (4 × 30, 120 : 4) → small divisions by splitting (52 : 4) → three-digit divisions by splitting (156 : 4), written the way school writes it. The final boss wears his number on his belly from the first page: 936. A short sixth chapter after the ending adds remainders on big numbers, which Dutch classes reach in the second half of group 6.
 - **Drawing and maths are locked together.** Drawing is never gated. But the adventure only moves through maths, and maths is what makes the drawings do things: the player's creature is the stamp, their boat sits in the canal, the credits are a parade of everything they drew.
 - **It adapts.** Each fact and each step of the division method has its own strength and its own level of picture support. Missed items come back sooner. Pictures fade as the player gets secure and return after a slip. No timers, no fail states.
@@ -129,7 +129,9 @@ Later in the ladder the same verb grows: **ten-stacks** (4 × 30 is 4 rows of 3 
 
 #### Cut & Share (division)
 
-*156 : 4: an ink monster holding 156 sits on the page. Four grey flowerbeds need its ink in equal shares.*
+*156 : 4: a long cake with 156 on it sits on the page. Four of the player's creatures hold up a plate each, and are to get equal shares.*
+
+> **What is cut is food.** The first version cut up an ink monster with a face and shared its ink between flowerbeds, and it read as hurting someone. Since decisions 203 to 208 the thing with the number on it is food and has no face: a long cake (the Tulip Fields, the back pages), a bar of chocolate (the Ink Castle), a loaf (the Leftovers), and for the facts of chapter 2 and 3 a stack of pancakes or a wheel of cheese, shared between the player's boats. The ones who get the shares are the player's own creatures. The one exception is the last sum of the story: the Evil Eraser is rubber, and he is still cut. Below, and in the code of the maths core, the thing that is cut is still called "the monster": read it as the food with the number on it. Where the text says ink, drops or flowerbeds, read cake, crumbs and plates.
 
 | Step | Prompt | Typed | The game shows |
 |---|---|---|---|
@@ -187,7 +189,7 @@ The typed number, acted out:
 
 | Typed | What happens |
 |---|---|
-| A chunk bigger than what is left (200 from 156) | The pencil slides off. The monster: "I'm not THAT big." |
+| A chunk bigger than what is left (200 from 156) | The pencil slides off. Stip: "It is not THAT big!" |
 | A chunk that 4 cannot share fairly (150) | It comes off, wobbles, tries to split in four, and 2 drops are left over. The chunk hops back on. Stip points to his ladder. |
 | Nothing (0), or the whole number as a first cut (156) | The pencil taps the monster and nothing comes off. Stip: "Cut off a piece that is easy to share." |
 | A share that is too small (120 : 4 = 20) | Every bed gets 20. A lump is left hovering: "there's still some left." |
@@ -295,7 +297,7 @@ The back pages of the sketchbook open:
 |---|---|
 | **Daily page** | One fresh mixed page a day, built from whatever is due for review, plus Stip's joke of the day and one new trick for the player's creatures. No streaks, no guilt for a missed day. |
 | **Ink Tower** | An endless climb, each floor a little harder. No timer. Three spare ink drops absorb mistakes, then the hero parachutes down and the game shows the height reached. |
-| **Monster Workshop** | The player draws a monster, picks its size (small, big, giant) and takes it on. |
+| **Monster Workshop** | The player draws a monster, which is hungry, and picks the size of its cake (small, big, giant). The cake is cut and shared between the monster's family, and the monster is tamed. |
 | **Stip's homework** | Stip has solved a division and got one line wrong. The player finds the line and types the right number. Spotting errors is strong practice, and Stip being overconfident is funny. |
 | **Creature Club** | Everything the player has brought to life (§3.5), in one place. Poke them, make them do tricks. No maths inside; the maths is how a drawing gets in. Open from day one, with the hero and the first helper. |
 
