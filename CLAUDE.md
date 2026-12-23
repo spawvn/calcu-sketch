@@ -7,7 +7,7 @@ An offline iPad web app: a drawing-and-maths adventure for children of about 9 t
 1. Read `docs/HANDOVER.md` (what was built, what was checked, and what only a real iPad can show), then `docs/STATUS.md` (the state the build ended in). The design is in `docs/PLAN.md`; non-obvious choices are in `docs/DECISIONS.md`.
 2. Run `git status` and `git diff`, and carry on from uncommitted work. Set it aside only if it cannot be understood in a few minutes.
 3. Run `npm run check`. Fix what is red before starting anything new.
-4. Look at the last CI run: `gh run list --limit 3`. CI runs on pushes to `main`; on a branch, `npm run check` and `npm run e2e` are run by hand.
+4. Look at the last CI run: `gh run list --limit 3`. CI checks and tests every pull request and every push to `main`; only a push to `main` puts the site out.
 
 ## Rules
 
