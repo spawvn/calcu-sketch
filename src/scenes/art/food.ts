@@ -4,8 +4,9 @@
  * (where it is, how big, the number written on it), so it stands wherever the maths pictures expect something
  * that holds a number.
  *
- * What is cut is long: a slab of cake, a bar of chocolate, a loaf. A piece that is twice as long is twice as
- * much, so a cut at 400 of 584 lies where 400 is. Round food is cut into equal slices, which is another sum.
+ * What is cut is long: a slab of cake, a bar of chocolate, a loaf. It gets shorter with every chunk that
+ * comes off, and along what is left a cut at 400 of 584 lies where 400 is. Round food is cut into equal slices,
+ * which is another sum.
  * What is dealt out one by one is a pile: a stack of pancakes, a wheel of cheese.
  */
 import { drawText, FONT_NUM, roundRectPath } from '../../engine/paper';

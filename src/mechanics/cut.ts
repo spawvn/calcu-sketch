@@ -67,7 +67,7 @@ export function labelRows(xs: readonly number[], ns: readonly number[]): { size:
 }
 
 /**
- * How far along the row chunk `i` lies when the row has `places` places. Five lie 99 apart; a monster cut into
+ * How far along the row chunk `i` lies when the row has `places` places. Five lie 99 apart; a number cut into
  * more keeps the same row, and its chunks lie closer together instead of on top of each other.
  */
 export function chunkOffset(i: number, places: number): number {
@@ -76,7 +76,7 @@ export function chunkOffset(i: number, places: number): number {
 }
 
 interface Piece {
-  /** Its place in the monster's list of chunks. */
+  /** Its place in the list of chunks, as the maths has it. */
   slot: number;
   size: number;
   x: number;
@@ -275,10 +275,12 @@ export class CutView {
       eater.alive = true;
       eater.size = rows === 1 ? Math.min(92, w * 0.86) : Math.min(54, w * 0.62);
       const x = a.x + SCENE_W / 2 + ((i % perRow) - (inRow - 1) / 2) * cell;
-      // in two rows, three shares on a plate of the lower row end just under the feet of the upper row
-      const y = a.y + (rows === 1 ? 446 : 376 + row * 150);
+      // in two rows, three shares on a plate of the lower row end just under the feet of the upper row, and
+      // the lower row stands clear of the hero in the corner of the page
+      const y = a.y + (rows === 1 ? 446 : 364 + row * 150);
       eater.x = x;
-      eater.y = y + 8 + eater.size;
+      // its head is under the plate whatever its shape: a wide drawing is not as tall as its size
+      eater.y = y + 8 + eater.height;
       // every other one looks the other way, so that it is a party and not a parade
       eater.facing = i % 2 ? -1 : 1;
       this.seats.push({
@@ -659,7 +661,7 @@ export class CutView {
         break;
       }
       case 'chunkNotFair': {
-        // it comes off, tries to split, and some drops are left over: back on it goes
+        // it comes off, tries to split, and some crumbs are left over: back on it goes
         const piece: Piece = { slot: -1, size: typed, x: m.x - m.rx * 0.4, y: m.y, k: 0.7, rot: 0 };
         this.pieces.push(piece);
         const x1 = this.mx;
@@ -781,8 +783,9 @@ export class CutView {
         break;
       }
       case 'wrongTotal': {
-        // the shares run together and the count goes on past the typed number, or stops short of it
-        const note = { text: String(typed), x: this.mx, y: this.area.y + 372, k: 0 };
+        // the count goes on past the typed number, or stops short of it. The number stands above the plates,
+        // clear of the shares it is about: the food is gone by now, and that part of the page is empty
+        const note = { text: String(typed), x: this.mx, y: this.area.y + 250, k: 0 };
         this.note = note;
         await scope.run(220, (k) => (note.k = k), ease.outBack);
         await scope.run(600, (k) => (note.x = this.mx + Math.sin(k * Math.PI * 5) * 8 * (1 - k)));
@@ -926,7 +929,7 @@ export class CutView {
         });
         ctx.restore();
         // The number is what the line is for, so it is written large, on a slip of paper that reads on any
-        // page and over the horns of the one in the castle. Lines can lie closer together than a number is
+        // page and over the horns of the Evil Eraser. Lines can lie closer together than a number is
         // wide: the numbers then stand in rows, each with a thread down to its own line.
         const xs = s.notches.map((n) => m.x - m.rx + (n / left) * 2 * m.rx);
         const { size, rows } = labelRows(xs, s.notches);

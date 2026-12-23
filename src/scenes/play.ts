@@ -88,7 +88,7 @@ const WRONG: Partial<Record<ErrorType, Key>> = {
   forgotShare: 'play.wrong.forgotShare',
 };
 
-/** The same mistakes where no picture is on the page: nothing there has places, ink or a last one to count. */
+/** The same mistakes where no picture is on the page: nothing there has places, a pile or a last one to count. */
 const UNSEEN: Partial<Record<ErrorType, Key>> = {
   tooFew: 'play.wrong.low',
   shareTooSmall: 'play.wrong.low',
@@ -505,7 +505,7 @@ export class PlayScene implements Scene {
       const early = `${own}.early`;
       // An intro that speaks of a way of working ("no more dotted lines") is only said when the page really
       // opens that way. A player who is not there yet hears the page's other line, and the news comes at the
-      // monster it is true for (see `news`).
+      // sum it is true for (see `news`).
       const size = firstSplitSize(this.page);
       const there = opensAtCeiling(learner.peek(), this.page);
       if (early in table && size && there) this.toldTo[size] = this.page.ceiling[size];
@@ -781,7 +781,7 @@ export class PlayScene implements Scene {
   }
 
   /**
-   * The line for a way of working the player meets for the first time: a monster without dotted lines, working
+   * The line for a way of working the player meets for the first time: food without dotted lines, working
    * out what is left, the paper alone. Null when it is not new, or was said on this page already. What is new
    * is read from the divisions the player has finished, so it holds on any page and when a level rises in the
    * middle of one.

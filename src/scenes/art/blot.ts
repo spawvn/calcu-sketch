@@ -1,6 +1,6 @@
 /**
- * A blot: one of the ink creatures that keep the colours for the Evil Eraser. A wobbly body with a face and, for the ones that get cut,
- * an ink number on the belly. Drawn frame by frame, so it can breathe, snore, giggle and wake up.
+ * A blot: one of the ink creatures that keep the colours for the Evil Eraser. A wobbly body with a face and, where a place
+ * wants one, a number on the belly. Blots are characters: none of them is cut (see `food.ts` for what is). Drawn frame by frame, so it can breathe, snore, giggle and wake up.
  */
 import { createRng } from '../../core/rng';
 import { drawText, FONT_NUM } from '../../engine/paper';

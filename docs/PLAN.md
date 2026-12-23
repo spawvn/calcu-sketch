@@ -307,7 +307,7 @@ The back pages of the sketchbook open:
 
 1. **It is theirs.** By day 5 the world is visibly full of the player's drawings and every second page adds one.
 2. **A goal in plain sight.** The map turns from grey to colour, and the 936 on the Evil Eraser is waiting.
-3. **Something new at the right moments.** The first small ink monsters arrive around day 3 or 4, cutting around day 6 at three pages a day and day 9 at two.
+3. **Something new at the right moments.** The first division pages (pancakes for the boats) arrive around day 3 or 4, cutting around day 6 at three pages a day and day 9 at two.
 4. **A small daily surprise.** A joke, a new creature trick, a boss with a gag.
 5. **It stops while it is still fun.** After three pages Stip yawns and suggests saving the rest for tomorrow (a suggestion, not a lock; the parent can change the number or turn it off).
 6. **Nothing is lost by staying away.** No streaks, no lives in the story, no visible decay.

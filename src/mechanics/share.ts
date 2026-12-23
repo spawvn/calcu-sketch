@@ -23,7 +23,7 @@ export interface ShareSetup {
   by: number;
   meaning: 'sharing' | 'measuring';
   support: 'see' | 'half' | 'bare';
-  /** The player may deal by hand: a round of drops, or one boat at a time. */
+  /** The player may deal by hand: one pancake to every boat, or one boat at a time. */
   hand?: boolean;
   /** The strip shown at Half-see: ▢ × 7 = 42. */
   strip?: string[] | null;

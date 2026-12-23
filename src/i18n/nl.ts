@@ -331,7 +331,7 @@ export const nl: Record<Key, string> = {
   'page.c2p3.intro': 'De sluis laat alleen volle bootjes door. Hoeveel bootjes hebben we nodig?',
   'page.c2p4.intro': 'De drijvende markt! Hier liggen keersommen en deelsommen door elkaar.',
   'page.c2boss.intro':
-    'Daar dobbert Kapitein Plons. Hij houdt al het blauw als zijn eigen badwater! Deel het eerlijk uit.',
+    'Daar dobbert Kapitein Plons. Hij houdt al het blauw als zijn eigen badwater! Met elke som loopt zijn bad een stukje leeg.',
   'page.c2detour.intro': 'Een omweggetje onder de bruggen door, om de lastige sommen te oefenen.',
   'boss.plons.wakes': 'Hé, mijn bad! … Ach, eerlijk delen is ook wel fijn.',
   'boss.plons.done':
@@ -343,8 +343,8 @@ export const nl: Record<Key, string> = {
     '{x} eerlijk over {y} bootjes. Tik op de stapel om uit te delen en tel wat elk bootje krijgt.',
   'prompt.measuring.see':
     'In elk bootje gaan {y} pannenkoeken. Tik om een bootje te vullen en tel hoeveel bootjes er komen.',
-  'play.wrong.shareTooSmall': 'Er is nog over! Iedereen kan nog meer krijgen.',
-  'play.wrong.shareTooBig': 'Het is op voordat iedereen zijn deel heeft. Dat is te veel.',
+  'play.wrong.shareTooSmall': 'Er is nog wat over! Alles moet op.',
+  'play.wrong.shareTooBig': 'Het is op voordat iedereen zijn deel heeft. Dat getal is te groot.',
   'studio.c2p1': 'De pannenkoeken moeten de gracht op. Teken een bootje!',
   'studio.c2p3': 'Wat zwemt er in de gracht? Teken een vis!',
   'page.c3p1.intro':
@@ -403,8 +403,8 @@ export const nl: Record<Key, string> = {
   'prompt.left.news': 'Dit is nieuw: nu reken jij uit hoeveel er nog over is. {x} − {y}.',
   'prompt.share': 'Verdeel het stuk van {x} over de {y} bordjes. Hoeveel komt er op elk bordje?',
   'prompt.share.pots': 'Verdeel het stuk van {x} over de {y} verfpotten. Hoeveel gaat er in elke pot?',
-  'prompt.total': 'Hoeveel ligt er nu bij elkaar op elk bordje?',
-  'prompt.total.pots': 'Hoeveel zit er nu bij elkaar in elke pot?',
+  'prompt.total': 'Hoeveel ligt er nu in totaal op elk bordje?',
+  'prompt.total.pots': 'Hoeveel zit er nu in totaal in elke pot?',
   'prompt.answer': '{x} : {y}. Reken het uit op jouw manier. Het kladblaadje is van jou.',
   'play.cut.tidy': 'Knip! De netste snee die er is.',
   'play.reopened': 'Nog niet. Geeft niets: we snijden het in stukken en doen het stap voor stap.',
@@ -419,7 +419,7 @@ export const nl: Record<Key, string> = {
   'play.wrong.chunkZero': 'Er ging niets af. Snijd er een stuk af dat makkelijk te delen is.',
   'play.wrong.chunkWhole': 'Dat is alles in één keer! Snijd er een stuk af dat makkelijk te delen is.',
   'play.wrong.wrongLeft':
-    'De weegschaal hangt scheef! Het stuk en wat er over is zijn samen niet het geheel. Reken het nog eens na.',
+    'De weegschaal hangt scheef! Het stuk en wat er over is, zijn samen niet het hele getal. Reken het nog eens na.',
   'play.wrong.wrongTotal': 'Bijna! Tel de stukjes nog eens rustig bij elkaar op.',
   'play.wrong.forgotShare': 'Dat is één van de stukjes. Tel ze allemaal bij elkaar op!',
   'studio.c4p1': 'Wat bloeit er in de Tulpenvelden? Teken een tulp!',
@@ -539,7 +539,7 @@ export const nl: Record<Key, string> = {
   'workshop.redraw': 'Verder tekenen',
   'workshop.size.small': 'Klein',
   'workshop.size.big': 'Groot',
-  'workshop.size.giant': 'Reus',
+  'workshop.size.giant': 'Enorm',
   'workshop.done': 'Getemd! Met een eerlijk stuk taart is het eigenlijk best lief.',
   'workshop.back': 'Terug naar de werkplaats',
   'page.workshop-small.intro':

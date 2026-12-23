@@ -323,7 +323,7 @@ export const en = {
   'page.c2p3.intro': 'The lock only lets full boats through. How many boats do we need?',
   'page.c2p4.intro': 'The floating market! Times sums and sharing sums lie all mixed up here.',
   'page.c2boss.intro':
-    'There floats Captain Splash. He keeps all the blue as his own bath water! Share it out fairly.',
+    'There floats Captain Splash. He keeps all the blue as his own bath water! Every sum lets a little out of his bath.',
   'page.c2detour.intro': 'A little detour under the bridges, to practise the tricky ones.',
   'boss.plons.wakes': 'Hey, my bath! … Oh well, sharing fairly is quite nice too.',
   'boss.plons.done':
@@ -333,8 +333,8 @@ export const en = {
   'prompt.sharing.see':
     '{x} shared fairly between {y} boats. Tap the stack to deal it out and count what each boat gets.',
   'prompt.measuring.see': 'Every boat takes {y} pancakes. Tap to fill a boat and count how many boats come.',
-  'play.wrong.shareTooSmall': 'There is still some left! Everyone can have more.',
-  'play.wrong.shareTooBig': 'It runs out before everyone has a share. That is too much.',
+  'play.wrong.shareTooSmall': 'There is still some left! It all has to go.',
+  'play.wrong.shareTooBig': 'It runs out before everyone has a share. That number is too big.',
   'studio.c2p1': 'The pancakes have to go out on the canal. Draw a boat!',
   'studio.c2p3': 'What swims in the canal? Draw a fish!',
   'page.c3p1.intro':
@@ -408,7 +408,7 @@ export const en = {
   'play.wrong.chunkZero': 'Nothing came off. Cut off a piece that is easy to share.',
   'play.wrong.chunkWhole': 'That is all of it at once! Cut off a piece that is easy to share.',
   'play.wrong.wrongLeft':
-    'The balance is tipping! The chunk and what is left do not make the whole together. Work it out once more.',
+    'The balance is tipping! The chunk and what is left do not add up to the whole number. Work it out once more.',
   'play.wrong.wrongTotal': 'Almost! Add the pieces together once more, nice and slowly.',
   'play.wrong.forgotShare': 'That is one of the pieces. Add them all together!',
   'studio.c4p1': 'What flowers in the Tulip Fields? Draw a tulip!',
