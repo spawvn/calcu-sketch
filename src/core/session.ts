@@ -313,6 +313,8 @@ export function startPage(
     end: null,
     stats: { firstTries: 0, firstRight: 0, repairs: 0, hints: 0, sums: 0, pictures: 0, steps: 0 },
   };
+  // A daily page has more kinds of sum than places for them: each day starts the round at another kind.
+  if (page.kind === 'daily' && page.own.length > 1) s.ownAt = rng.fork('own').int(0, page.own.length - 1);
   const events: SessionEvent[] = [];
   nextProblem(s, l, rng, clock.day, events);
   s.rng = rng.snapshot();
