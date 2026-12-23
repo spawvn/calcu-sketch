@@ -347,6 +347,83 @@ test.describe('the story', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the Ink Castle: a three-chunk monster gets two roofs, and the ending is a parade', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => {
+      window.__cs.setAnswerMs(2500);
+      window.__cs.go({ name: 'play', page: 'c5p3' });
+    });
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    const card = () =>
+      page.evaluate(() => {
+        const s = window.__cs.showing.value?.scene as unknown as {
+          card: {
+            value: {
+              problem: string;
+              step: string;
+              division: {
+                monster: { chunks: { size: number }[] };
+                layout: { type: string }[];
+              } | null;
+            } | null;
+          };
+        };
+        const v = s.card.value;
+        return {
+          sum: v?.problem ?? '',
+          step: v?.step ?? '',
+          chunks: v?.division?.monster.chunks.map((c) => c.size) ?? [],
+          lines: v?.division?.layout.map((l) => l.type) ?? [],
+        };
+      });
+    // 536 : 4 is the first monster that needs two cuts: 400, then 120, and 16 is left
+    let st = await untilReady(page);
+    for (let n = 0; n < 60 && (await card()).sum !== 'sp:536:4'; n++) {
+      await typeAnswer(page, st.expected as number);
+      st = await untilReady(page);
+    }
+    expect((await card()).step).toBe('cut');
+    let at = await card();
+    for (let n = 0; n < 12 && at.sum === 'sp:536:4' && at.step !== 'total'; n++) {
+      await typeAnswer(page, st.expected as number);
+      st = await untilReady(page);
+      at = await card();
+    }
+    expect(at.step).toBe('total');
+    expect(at.chunks).toEqual([400, 120, 16]);
+    // the written layout: the sum, a roof with its two numbers, a second roof under what was left, three shares, the total
+    expect(at.lines).toEqual(['head', 'roof', 'parts', 'roof', 'parts', 'share', 'share', 'share', 'total']);
+    await typeAnswer(page, 134);
+    await untilReady(page);
+    await playPage(page);
+    await expect(page.getByTestId('play-next')).toBeVisible();
+
+    // the ending: four lines from Stip, everything the player drew walks past, and then the map
+    await page.evaluate(() => window.__cs.go({ name: 'scene', id: 'ending' }));
+    await expect.poll(() => screenName(page)).toBe('scene');
+    const parade = () =>
+      page.evaluate(() => {
+        const s = window.__cs.showing.value?.scene as unknown as { parade: { x: number }[] };
+        return s.parade.map((l) => l.x);
+      });
+    const before = await parade();
+    expect(before.length).toBeGreaterThanOrEqual(2);
+    await expect(page.getByTestId('caption')).toContainText('Grote Klodder');
+    await page.waitForTimeout(400);
+    const after = await parade();
+    expect(after[0] as number).toBeLessThan(before[0] as number);
+    for (let n = 0; n < 8 && (await screenName(page)) === 'scene'; n++) {
+      await page.getByTestId('scene-next').click();
+      await page.waitForTimeout(150);
+    }
+    await expect.poll(() => screenName(page)).toBe('map');
+    expect(errors).toEqual([]);
+  });
+
   test('a page of the Canals: ink is dealt by hand, a wrong share is acted out, and the page can be painted', async ({
     page,
   }) => {

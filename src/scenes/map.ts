@@ -45,7 +45,10 @@ export class MapScene implements Scene {
     } else this.current = this.nodes.find((n) => n.id === next) ?? null;
     this.hero = new Living(hero, this.frames);
     this.hero.size = 92;
-    const at = this.nodes.find((n) => n.id === news?.from) ?? this.current ?? (this.nodes[0] as MapNode);
+    // after the ending the hero stays at the castle
+    const last = story.ended ? this.nodes.find((n) => n.id === 'c5boss') : undefined;
+    const at =
+      this.nodes.find((n) => n.id === news?.from) ?? this.current ?? last ?? (this.nodes[0] as MapNode);
     this.hero.x = at.x - 52;
     this.hero.y = at.y + 26;
     const b = this.blot;

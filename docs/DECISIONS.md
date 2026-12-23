@@ -109,3 +109,13 @@ A reviewer read storage, backup, migrations and the saved shapes without having 
 82. **While what is left is being typed (level 3) the chunk is already off** and the monster's belly shows a question mark. A wrong number goes on the balance with the chunk, against the monster as it was.
 83. **Mijn & Dijn have one hat**, and it changes heads with every finished sum. They leave together with the hat between them.
 
+## The Ink Castle and the ending (M7)
+
+84. **The Great Blot is the monster of his own last sum.** He sits on his castle in mud brown with 936 on his belly while the stamps and shares are done; for `936 : 4` he comes down onto the page and is cut like any other monster, at the player's own level. Afterwards he is back on the wall: small, smiling, and every colour in turn.
+85. **Four stairs and three locks stand under the castle wall** on his page: one for every sum before the cut. A finished sum colours a stair or opens a lock, so the row is the page's progress and the plan's "stamp to climb, share to open the locks" is in the picture, not only in the words.
+86. **The ending is a story scene, not a page**: the castle in colour, four lines from Stip, and everything in the player's sketchbook walking past from right to left for as long as the scene is open. It can be skipped like every scene. It comes once, after the Great Blot's page; the map afterwards keeps the small rainbow Blot on the castle and the hero beside it.
+87. **A key and a crown are the Ink Castle's drawings**: the key at the gate (it is the stamp of the castle's review sums), the crown before the Great Blot (it is what the finished page is stamped with).
+88. **Stip's bubble writes a long line smaller** instead of letting it run out of the bubble. The sizes go from 23 px down to 14 px; lines are still written to fit at full size where they can.
+89. **The first-cut prompt names the dotted lines only when there are some** (level 1). From level 2 on it asks for "a chunk the divisor can share easily".
+90. **The `=` column of the written layout moves right when a line needs the room** (three shares added up), so no line runs off the card.
+

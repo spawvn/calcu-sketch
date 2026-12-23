@@ -43,7 +43,7 @@ export class CutScene implements Scene {
   private dot = { x: PAGE_W / 2, y: -60, r: 30, on: false, sx: 1, sy: 1 };
   private over = false;
   /** The ending's parade: everything the player drew, walking past in a row that never ends. */
-  private parade: Living[] = [];
+  readonly parade: Living[] = [];
   private t = 0;
 
   constructor(
