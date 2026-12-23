@@ -3,7 +3,7 @@
  * every drawing written first (docs/PLAN.md §6.4, rule 8). Never during a page, a stroke or a save.
  */
 import { effect } from '@preact/signals';
-import { applyUpdateIfReady, updateReady } from '../platform/pwa';
+import { applyUpdateIfReady, lookForUpdate, updateReady } from '../platform/pwa';
 import type { Screen } from './nav';
 import { showing } from './screens';
 import { getStore } from './services';
@@ -59,5 +59,12 @@ export function watchForUpdate(): void {
   effect(() => {
     if (!updateReady.value) return;
     if (safeForUpdate(showing.value?.screen)) void updateNow(true);
+  });
+  // Every arrival on the cover or the map is a moment to ask whether there is a newer version. One that is
+  // found downloads in the background and is put in by the rule above: at once if the player is still there,
+  // and otherwise the next time they are.
+  effect(() => {
+    const name = showing.value?.screen.name;
+    if (name === 'cover' || name === 'map') lookForUpdate();
   });
 }

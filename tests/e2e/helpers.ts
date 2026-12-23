@@ -26,6 +26,7 @@ interface Hooks {
   go(screen: unknown): void;
   skipIntro(lang?: 'nl' | 'en'): void;
   fakeUpdate(): void;
+  fakeNewVersion(): void;
   updateWaiting(): boolean;
   settings: {
     value: {

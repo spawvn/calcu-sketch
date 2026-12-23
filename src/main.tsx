@@ -23,7 +23,7 @@ import { blockBrowserGestures } from './platform/gestures';
 import { readInsets } from './platform/insets';
 import { needsInstall } from './platform/install';
 import { musicState, setMusic } from './platform/music';
-import { initPwa, pretendUpdate, updateReady } from './platform/pwa';
+import { initPwa, pretendNewVersion, pretendUpdate, updateReady } from './platform/pwa';
 import { taps, watchTaps } from './platform/taps';
 import { App } from './ui/App';
 
@@ -103,6 +103,12 @@ async function start(): Promise<void> {
       /** For tests: a new version has "arrived"; putting it in is one reload, and it is counted. */
       fakeUpdate: () =>
         pretendUpdate(() => {
+          sessionStorage.setItem('cs-updates', String(Number(sessionStorage.getItem('cs-updates') ?? 0) + 1));
+          location.reload();
+        }),
+      /** For tests: the server has a new version, which the game finds the next time it asks. */
+      fakeNewVersion: () =>
+        pretendNewVersion(() => {
           sessionStorage.setItem('cs-updates', String(Number(sessionStorage.getItem('cs-updates') ?? 0) + 1));
           location.reload();
         }),

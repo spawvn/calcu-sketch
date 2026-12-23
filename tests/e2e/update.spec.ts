@@ -101,4 +101,46 @@ test.describe('a new version', () => {
     await expect(page.getByTestId('page-0')).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test('is looked for whenever the cover or the map is reached, and put in there', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await speedUp(page);
+    await page.getByTestId('door-adventure').click();
+    await page.getByTestId('map-next').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    const first = await untilReady(page);
+    await typeAnswer(page, first.expected as number);
+    await untilReady(page);
+
+    // the server gets a new version while a page is being played: the game does not ask, and nothing happens
+    await page.evaluate(() => window.__cs.fakeNewVersion());
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.__cs.updateWaiting())).toBe(false);
+    expect(await updates(page)).toBe(0);
+
+    // back on the map: the game asks, finds it and puts it in, by one reload, and comes back on the map
+    await markPage(page);
+    await page.getByTestId('play-leave').click();
+    await reloaded(page);
+    expect(await updates(page)).toBe(1);
+    await settle(page);
+    await expect.poll(() => screenName(page)).toBe('map');
+
+    // the same on the cover, coming from the player's own pages
+    await page.getByTestId('map-cover').click();
+    await expect.poll(() => screenName(page)).toBe('cover');
+    await page.getByTestId('door-pages').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+    await page.evaluate(() => window.__cs.fakeNewVersion());
+    await page.waitForTimeout(400);
+    expect(await updates(page)).toBe(1);
+    await markPage(page);
+    await page.getByTestId('back').click();
+    await reloaded(page);
+    expect(await updates(page)).toBe(2);
+    await settle(page);
+    await expect.poll(() => screenName(page)).toBe('cover');
+    expect(errors).toEqual([]);
+  });
 });
