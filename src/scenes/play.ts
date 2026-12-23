@@ -48,6 +48,7 @@ import { sfx } from '../platform/audio';
 import { awakeNow } from '../platform/awake';
 import { Blot } from './art/blot';
 import { Eraser, RUBBER } from './art/eraser';
+import type { FoodKind } from './art/food';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
 import { TowerClimb } from './towerclimb';
 
@@ -231,11 +232,9 @@ export interface PlayDrawings {
   stamp: Drawing;
   /** A still picture from the player's own pages that this page brings to life. */
   wake?: Drawing | null;
-  /** What the ink of a small monster is shared out to: the player's boat. Defaults to the stamp. */
+  /** What a pile of pancakes or cheese is shared out to: the player's boat. Defaults to the stamp. */
   boat?: Drawing;
-  /** What grows in the flowerbeds when a monster's ink is shared out. Defaults to the stamp. */
-  plant?: Drawing;
-  /** The monster the player drew for the Monster Workshop: the ink that is cut on this page is its own. */
+  /** The monster the player drew for the Monster Workshop: the cake on this page is for it and its family. */
   foe?: Drawing | null;
 }
 
@@ -251,22 +250,10 @@ const TOWER_LINES: Record<number, string> = {
   50: 'tower.at.50',
 };
 
-/** The ink of a monster that has no colour of its own. */
-const INK_BLUE = '#3b2a8c';
+/** What is cut up in each place: a cake, except where the place has something of its own. */
+const FOOD: Record<number, FoodKind> = { 5: 'chocolate', 6: 'loaf' };
 
-/** A colour made deep enough for white numbers to be read on it. */
-function deep(hex: string): string {
-  let [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-  const light = () => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  for (let n = 0; n < 8 && light() > 0.58; n++) {
-    r = Math.round(r * 0.9 + 0x22 * 0.1);
-    g = Math.round(g * 0.9 + 0x1d * 0.1);
-    b = Math.round(b * 0.9 + 0x2b * 0.1);
-  }
-  return `#${[r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** How tall the player's monster stands on the workbench, by the size that was picked for it. */
+/** How tall the player's monster stands at the table, by the size that was picked for its hunger. */
 const FOE_SIZE: Record<string, number> = {
   'workshop-small': 150,
   'workshop-big': 185,
@@ -298,11 +285,11 @@ export class PlayScene implements Scene {
 
   readonly page: PageDef;
   readonly stamp: StampView;
-  /** Cut & Share for small monsters. */
+  /** Cut & Share for small numbers: a pile shared out to boats. */
   share: ShareView;
   /** Which verb the sum in hand uses. */
   private mech: 'stamp' | 'share' | 'split' | 'ladder' | 'cut' = 'stamp';
-  /** Cut & Share in full: the monster, its chunks, the beds and the written layout. */
+  /** Cut & Share in full: the food, its chunks, the plates and the written layout. */
   private cut: CutView;
   /** The stage, for a thump the whole page feels. */
   private stage: Stage | null = null;
@@ -349,11 +336,10 @@ export class PlayScene implements Scene {
   }
 
   private bossLook: (typeof BOSSES)[number] | undefined;
-  /** The player's monster on a page of the Monster Workshop, how tall it stood at first, and how much is left of it. */
+  /** The player's monster on a page of the Monster Workshop: it watches its cake being shared out. */
   private foe: Living | null = null;
-  private foeSize = 0;
-  private foeK: number | null = null;
-  private foeInk: string = INK_BLUE;
+  /** How many chunks of its cake have been shared out: it cheers at every one. */
+  private foeFed = 0;
   /** The Ink Tower: the wall, the climber and the spare drops; and the best height before this visit. */
   private towerClimb: TowerClimb | null = null;
   private towerBest = 0;
@@ -392,16 +378,17 @@ export class PlayScene implements Scene {
 
   constructor(page: PageDef, drawings: PlayDrawings) {
     this.page = page;
+    let icing = CHAPTER_COLOUR[page.chapter] ?? C.red;
     if (drawings.foe) {
       const f = new Living(drawings.foe, this.frames);
       f.alive = true;
-      this.foeSize = FOE_SIZE[page.id] ?? 185;
-      f.size = this.foeSize;
+      f.size = FOE_SIZE[page.id] ?? 185;
       f.x = 500;
       f.y = 232;
       this.foe = f;
+      // its cake is iced in its own colour
       const c = mainColour(drawings.foe);
-      this.foeInk = c === null ? INK_BLUE : deep(PALETTE[c] ?? INK_BLUE);
+      if (c !== null) icing = PALETTE[c] ?? icing;
     }
     if (drawings.wake) {
       const w = new Living(drawings.wake, this.frames);
@@ -415,8 +402,10 @@ export class PlayScene implements Scene {
     this.stamp.clear();
     this.share = new ShareView(this.frames, drawings.boat ?? drawings.stamp, AREA);
     this.split = new SplitView(this.frames, drawings.stamp, AREA);
-    this.cut = new CutView(this.frames, drawings.plant ?? drawings.stamp, AREA);
-    this.cut.colour = CHAPTER_COLOUR[page.chapter] ?? C.red;
+    // the ones who eat are the player's creatures; in the Monster Workshop, the monster and its family
+    this.cut = new CutView(this.frames, drawings.foe ?? drawings.helper, AREA);
+    this.cut.colour = icing;
+    this.cut.food = FOOD[page.chapter] ?? 'cake';
     this.cut.restWord = t('word.rest');
     this.cut.showLayout = settings.peek().notation;
     this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
@@ -582,14 +571,14 @@ export class PlayScene implements Scene {
     this.pendingStep = false;
     const kind = v?.problem.slice(0, v.problem.indexOf(':'));
     if (v?.division) {
-      // a monster that needs cutting
+      // something too big to share out in one go: it is cut first
       this.stamp.clear();
       this.share.clear();
       this.split.clear();
       this.ladder.clear();
       this.mech = 'cut';
       if (this.boss && this.page.chapter === 5 && this.boss.alpha > 0) {
-        // the Evil Eraser comes down from his castle: the monster to cut is him
+        // the Evil Eraser comes down from his castle: what is cut now is him
         this.boss.alpha = 0;
         this.cut.villain();
       }
@@ -624,7 +613,7 @@ export class PlayScene implements Scene {
     // A times sum always has its ground, even when no picture is shown before the answer: the typed number
     // is acted out on it afterwards.
     if (v?.kind === 'fact' && v.x !== null && v.y !== null && (kind === 'd' || kind === 'td')) {
-      // a division fact is a small monster: x shared by y. With tens or hundreds its ink comes in stacks.
+      // a division fact is a pile to share out: x shared by y. With tens or hundreds it comes in stacks.
       this.stamp.clear();
       this.mech = 'share';
       const answer = v.x / v.y;
@@ -728,19 +717,15 @@ export class PlayScene implements Scene {
     say(key, { x: v.x, y: v.y }, 'stip', this.prompts > 2 && v.support !== 'see');
   }
 
-  /** The monster as the maths has it. While what is left is being typed, the chunk is off already. */
+  /** The food as the maths has it. While what is left is being typed, the chunk is off already. */
   private syncCut(v: StepView): void {
     if (!v.division) return;
     const pending = v.step === 'left' ? Number(v.tokens[2]) || 0 : 0;
     if (this.foe) {
-      // the ink on the page is the player's monster's own, in its colour; it shrinks with every piece it loses
-      this.cut.ink = this.foeInk;
-      this.cut.faceless = true;
-      const d = v.division;
-      const k = 0.5 + 0.5 * (Math.max(0, d.monster.left - pending) / Math.max(1, d.whole));
-      if (this.foeK !== null && k < this.foeK - 0.001 && this.scope)
-        void this.foe.react(this.scope, 'surprise');
-      this.foeK = k;
+      // the player's monster watches its cake go round: it cheers at every chunk that is shared out
+      const fed = v.division.monster.chunks.filter((c) => c.share !== null).length;
+      if (fed > this.foeFed && this.scope) void this.foe.react(this.scope, 'cheer');
+      this.foeFed = fed;
     }
     this.cut.sync(v.division, pending);
   }
@@ -767,11 +752,16 @@ export class PlayScene implements Scene {
         say(this.news(d, 'left') ?? 'prompt.left', { x: v.tokens[0] ?? '', y: v.tokens[2] ?? '' });
       else if (v.step === 'rest') say('prompt.rest', { x: v.tokens[0] ?? '', y, q: v.tokens[4] ?? '' });
       else if (v.step === 'share')
-        say(Number(v.tokens[0]) % y === 0 ? 'prompt.share' : 'prompt.share.rest', {
-          x: v.tokens[0] ?? '',
-          y,
-        });
-      else if (v.step === 'total') say('prompt.total');
+        // what comes off the Evil Eraser is colour, and goes into paint pots; everything else is food on plates
+        say(
+          this.cut.rubber
+            ? 'prompt.share.pots'
+            : Number(v.tokens[0]) % y === 0
+              ? 'prompt.share'
+              : 'prompt.share.rest',
+          { x: v.tokens[0] ?? '', y },
+        );
+      else if (v.step === 'total') say(this.cut.rubber ? 'prompt.total.pots' : 'prompt.total');
       else if (v.step === 'answer') say('prompt.answer', { x: d.whole, y });
       return;
     }
@@ -1331,9 +1321,9 @@ export class PlayScene implements Scene {
 
   // ---------- the Monster Workshop ----------
 
-  /** The monster's ink is all shared out: it hops down from the bench to the middle of the page and cheers. */
+  /** The monster's cake is all shared out: it hops down to the middle of the page and cheers. */
   private async tamed(f: Living, scope: Scope): Promise<void> {
-    this.foeK = null;
+    this.foeFed = 0;
     const s0 = f.size;
     await f.jump(scope, 500, 780, 260, 620);
     await scope.run(
@@ -1520,12 +1510,7 @@ export class PlayScene implements Scene {
     this.helper.update(dt);
     this.sleeper?.update(dt);
     this.towerClimb?.update(dt);
-    if (this.foe) {
-      this.foe.update(dt);
-      // it shrinks with its ink, a little at a time
-      if (this.foeK !== null)
-        this.foe.size += (this.foeSize * this.foeK - this.foe.size) * Math.min(1, dt / 220);
-    }
+    this.foe?.update(dt);
     this.boss?.update(dt);
     this.twin?.update(dt);
     this.bits.update(dt);

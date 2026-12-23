@@ -1,7 +1,11 @@
 /**
- * Cut & Share in full (docs/PLAN.md §3.3): an ink monster holds a number, the pencil cuts chunks off it,
- * every chunk is shared out to the flowerbeds, and the shares are added up. Beside it the written layout
- * fills in, line by line, the way it would stand in a school workbook.
+ * Cut & Share in full (docs/PLAN.md §3.3): something long to eat holds a number, the pencil cuts chunks off
+ * it, every chunk is shared out to the player's creatures, who each hold up a plate, and the shares are added
+ * up. Beside it the written layout fills in, line by line, the way it would stand in a school workbook.
+ *
+ * What is cut is food: a thing without a face. The one exception is the Evil Eraser at the end of the story,
+ * who is rubber. The maths core calls the number being cut the "monster" (`scene.monster`), from the time it
+ * was one; that name is the save format's and stays.
  *
  * The picture always follows the maths core's state (`sync`); the effects of a right answer and the
  * acting-out of a wrong one are movements on top of it.
@@ -15,8 +19,8 @@ import type { Drawing } from '../draw/model';
 import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
-import { Blot } from '../scenes/art/blot';
 import { Eraser, RUBBER } from '../scenes/art/eraser';
+import { deep, drawPiece, Food, type FoodKind, foodColour } from '../scenes/art/food';
 import { drawCard } from './props';
 
 export interface CutHooks {
@@ -28,7 +32,7 @@ export interface CutHooks {
   jar?(n: number): void;
 }
 
-/** How many chunks the row beside the monster holds at its ordinary spacing. */
+/** How many chunks the row under the food holds at its ordinary spacing. */
 const ROW = 5;
 /** The width of that row, from its first chunk to its last. */
 const ROW_WIDTH = 396;
@@ -85,14 +89,18 @@ interface Tag {
   k: number;
 }
 
-interface Bed {
+/** One who gets a share: a creature of the player's, holding up a plate. */
+interface Seat {
   x: number;
+  /** Where the plate is; the shares pile up above it, the creature stands under it. */
   y: number;
   w: number;
   tags: Tag[];
   total: Tag | null;
-  plant: Living;
-  bloom: number;
+  eater: Living;
+  /** How far apart the shares lie on the plate, and how large they are written. */
+  step: number;
+  scale: number;
   shake: number;
 }
 
@@ -102,38 +110,35 @@ interface Lump {
   r: number;
 }
 
-/** A leftover drop: too small to share, with a face of its own. */
+/** A leftover crumb: too small to share. */
 interface Drop {
   x: number;
   y: number;
   k: number;
 }
 
-const INK = '#3b2a8c';
-const SOIL = '#a9744a';
-/** How wide the part with the monster is; the written layout has the rest. */
+/** How wide the part with the food is; the written layout has the rest. */
 const SCENE_W = 520;
 
 export class CutView {
   empty = true;
   private scene: DivisionScene | null = null;
-  private monster: Blot = new Blot(77);
+  /** What is cut: food, or the Evil Eraser on the last sum of the story. */
+  private monster: Food | Eraser = new Food();
   private pieces: Piece[] = [];
-  private beds: Bed[] = [];
+  private beds: Seat[] = [];
   private lumps: Lump[] = [];
   /** The pencil while it cuts: where its tip is. */
   private pencil: { x: number; y: number; alpha: number } | null = null;
   /** A wrong subtraction on the balance: what lies on each side, and how far it has tipped. */
   private balance: { left: string; right: string; tilt: number } | null = null;
-  /** A note beside the monster while something is acted out: "2 left over". */
+  /** A note under the food while something is acted out: "2 left over". */
   private note: { text: string; x: number; y: number; k: number } | null = null;
   ladderOpen = false;
-  /** The colour inside the monster: the one this place lost. */
+  /** The colour of this place: the icing on its cake, and the colour a finished share turns. */
   colour: string = C.red;
-  /** The monster's own colour: ink, or rubber for the Evil Eraser. */
-  ink: string = INK;
-  /** True when the monster is only ink, without a face: its owner stands beside it (the Monster Workshop). */
-  faceless = false;
+  /** What is cut on this page. */
+  food: FoodKind = 'cake';
   private away = 0;
   private key = '';
   /** The word between the answer and what is left over, in the player's language. */
@@ -173,21 +178,29 @@ export class CutView {
     this.ladderOpen = false;
     this.key = '';
     this.away = 0;
-    this.ink = INK;
-    if (this.monster instanceof Eraser) this.monster = new Blot(77);
+    if (this.monster instanceof Eraser) this.monster = new Food();
     this.drops = [];
     this.hasRest = false;
   }
 
-  /** The monster to cut is the Evil Eraser himself: the last sum of the story. What is cut off him is rubber. */
+  /** What is cut is the Evil Eraser himself: the last sum of the story. What is cut off him is rubber. */
   villain(): void {
     this.monster = new Eraser(77);
-    this.ink = RUBBER;
+  }
+
+  /** True while what is cut is the Evil Eraser: his pieces are colour for paint pots, not food for plates. */
+  get rubber(): boolean {
+    return this.monster instanceof Eraser;
+  }
+
+  /** The colour of the pieces, of the lumps that fly to the plates and of the crumbs: the food's, or rubber. */
+  private get ink(): string {
+    return this.monster instanceof Eraser ? RUBBER : foodColour(this.food, this.colour);
   }
 
   // ---------- where things are ----------
 
-  /** The monster stands a little to the right while Stip's ladder has its corner (levels 2 and 3). */
+  /** The food lies a little to the right while Stip's ladder has its corner (levels 2 and 3). */
   private get mx(): number {
     const s = this.scene;
     const ladder = !!s && s.depth === 0 && (s.level === 2 || s.level === 3);
@@ -227,13 +240,27 @@ export class CutView {
     return 26 + 20 * Math.sqrt(Math.min(1, size / Math.max(1, whole)));
   }
 
+  /**
+   * How big what is left is drawn. Food is long, and as much shorter as there is less of it: half of it is
+   * about half as long, with enough kept for its number to be read. The Eraser shrinks all round.
+   */
   private shape(left: number, whole: number): void {
-    const k = Math.sqrt(Math.max(0, Math.min(1, left / Math.max(1, whole))));
-    this.monster.rx = 54 + 96 * k;
-    this.monster.ry = 36 + 44 * k;
+    const part = Math.max(0, Math.min(1, left / Math.max(1, whole)));
+    if (this.monster instanceof Eraser) {
+      const k = Math.sqrt(part);
+      this.monster.rx = 54 + 96 * k;
+      this.monster.ry = 36 + 44 * k;
+      return;
+    }
+    this.monster.rx = 50 + 100 * part;
+    this.monster.ry = 60;
   }
 
-  private makeBeds(divisor: number): void {
+  /**
+   * The ones who get a share: a creature for every one the food is shared between, each holding up a plate.
+   * Up to five stand in one row; more stand in two, and their shares are written a little smaller.
+   */
+  private makeSeats(divisor: number): void {
     const a = this.area;
     const perRow = divisor <= 5 ? divisor : Math.ceil(divisor / 2);
     const rows = divisor <= 5 ? 1 : 2;
@@ -243,15 +270,32 @@ export class CutView {
     for (let i = 0; i < divisor; i++) {
       const row = Math.floor(i / perRow);
       const inRow = row === rows - 1 ? divisor - perRow * (rows - 1) : perRow;
-      const plant = new Living(this.drawing, this.frames);
-      plant.alive = false;
-      plant.size = Math.min(64, w * 0.8);
+      const eater = new Living(this.drawing, this.frames);
+      eater.alive = true;
+      eater.size = rows === 1 ? Math.min(92, w * 0.86) : Math.min(58, w * 0.64);
       const x = a.x + SCENE_W / 2 + ((i % perRow) - (inRow - 1) / 2) * cell;
-      const y = a.y + (rows === 1 ? 500 : 436 + row * 108);
-      plant.x = x;
-      plant.y = y + 4;
-      this.beds.push({ x, y, w, tags: [], total: null, plant, bloom: 0, shake: 0 });
+      const y = a.y + (rows === 1 ? 446 : 392 + row * 132);
+      eater.x = x;
+      eater.y = y + 8 + eater.size;
+      // every other one looks the other way, so that it is a party and not a parade
+      eater.facing = i % 2 ? -1 : 1;
+      this.beds.push({
+        x,
+        y,
+        w,
+        tags: [],
+        total: null,
+        eater,
+        step: rows === 1 ? 38 : 31,
+        scale: rows === 1 ? 0.9 : 0.78,
+        shake: 0,
+      });
     }
+  }
+
+  /** Where share number `i` lies above a plate. */
+  private tagY(b: Seat, i: number): number {
+    return b.y - 22 * (b.scale / 0.9) - i * b.step;
   }
 
   // ---------- following the maths ----------
@@ -271,13 +315,15 @@ export class CutView {
     this.balance = null;
     this.note = null;
     this.lumps = [];
-    if (fresh || this.beds.length !== scene.divisor) this.makeBeds(scene.divisor);
+    if (fresh || this.beds.length !== scene.divisor) this.makeSeats(scene.divisor);
     const mon = scene.monster;
     const m = this.monster;
     m.x = this.mx;
     m.y = this.my;
-    m.color = this.ink;
-    m.faceless = this.faceless;
+    if (m instanceof Food) {
+      m.kind = this.food;
+      m.color = deep(this.colour);
+    } else m.color = RUBBER;
     m.mood = 'grumpy';
     m.sx = 1;
     m.sy = 1;
@@ -321,7 +367,6 @@ export class CutView {
       if (done && scene.depth === 0) continue;
       b.tags = shares.map((s) => ({ text: String(s), k: 1 }));
       b.total = null;
-      b.bloom = 0;
     }
     if (!scene.ladder.length) this.ladderOpen = false;
   }
@@ -389,11 +434,11 @@ export class CutView {
         break;
       }
       case 'cuttingOver': {
-        // what is left of the monster is the last chunk
+        // what is left of the food is the last chunk
         const rest = e.chunks[e.chunks.length - 1] ?? 0;
         const slot = e.chunks.length - 1;
         if (this.pieces.some((p) => p.slot === slot) && m.alpha > 0 && e.rest > 0) {
-          // what is left is too small to share: the monster falls apart into leftovers
+          // what is left is too small to share: it falls apart into crumbs
           const drops = this.loose(e.rest, 0);
           const from = { x: m.x, y: m.y };
           const to = drops.map((d) => ({ x: d.x, y: d.y }));
@@ -440,7 +485,7 @@ export class CutView {
           this.beds.map((b, i) =>
             scope.wait(i * 70).then(async () => {
               hooks.lump?.(i + 1);
-              await this.fly(scope, piece.x, piece.y, b.x, b.y - 30 - b.tags.length * 38, 15);
+              await this.fly(scope, piece.x, piece.y, b.x, this.tagY(b, b.tags.length), 15);
               const tag: Tag = { text: String(e.share), k: 0 };
               tags.push(tag);
               b.tags.push(tag);
@@ -449,7 +494,7 @@ export class CutView {
           ),
         );
         if (e.rest > 0 && e.depth === 0) {
-          // a few drops are left that nobody can share
+          // a few crumbs are left that nobody can share
           const drops = this.loose(e.rest, 0);
           const to = drops.map((d) => ({ x: d.x, y: d.y }));
           this.drops = drops;
@@ -476,13 +521,13 @@ export class CutView {
         if (e.depth === 0) await this.bloom(scope, e.total, hooks);
         break;
       case 'solved':
-        // level 5: one answer, and the monster's ink goes straight to the beds
+        // level 5: one answer, and the food goes straight to the plates
         if (this.beds.some((b) => !b.total)) {
           if (m.alpha > 0) {
             m.belly = '';
             await Promise.all(
               this.beds.map((b, i) =>
-                scope.wait(i * 60).then(() => this.fly(scope, m.x, m.y, b.x, b.y - 30, 15)),
+                scope.wait(i * 60).then(() => this.fly(scope, m.x, m.y, b.x, this.tagY(b, 0), 15)),
               ),
             );
             if (e.rest > 0 && !this.drops.length) {
@@ -534,7 +579,7 @@ export class CutView {
     hooks.jar?.(drops.length);
   }
 
-  /** The shares become one number on every bed, and the beds flower. */
+  /** The shares become one number on every plate, and everyone who got one cheers. */
   private async bloom(scope: Scope, total: number, hooks: CutHooks): Promise<void> {
     hooks.bloom?.();
     for (const b of this.beds) {
@@ -546,12 +591,14 @@ export class CutView {
         for (const b of this.beds) {
           for (const t of b.tags) t.k = 1 - k;
           (b.total as Tag).k = k;
-          b.bloom = k;
         }
       },
       ease.outBack,
     );
     for (const b of this.beds) b.tags = [];
+    this.beds.forEach((b, i) => {
+      void scope.wait(i * 45).then(() => b.eater.react(scope, 'cheer'));
+    });
     await scope.wait(300);
   }
 
@@ -585,7 +632,7 @@ export class CutView {
     actOut: ActOut,
     typed: number,
     hooks: CutHooks = {},
-    /** When the number typed was a rest: the number that was shared and what every bed got. */
+    /** When the number typed was a rest: the number that was shared and what every plate got. */
     rest?: { size: number; share: number },
   ): Promise<void> {
     const s = this.scene;
@@ -595,7 +642,7 @@ export class CutView {
     hooks.oops?.();
     switch (actOut) {
       case 'chunkTooBig': {
-        // the pencil slides off: the monster is not that big
+        // the pencil slides off: there is not that much of it
         const pencil = { x: m.x - m.rx, y: m.y - m.ry - 30, alpha: 1 };
         this.pencil = pencil;
         await scope.run(520, (k) => {
@@ -655,21 +702,22 @@ export class CutView {
         const full = typed > 0 ? Math.min(this.beds.length, Math.floor(size / typed)) : 0;
         const temp: Tag[] = [];
         for (let i = 0; i < full; i++) {
-          const b = this.beds[i] as Bed;
+          const b = this.beds[i] as Seat;
           hooks.lump?.(i + 1);
-          await this.fly(scope, from.x, from.y, b.x, b.y - 30 - b.tags.length * 38, 15);
+          await this.fly(scope, from.x, from.y, b.x, this.tagY(b, b.tags.length), 15);
           const tag: Tag = { text: String(typed), k: 1 };
           temp.push(tag);
           b.tags.push(tag);
         }
         if (full < this.beds.length) {
-          // the ink ran out: the beds that got nothing shake their heads
+          // it ran out: the ones whose plates stayed empty are not pleased
           const dry = this.beds.slice(full);
+          for (const b of dry) void b.eater.react(scope, 'oops');
           await scope.run(700, (k) => {
             for (const b of dry) b.shake = Math.sin(k * Math.PI * 5) * 6 * (1 - k);
           });
         } else if (piece) {
-          // every bed has its share and there is still ink in the chunk
+          // every plate has its share and there is still some of the chunk left
           await scope.run(700, (k) => (piece.rot = Math.sin(k * Math.PI * 4) * 0.2 * (1 - k)));
           piece.rot = 0;
         }
@@ -678,7 +726,7 @@ export class CutView {
         break;
       }
       case 'restTooBig': {
-        // that many could still be shared: one more drop hops onto every bed, and the beds shake for more
+        // that many could still be shared: one more crumb hops onto every plate, and the plates shake for more
         const drops = this.loose(typed, 0);
         this.drops = drops;
         await scope.run(
@@ -698,7 +746,7 @@ export class CutView {
                 320,
                 (k) => {
                   d.x = from.x + (b.x - from.x) * k;
-                  d.y = from.y + (b.y - 14 - from.y) * k - Math.sin(k * Math.PI) * 50;
+                  d.y = from.y + (b.y - 12 - from.y) * k - Math.sin(k * Math.PI) * 50;
                 },
                 ease.inOutQuad,
               ),
@@ -713,7 +761,7 @@ export class CutView {
         break;
       }
       case 'wrongLeft': {
-        // the chunk and the number typed for what is left, against the monster as it was: it tips
+        // the chunk and the number typed for what is left, against the food as it was: it tips
         const last = this.pieces[this.pieces.length - 1];
         const chunk = rest ? rest.share * s.divisor : (last?.size ?? 0);
         const whole = rest ? rest.size : mon.left;
@@ -742,7 +790,7 @@ export class CutView {
         break;
       }
       default: {
-        // nothing, or all of it: the pencil taps the monster and nothing comes off
+        // nothing, or all of it: the pencil taps the food and nothing comes off
         const pencil = { x: m.x, y: m.y - m.ry - 60, alpha: 1 };
         this.pencil = pencil;
         for (let i = 0; i < 2; i++) {
@@ -755,7 +803,7 @@ export class CutView {
     await scope.wait(200);
   }
 
-  /** The sum is done: the beds stay a moment, then everything leaves. */
+  /** The sum is done: the plates stay a moment, then everything leaves. */
   async leave(scope: Scope): Promise<void> {
     await scope.wait(700);
     await scope.run(420, (k) => (this.away = k), ease.inQuad);
@@ -767,7 +815,7 @@ export class CutView {
   update(dt: number): void {
     if (this.empty) return;
     this.monster.update(dt);
-    for (const b of this.beds) b.plant.update(dt);
+    for (const b of this.beds) b.eater.update(dt);
   }
 
   draw(ctx: CanvasRenderingContext2D, pagePx: number): void {
@@ -776,46 +824,62 @@ export class CutView {
     const a = this.area;
     ctx.save();
     ctx.globalAlpha = 1 - this.away;
-    // the beds, their flowers and the shares on them
+    // the ones who get a share: each holds up a plate, and the shares pile up on it
+    const villain = this.monster instanceof Eraser;
     for (const b of this.beds) {
       const x = b.x + b.shake;
-      ctx.fillStyle = SOIL;
+      b.eater.x = x;
+      b.eater.draw(ctx, pagePx);
+      const half = Math.min(b.w * 0.46, 15 + b.eater.size * 0.5);
+      ctx.save();
       ctx.strokeStyle = C.ink;
       ctx.lineWidth = 2.5;
-      roundRectPath(ctx, x - b.w / 2, b.y, b.w, 30, 10);
-      ctx.fill();
-      ctx.stroke();
-      if (b.bloom > 0) {
-        b.plant.x = x;
-        b.plant.sx = b.bloom;
-        b.plant.sy = b.bloom;
-        b.plant.draw(ctx, pagePx);
+      ctx.lineJoin = 'round';
+      if (villain) {
+        // what comes off the Eraser is colour, not cake: it goes into a paint pot
+        ctx.fillStyle = C.white;
+        ctx.beginPath();
+        ctx.moveTo(x - half * 0.8, b.y - 12);
+        ctx.lineTo(x + half * 0.8, b.y - 12);
+        ctx.lineTo(x + half * 0.64, b.y + 8);
+        ctx.lineTo(x - half * 0.64, b.y + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = this.colour;
+        ctx.beginPath();
+        ctx.ellipse(x, b.y - 12, half * 0.8, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = C.white;
+        ctx.beginPath();
+        ctx.ellipse(x, b.y + 2, half, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
+      ctx.restore();
       b.tags.forEach((t, i) => {
-        this.tag(ctx, x, b.y - 24 - i * 38, t.text, t.k, 0.9);
+        this.tag(ctx, x, this.tagY(b, i), t.text, t.k, b.scale);
       });
-      if (b.total)
-        this.tag(ctx, x, b.y - 26 - b.plant.size * b.bloom * 0.9, b.total.text, b.total.k, 0.9, this.colour);
+      if (b.total) this.tag(ctx, x, this.tagY(b, 0) - 2, b.total.text, b.total.k, 0.9, deep(this.colour));
     }
-    // the monster, with its notches while a guided cut is asked
+    // what is cut, with its dotted lines while a guided cut is asked
     const m = this.monster;
     if (m.alpha > 0) {
       m.draw(ctx);
       const left = s.monster.left;
       if (s.notches.length && left > 0 && m.belly !== '?') {
         ctx.save();
-        ctx.strokeStyle = C.white;
         ctx.lineWidth = 3;
         ctx.setLineDash([7, 6]);
-        const block = m instanceof Eraser;
-        /** Where each line leaves the top of the monster. */
+        /** Where each line leaves the top of what is cut. */
         const tops: number[] = [];
         s.notches.forEach((n) => {
           const x = m.x - m.rx + (n / left) * 2 * m.rx;
-          // a blot is round and a cut across it is shorter near its ends; a block of rubber is cut straight through
-          const h = block ? m.ry : m.ry * Math.sqrt(Math.max(0.05, 1 - ((x - m.x) / m.rx) ** 2));
-          if (block) {
+          if (m instanceof Eraser) {
             // white does not show on rubber: the line is dark there, and white across the sleeve
+            const h = m.ry;
             const sleeve = [m.y + m.ry * 0.07, m.y + m.ry * 0.81] as const;
             ctx.strokeStyle = C.ink;
             ctx.beginPath();
@@ -830,13 +894,33 @@ export class CutView {
             ctx.moveTo(x, sleeve[0]);
             ctx.lineTo(x, sleeve[1]);
             ctx.stroke();
+            tops.push(m.y - h);
           } else {
+            // food is light in one place and dark in another: a white line with a dark one under it shows on both
+            const { top, bottom } = m.span(x - m.x);
+            // across the number the line goes faint, so that the number still reads through it
+            const band = m.band ?? { top: bottom, bottom };
+            for (const [colour, width] of [
+              ['rgba(34, 29, 43, 0.5)', 5.5],
+              [C.white, 3],
+            ] as const) {
+              ctx.strokeStyle = colour;
+              ctx.lineWidth = width;
+              ctx.beginPath();
+              ctx.moveTo(x, m.y + top);
+              ctx.lineTo(x, m.y + Math.max(top, band.top));
+              ctx.moveTo(x, m.y + Math.min(bottom, band.bottom));
+              ctx.lineTo(x, m.y + bottom);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(255, 253, 246, 0.42)';
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.moveTo(x, m.y - h);
-            ctx.lineTo(x, m.y + h);
+            ctx.moveTo(x, m.y + Math.max(top, band.top));
+            ctx.lineTo(x, m.y + Math.min(bottom, band.bottom));
             ctx.stroke();
+            tops.push(m.y + top);
           }
-          tops.push(m.y - h);
         });
         ctx.restore();
         // The number is what the line is for, so it is written large, on a slip of paper that reads on any
@@ -896,16 +980,7 @@ export class CutView {
         ctx.strokeStyle = C.ink;
         ctx.lineWidth = 2.5;
         ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 1.2, r, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // the cut face: the colour it swallowed shows inside
-        ctx.fillStyle = this.colour;
-        ctx.beginPath();
-        ctx.ellipse(-r * 0.86, 0, r * 0.26, r * 0.74, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      } else drawPiece(ctx, this.food, this.colour, r);
       ctx.restore();
       drawText(ctx, String(p.size), p.x + r * 0.12, p.y + 1, {
         size: Math.min(30, r * 0.8),
@@ -937,15 +1012,19 @@ export class CutView {
     text: string,
     k: number,
     scale: number,
-    color: string = INK,
+    color: string = this.ink,
   ): void {
     if (k <= 0) return;
-    const r = (16 + text.length * 7) * k * scale;
+    // a piece with its number on it: a slab, like what it was cut from
+    const w = (16 + text.length * 7) * k * scale * 2.3;
+    const h = (17 * k * scale + 2) * 1.86;
     ctx.save();
     ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x, y, r * 1.2, 17 * k * scale + 2, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(34, 29, 43, 0.6)';
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, x - w / 2, y - h / 2, w, h, Math.min(h * 0.34, 12));
     ctx.fill();
+    ctx.stroke();
     ctx.restore();
     drawText(ctx, text, x, y + 1, { size: 27 * k * scale, weight: 700, font: FONT_NUM, color: '#ffffff' });
   }
@@ -1017,7 +1096,7 @@ export class CutView {
     roundRectPath(ctx, -30, -26, 60, 70, 14);
     ctx.fill();
     ctx.stroke();
-    // what is in it: a heap of drops, as many as fit
+    // what is in it: a heap of crumbs, as many as fit
     ctx.fillStyle = this.ink;
     const shown = Math.min(this.jar, 18);
     for (let i = 0; i < shown; i++) {
@@ -1038,14 +1117,14 @@ export class CutView {
       ctx.save();
       ctx.translate(d.x, d.y);
       ctx.scale(d.k, d.k);
+      // a crumb: a small lump, a little lighter on one side
       ctx.fillStyle = this.ink;
       ctx.beginPath();
       ctx.arc(0, 0, 10, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
       ctx.beginPath();
-      ctx.arc(-3.5, -2, 2.6, 0, Math.PI * 2);
-      ctx.arc(3.5, -2, 2.6, 0, Math.PI * 2);
+      ctx.arc(-3, -3, 3.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -1107,7 +1186,7 @@ export class CutView {
     w: number,
   ): void {
     if (!lines.length) return;
-    // a monster that needs no cut: the sum and its one share are the same line, so it is written once
+    // a sum that needs no cut: the sum and its one share are the same line, so it is written once
     const [head, only] = lines;
     if (
       lines.length === 2 &&

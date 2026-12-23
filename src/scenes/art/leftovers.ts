@@ -106,19 +106,20 @@ function club(art: Art): void {
 }
 
 /**
- * The Monster Workshop: a workbench with three bottles of ink, small, big and giant, and a plan on the wall.
- * The middle of the bench is left free: the monster stands there.
+ * The Monster Workshop: a workbench with three pots of jam for the cakes, small, big and giant, and a plan on
+ * the wall. The middle of the bench is left free: the monster stands there.
  */
 function workshop(art: Art): void {
   art.sky(SHELF, '#e6def4');
-  // the plan on the wall: a blot, and where to cut it
+  // the plan on the wall: a cake, and where to cut it
   art.shape(box(700, 36, 900, 186), { fill: C.white, gap: 9, w: 7, angle: 10, smooth: false });
-  art.shape(ellipsePts(800, 112, 62, 40, 16), { fill: C.violet, gap: 6, w: 6, angle: 40, smooth: true });
+  art.shape(box(736, 110, 864, 150), { fill: '#f7dfa9', gap: 6, w: 6, angle: 0, smooth: false });
+  art.shape(box(736, 78, 864, 112), { fill: C.pink, gap: 6, w: 6, angle: 40, smooth: false });
   const plan = art.prop();
   plan.strokes.push({ d: art.sk.seg([790, 58], [792, 168], 0.8, 0), color: C.red, w: 5 });
-  jar(art, 96, 48, 78, '#3b2a8c', C.ink);
-  jar(art, 180, 66, 112, '#3b2a8c', C.ink);
-  jar(art, 290, 92, 156, '#3b2a8c', C.ink);
+  jar(art, 96, 48, 78, '#d9475b', C.ink);
+  jar(art, 180, 66, 112, '#d9475b', C.ink);
+  jar(art, 290, 92, 156, '#d9475b', C.ink);
   art.shape(box(20, SHELF - 4, 980, SHELF + 12), {
     fill: '#a9744a',
     gap: 6,
