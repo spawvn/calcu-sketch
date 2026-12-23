@@ -4,6 +4,7 @@ import { standIn } from '../draw/doodles';
 import { type Drawing, isEmpty } from '../draw/model';
 import type { Scene, Stage } from '../engine/stage';
 import { type Key, t } from '../i18n';
+import { sfx } from '../platform/audio';
 import { CoverScene } from '../scenes/cover';
 import { CUTSCENES, CutScene, type CutsceneDef } from '../scenes/cutscene';
 import { DemoScene } from '../scenes/demo';
@@ -85,12 +86,21 @@ function makeScene(s: Screen): Scene {
   }
 }
 
+/** Which sheet of the sketchbook a screen is: going from one sheet to another turns the page. */
+const sheetOf = (s: Screen): string =>
+  s.name === 'play' ? `play:${s.page}:${s.wake ?? ''}` : s.name === 'studio' ? `studio:${s.id}` : s.name;
+
 export function runScreens(stage: Stage): void {
+  let last: string | null = null;
   effect(() => {
     const s = screen.value;
     untracked(() => {
       const scene = makeScene(s);
-      stage.setScene(scene);
+      const sheet = sheetOf(s);
+      const turn = last !== null && sheet !== last;
+      last = sheet;
+      stage.setScene(scene, turn);
+      if (turn) sfx('page');
       showing.value = { screen: s, scene };
     });
   });

@@ -17,6 +17,7 @@ import type { StepView } from '../core/session';
 import { FrameCache, Living } from '../draw/living';
 import type { Drawing } from '../draw/model';
 import { drawText, FONT_NUM } from '../engine/paper';
+import { Particles } from '../engine/particles';
 import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
@@ -25,7 +26,7 @@ import { type Key, tableOf } from '../i18n';
 import { type StampHooks, StampView } from '../mechanics/stamp';
 import { sfx } from '../platform/audio';
 import { Blot } from './art/blot';
-import { pageArt } from './art/polder';
+import { CHAPTER_COLOUR, pageArt } from './art/polder';
 
 const AREA: Rect = { x: 70, y: 286, w: 860, h: 560 };
 const YES: readonly Key[] = [
@@ -96,6 +97,8 @@ export function sumText(tokens: readonly string[], answer: number | string): str
     : `${tokens.join(' ')} = ${answer}`;
 }
 
+const CONFETTI = [C.coral, C.yellow, C.green, C.blue, C.violet, C.pink] as const;
+
 export interface PlayDrawings {
   /** Null before the hero has been drawn (the prologue's first stamp). */
   hero: Drawing | null;
@@ -137,10 +140,16 @@ export class PlayScene implements Scene {
   private hero: Living | null;
   private helper: Living;
   private boss: Blot | null = null;
+  /** The colour this page's dabs splash with. */
+  private get paintColour(): string {
+    return CHAPTER_COLOUR[this.page.chapter] ?? C.coral;
+  }
+
   /** The drawing a mini page wakes up. */
   private sleeper: Living | null = null;
   private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
   private spots: Spot[] = [];
+  private bits = new Particles(17);
   private spotPlan: Spot[] = [];
   private shownAt = 0;
   private rights = 0;
@@ -514,6 +523,7 @@ export class PlayScene implements Scene {
     const spot = { x: p.x, y: p.y, r: p.r * (dab === 1 ? 1 : 0.72) };
     this.spots.push(spot);
     sfx('dab');
+    this.bits.splash(spot.x, spot.y, this.paintColour, dab === 1 ? 10 : 6);
     void this.layers.reveal(scope, spot.x, spot.y, spot.r, 800);
     await scope.wait(220);
   }
@@ -533,6 +543,7 @@ export class PlayScene implements Scene {
     void this.helper.react(scope, 'cheer');
     // on a mini page the woken drawing has the page to itself
     if (!this.sleeper) void this.stamp.celebrate(scope);
+    this.bits.confetti(CONFETTI);
     await this.layers?.revealAll(scope, 1500);
     this.done.value = { cutShort };
   }
@@ -610,6 +621,7 @@ export class PlayScene implements Scene {
     this.helper.update(dt);
     this.sleeper?.update(dt);
     this.boss?.update(dt);
+    this.bits.update(dt);
   }
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
@@ -632,5 +644,6 @@ export class PlayScene implements Scene {
     this.stamp.draw(ctx, stage.pagePixelScale);
     this.helper.draw(ctx, stage.pagePixelScale);
     this.hero?.draw(ctx, stage.pagePixelScale);
+    this.bits.draw(ctx);
   }
 }

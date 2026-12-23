@@ -5,7 +5,10 @@
 import { BINDING_OUT, computeLayout, type Insets, type Layout, PAGE_H, PAGE_W } from '../core/layout';
 import { applyGrain, ctx2d, makeCanvas, roundRectPath } from './paper';
 import { C } from './sketch';
-import { flushMicrotasks, Scope } from './tween';
+import { ease, flushMicrotasks, Scope } from './tween';
+
+/** How long a page takes to turn. */
+const TURN_MS = 460;
 
 export type PointerKind = 'pen' | 'touch' | 'mouse';
 
@@ -104,6 +107,7 @@ export class Stage {
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
     this.desk = null;
+    this.turning = null;
     this.scene?.relayout?.(this);
     this.onLayout?.(this.layout);
     this.draw();
@@ -131,11 +135,68 @@ export class Stage {
 
   // ---------- scenes ----------
 
-  setScene(scene: Scene | null): void {
+  /**
+   * Shows another scene. With `turn` the page that was showing is turned over the binding like a sheet of the
+   * sketchbook, and the new scene is found underneath.
+   */
+  setScene(scene: Scene | null, turn = false): void {
+    this.turning = null;
+    if (turn && this.scene && scene && !Stage.calm) {
+      const { dpr, layout: l } = this;
+      const w = Math.round(l.page.w * dpr);
+      const h = Math.round(l.page.h * dpr);
+      const snap = makeCanvas(w, h);
+      ctx2d(snap).drawImage(
+        this.canvas,
+        Math.round(l.page.x * dpr),
+        Math.round(l.page.y * dpr),
+        w,
+        h,
+        0,
+        0,
+        w,
+        h,
+      );
+      this.turning = { snap, k: 0 };
+    }
     this.scene?.exit?.();
     this.scene = scene;
     scene?.enter?.(this);
     this.draw();
+  }
+
+  /** The sheet that is being turned away, and how far it is (0 to 1). */
+  private turning: { snap: HTMLCanvasElement; k: number } | null = null;
+  /** True when the player's device asks for less motion: pages change without turning. */
+  static calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  private drawTurn(ctx: CanvasRenderingContext2D): void {
+    const turn = this.turning;
+    if (!turn) return;
+    const { dpr, layout: l } = this;
+    const { snap } = turn;
+    const k = ease.inOutQuad(Math.min(1, turn.k));
+    const x = Math.round(l.page.x * dpr);
+    const y = Math.round(l.page.y * dpr);
+    const across = Math.cos((k * Math.PI) / 2);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // the shadow the lifted sheet throws on the page underneath
+    const edge = x + snap.width * across;
+    const reach = Math.min(70 * dpr, x + snap.width - edge);
+    if (reach > 1) {
+      const g = ctx.createLinearGradient(edge, 0, edge + reach, 0);
+      g.addColorStop(0, `rgba(11, 26, 32, ${0.3 * (1 - k)})`);
+      g.addColorStop(1, 'rgba(11, 26, 32, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(edge, y, reach, snap.height);
+    }
+    // the sheet itself: hinged on the binding, its free edge lifting as it comes over
+    ctx.transform(across, -0.05 * Math.sin(k * Math.PI), 0, 1, x, y);
+    ctx.drawImage(snap, 0, 0);
+    ctx.fillStyle = `rgba(11, 26, 32, ${0.3 * k})`;
+    ctx.fillRect(0, 0, snap.width, snap.height);
+    ctx.restore();
   }
 
   // ---------- time ----------
@@ -203,6 +264,10 @@ export class Stage {
 
   private step(dt: number): void {
     this.time += dt;
+    if (this.turning) {
+      this.turning.k += dt / TURN_MS;
+      if (this.turning.k >= 1) this.turning = null;
+    }
     this.scope.update(dt);
     this.scene?.update?.(dt);
   }
@@ -281,6 +346,7 @@ export class Stage {
       this.scene.draw(ctx, this);
       ctx.restore();
     }
+    this.drawTurn(ctx);
     this.drawBinding(ctx);
     if (this.scene?.drawOverlay) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
