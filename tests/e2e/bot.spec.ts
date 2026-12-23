@@ -50,8 +50,29 @@ async function playChapters(
   return played;
 }
 
+/**
+ * After the story: the bot plays the four pages of the Leftovers and today's page from the back pages.
+ * Returns how many pages it finished.
+ */
+async function playBackPages(page: Page, answer: (expected: number, n: number) => number): Promise<number> {
+  let finished = 0;
+  await page.getByTestId('map-back').click();
+  await expect.poll(() => screenName(page)).toBe('back');
+  for (const tile of ['back-leftovers', 'back-leftovers', 'back-leftovers', 'back-leftovers', 'back-daily']) {
+    await expect(page.getByTestId(tile)).toBeEnabled();
+    await page.getByTestId(tile).click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await playPage(page, answer);
+    await page.getByTestId('play-next').click();
+    await expect.poll(() => screenName(page)).toBe('back');
+    await expect(page.getByTestId('back-line')).not.toBeEmpty();
+    finished++;
+  }
+  return finished;
+}
+
 test.describe('a bot plays the released story', () => {
-  test.setTimeout(600_000);
+  test.setTimeout(720_000);
   const story = (played: string[]) => played.filter((p) => !p.endsWith('detour'));
   const closed = firstClosedChapter();
 
@@ -86,6 +107,12 @@ test.describe('a bot plays the released story', () => {
         await expect(page.getByTestId('caption')).toContainText(
           lang === 'nl' ? 'kleur terug' : 'colour back',
         );
+        // and then the back pages: all of the Leftovers, and today's page
+        expect(await playBackPages(page, (e) => e)).toBe(5);
+        const after = await page.evaluate(() => window.__cs.game.story.value);
+        expect(after.chapter6Done).toEqual(['c6p1', 'c6p2', 'c6p3', 'c6p4']);
+        await expect(page.getByTestId('back-daily')).toBeDisabled();
+        await expect(page.getByTestId('back-leftovers-sub')).toContainText(lang === 'nl' ? 'klaar' : 'done');
       }
       expect(errors).toEqual([]);
     });
@@ -97,11 +124,15 @@ test.describe('a bot plays the released story', () => {
     await page.evaluate(() => window.__cs.setAnswerMs(2500));
     await speedUp(page);
     // every third number is off by one, every seventh is wildly off
-    const played = await playChapters(page, (e, n) => (n % 7 === 6 ? e * 9 + 50 : n % 3 === 2 ? e + 1 : e));
+    const wrongly = (e: number, n: number): number => (n % 7 === 6 ? e * 9 + 50 : n % 3 === 2 ? e + 1 : e);
+    const played = await playChapters(page, wrongly);
     expect(story(played)).toEqual(releasedPages());
     const now = await page.evaluate(() => window.__cs.game.story.value);
     expect(now.done).toContain(`c${closed - 1}boss`);
-    if (closed > 5) expect(now.ended).toBe(true);
+    if (closed > 5) {
+      expect(now.ended).toBe(true);
+      expect(await playBackPages(page, wrongly)).toBe(5);
+    }
     expect(errors).toEqual([]);
   });
 });

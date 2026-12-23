@@ -24,13 +24,15 @@ test.describe('the back pages', () => {
     // the club: the hero and the first helper are in it, and a poke makes one do the trick every creature knows
     await page.getByTestId('back-club').click();
     await expect.poll(() => screenName(page)).toBe('club');
-    const members = await page.evaluate(
-      () => (window.__cs.showing.value?.scene as unknown as { members: unknown[] }).members.length,
-    );
+    const members = await page.evaluate(() => {
+      const s = window.__cs.showing.value?.scene as unknown as { members: unknown[] } | undefined;
+      return s?.members.length ?? 0;
+    });
     expect(members).toBe(2);
-    await page.evaluate(() =>
-      (window.__cs.showing.value?.scene as unknown as { pokeAt(i: number): void }).pokeAt(0),
-    );
+    await page.evaluate(() => {
+      const s = window.__cs.showing.value?.scene as unknown as { pokeAt(i: number): void } | undefined;
+      s?.pokeAt(0);
+    });
     await expect(page.getByTestId('club-line')).toContainText('Hup');
     await page.getByTestId('back').click();
     await expect.poll(() => screenName(page)).toBe('back');
