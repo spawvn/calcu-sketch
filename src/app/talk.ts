@@ -31,6 +31,11 @@ export const readingMs = (text: string): number => 900 + text.length * 62;
 export function sayText(text: string, who: Caption['who'] = 'stip', quiet = false): Promise<void> {
   count++;
   caption.value = { text, n: count, who };
+  return read(text, who, quiet);
+}
+
+/** The voice alone: stops what was being read, and reads this. */
+function read(text: string, who: Caption['who'], quiet: boolean): Promise<void> {
   stopSpeaking();
   const s = settings.peek();
   if (!s.voice || quiet) return Promise.resolve();
@@ -47,6 +52,21 @@ export function say(key: Key, params?: Params, who: Caption['who'] = 'stip', qui
   saidOnPage.add(key);
   const text = t(key, params);
   void sayText(text, who, quiet);
+  return text;
+}
+
+/**
+ * Adds a sentence to the line that is showing, and reads out only what was added: the rest was read already.
+ * Returns all the words that are showing now.
+ */
+export function addToLine(key: Key, params?: Params): string {
+  const tail = t(key, params);
+  const now = caption.peek();
+  const who = now?.who ?? 'stip';
+  const text = now ? `${now.text} ${tail}` : tail;
+  count++;
+  caption.value = { text, n: count, who };
+  void read(tail, who, false);
   return text;
 }
 

@@ -31,6 +31,9 @@ function arch(r: Rect): Pt[] {
 /** The words on the cover. Asked for at every frame, so a change of language shows at once. */
 export type CoverLabel = (which: 'title' | 'adventure' | 'pages') => string;
 
+/** How much room the player's name has on the cover, in page units. */
+const NAME_BAND = { w: 520, h: 118 };
+
 export class CoverScene implements Scene {
   private layer: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null = null;
   private frames = new FrameCache();
@@ -54,7 +57,11 @@ export class CoverScene implements Scene {
     this.helper.size = 150;
     this.helper.x = 580;
     this.helper.y = 978;
-    this.name.size = 210;
+    // The name has the band between the line under the title and the tops of the doors: a written name is
+    // wide and may fill it from side to side, a tall drawing is held to the band's height and stays off the
+    // title.
+    this.name.size = 1;
+    this.name.size = Math.min(NAME_BAND.w / this.name.width, NAME_BAND.h / this.name.height);
     this.name.x = PAGE_W / 2;
     this.name.y = 372;
   }

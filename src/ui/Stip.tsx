@@ -2,6 +2,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { createRng } from '../core/rng';
 import { C, rrectPts, Sketcher, smoothPath } from '../engine/sketch';
+import { keepSums } from '../i18n';
 
 export function Stip({ size = 84, mood = 'happy' }: { size?: number; mood?: 'happy' | 'oops' | 'wow' }) {
   const d = useMemo(() => {
@@ -131,7 +132,7 @@ export function Bubble({
       </svg>
       {/* a new line is a new element, so it comes in with a little rise */}
       <div key={text} class="sk-in bubble-text" data-testid={testid} ref={box}>
-        {text}
+        {keepSums(text)}
       </div>
     </div>
   );

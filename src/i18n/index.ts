@@ -24,5 +24,13 @@ export function t(key: Key, params?: Params, l: Lang = lang.value): string {
   return fill(tables[l][key], params);
 }
 
+/**
+ * For text that is shown: a sum is not broken in the middle. "156 : 4" and "6 × 14" stay on one line, and an
+ * answer stays with its equals sign. Only between numbers, so the colon of an ordinary sentence is left
+ * alone. What the voice reads keeps its ordinary spaces.
+ */
+export const keepSums = (text: string): string =>
+  text.replace(/(\d) ([×:]) (?=[\d?])/g, '$1\u00a0$2\u00a0').replace(/ = (?=[\d?])/g, ' =\u00a0');
+
 export const allKeys = (): Key[] => Object.keys(en) as Key[];
 export const tableOf = (l: Lang): Record<Key, string> => tables[l];

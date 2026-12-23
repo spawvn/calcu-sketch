@@ -17,7 +17,7 @@ import {
   view,
 } from '../app/game';
 import { saveDrawing, settings } from '../app/services';
-import { newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
+import { addToLine, newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
 import { firstSplitSize, opensAtCeiling } from '../core/builder';
 import type { ErrorType } from '../core/errors';
 import { ladderRungs } from '../core/generate';
@@ -52,6 +52,8 @@ import { CHAPTER_COLOUR, pageArt } from './art/polder';
 import { TowerClimb } from './towerclimb';
 
 const AREA: Rect = { x: 70, y: 286, w: 860, h: 560 };
+/** Stip has said, since the game was opened, that he can be asked for a tip, or the player has asked him. */
+let tipOffered = false;
 const YES: readonly Key[] = [
   'play.yes1',
   'play.yes2',
@@ -499,6 +501,7 @@ export class PlayScene implements Scene {
       const t = tower.peek();
       this.towerClimb.restore(t?.height ?? 0, t?.drops ?? TUNING.backPages.towerDrops);
       this.towerBest = settings.peek().towerBest;
+      this.towerClimb.best = this.towerBest;
       void this.layers.revealAll(scope, 400);
     }
     newTalkPage();
@@ -884,6 +887,7 @@ export class PlayScene implements Scene {
 
   /** A tap on Stip: a hint, at any time. */
   askStip(): void {
+    tipOffered = true;
     if (this.busy.peek() || !this.card.peek()) return;
     void this.play(askHint());
   }
@@ -937,6 +941,16 @@ export class PlayScene implements Scene {
       this.nextStep();
     }
     this.ready();
+    // Now that Stip can be asked again: the first wrong number since the game was opened is where he says
+    // so, behind whatever he has just said about it. The question mark beside him is all that says it
+    // otherwise. Not where he is helping already, and not in the tower, where a line has to be short.
+    const helping = events.some(
+      (e) => e.type === 'hint' || e.type === 'smallSteps' || e.type === 'smallShown' || e.type === 'shown',
+    );
+    if (!tipOffered && !this.towerClimb && !helping && events.some((e) => e.type === 'wrong')) {
+      tipOffered = true;
+      addToLine('play.hint.offer');
+    }
   }
 
   private async act(e: PlayEvent, scope: Scope): Promise<void> {

@@ -1,16 +1,19 @@
 /**
  * The Ink Tower as it is seen on its page (docs/PLAN.md §3.7): a wall with a ladder, the climber on it, the
  * floors numbered as they go by, three spare ink drops, night falling with the height, and the parachute for
- * the way down. It draws in the picture band at the top of the page; the sums are worked out below it.
+ * the way down. The tower fills the page from top to bottom, so the way already climbed is seen going down
+ * behind the sheet of paper the sums are worked out on. The climber stays in the band above that sheet.
  */
+import { PAGE_H } from '../core/layout';
 import type { Living } from '../draw/living';
-import { drawText, FONT_NUM } from '../engine/paper';
+import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
 
-/** The picture band, and where the climber's feet are in it. */
-const BAND = 236;
+/** Where the climber's feet are: in the band above the sheet. */
 const FEET = 204;
+/** The sheet of paper the sums are worked out on, laid over the picture. */
+const SHEET = { x: 30, y: 250, w: 940, h: PAGE_H - 250 - 22 };
 const FLOOR_H = 112;
 const WALL = { x0: 318, x1: 682 };
 const INK = '#3b2a8c';
@@ -28,6 +31,14 @@ const STARS: readonly [number, number, number][] = [
   [948, 24, 2],
   [966, 160, 3],
   [110, 190, 2],
+  [16, 330, 2.5],
+  [984, 420, 2],
+  [12, 560, 2],
+  [988, 640, 3],
+  [18, 800, 2.5],
+  [982, 900, 2],
+  [300, 1012, 2],
+  [700, 1010, 2.5],
 ];
 
 /** Clouds: where they hang at the start, how big, and how fast they fall behind as the tower is climbed. */
@@ -48,6 +59,8 @@ export class TowerClimb {
   private chute = 0;
   private sway = 0;
   private t = 0;
+  /** The highest floor ever reached: a flag marks it on the wall. 0 when there is none yet. */
+  best = 0;
 
   constructor(
     readonly climber: Living,
@@ -110,15 +123,12 @@ export class TowerClimb {
   draw(ctx: CanvasRenderingContext2D, pagePx: number): void {
     const { at } = this;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, 1000, BAND);
-    ctx.clip();
 
     // night falls with the height, and the stars come out
     const night = Math.min(0.66, at / 60);
     if (night > 0) {
       ctx.fillStyle = `rgba(26, 20, 64, ${night})`;
-      ctx.fillRect(0, 0, 1000, BAND);
+      ctx.fillRect(0, 0, 1000, PAGE_H);
     }
     if (night > 0.14) {
       ctx.fillStyle = C.white;
@@ -133,7 +143,7 @@ export class TowerClimb {
 
     // clouds fall behind, slower than the wall, and come round again
     for (const c of CLOUDS) {
-      const span = BAND + 240;
+      const span = PAGE_H + 240;
       const y = ((((c.y + at * FLOOR_H * c.far + 120) % span) + span) % span) - 120;
       const x = c.x + Math.sin(this.t / 4000 + c.x) * 14;
       ctx.fillStyle = `rgba(255, 253, 246, ${0.9 - night * 0.5})`;
@@ -146,9 +156,9 @@ export class TowerClimb {
 
     // the ground, while it is still in sight
     const ground = FEET + at * FLOOR_H;
-    if (ground < BAND) {
+    if (ground < PAGE_H) {
       ctx.fillStyle = C.green;
-      ctx.fillRect(0, ground, 1000, BAND - ground);
+      ctx.fillRect(0, ground, 1000, PAGE_H - ground);
       ctx.strokeStyle = C.ink;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -158,7 +168,7 @@ export class TowerClimb {
     }
 
     // the wall and its bricks
-    const top = Math.min(BAND, ground);
+    const top = Math.min(PAGE_H, ground);
     ctx.fillStyle = WALL_COLOUR;
     ctx.fillRect(WALL.x0, 0, WALL.x1 - WALL.x0, top);
     ctx.strokeStyle = 'rgba(34, 29, 43, 0.22)';
@@ -176,11 +186,32 @@ export class TowerClimb {
     }
     ctx.stroke();
 
-    // every floor: a ledge, its number, a lit window
-    const first = Math.max(1, Math.floor(at));
-    for (let n = first; n <= first + 3; n++) {
+    // the way in, at the foot of the wall
+    if (ground < PAGE_H + 90) {
+      const dx = WALL.x0 + 74;
+      ctx.fillStyle = INK;
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(dx - 26, ground);
+      ctx.lineTo(dx - 26, ground - 50);
+      ctx.arc(dx, ground - 50, 26, Math.PI, 0);
+      ctx.lineTo(dx + 26, ground);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = C.yellow;
+      ctx.beginPath();
+      ctx.arc(dx + 13, ground - 34, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // every floor in sight: a ledge, its number, a lit window
+    // one floor below the edge of the page as well: its number and its window still reach up into sight
+    const lowest = Math.max(1, Math.ceil(at - (PAGE_H - FEET) / FLOOR_H) - 1);
+    for (let n = lowest; n <= Math.floor(at) + 3; n++) {
       const y = FEET + (at - n) * FLOOR_H;
-      if (y < -20 || y > BAND + FLOOR_H) continue;
+      if (y < -20 || y > PAGE_H + FLOOR_H) continue;
       ctx.fillStyle = '#8a7bd2';
       ctx.strokeStyle = C.ink;
       ctx.lineWidth = 3;
@@ -211,6 +242,33 @@ export class TowerClimb {
       ctx.moveTo(wx - 22, y - 46);
       ctx.lineTo(wx + 22, y - 46);
       ctx.stroke();
+    }
+
+    // the flag on the floor that was never passed yet
+    if (this.best > 0) {
+      const y = FEET + (at - this.best) * FLOOR_H;
+      if (y > -10 && y < PAGE_H + 100) {
+        const x = WALL.x1 + 30;
+        const wave = Math.sin(this.t / 420) * 5;
+        ctx.strokeStyle = C.ink;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(WALL.x1 + 12, y + 5);
+        ctx.lineTo(x, y + 5);
+        ctx.lineTo(x, y - 88);
+        ctx.stroke();
+        ctx.fillStyle = C.red;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 88);
+        ctx.quadraticCurveTo(x + 34, y - 84 + wave, x + 68, y - 66 + wave * 0.6);
+        ctx.quadraticCurveTo(x + 34, y - 54 - wave, x, y - 46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     // the edges of the wall, and the ladder up the middle of it
@@ -268,6 +326,25 @@ export class TowerClimb {
       ctx.closePath();
       ctx.stroke();
     }
+    // the sheet the sums are worked out on: the tower shows through it faintly
+    ctx.fillStyle = 'rgba(251, 245, 230, 0.87)';
+    ctx.strokeStyle = 'rgba(34, 29, 43, 0.4)';
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, SHEET.x, SHEET.y, SHEET.w, SHEET.h, 16);
+    ctx.fill();
+    ctx.stroke();
+    for (const [tx, turn] of [
+      [SHEET.x + 70, -0.06],
+      [SHEET.x + SHEET.w - 70, 0.05],
+    ] as const) {
+      ctx.save();
+      ctx.translate(tx, SHEET.y);
+      ctx.rotate(turn);
+      ctx.fillStyle = 'rgba(255, 201, 60, 0.8)';
+      ctx.fillRect(-36, -11, 72, 22);
+      ctx.restore();
+    }
+
     c.draw(ctx, pagePx);
 
     // the spare drops, top right: the ones that are left are full
