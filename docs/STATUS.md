@@ -5,7 +5,7 @@ _Updated 2026-12-23 01:05 CET_
 ## Where the build stands
 
 - **Run started:** 2026-12-22 23:34 CET. Hours below are working hours. Budgets and cut rules: [PLAN.md §7.3](PLAN.md).
-- **Milestone in hand:** M2 Maths core (built in a separate worktree while M1 was written; to be reviewed and merged into the build branch when its tests pass), then M3 Chapter 1 playable.
+- **Milestone in hand:** M3 Chapter 1 playable. The maths core (M2) is merged into the build branch as it arrives from its own worktree; its last pieces and its final report are still to come.
 - **Done so far:**
   - The pre-flight and M0 Foundation: the shell, the engine, the art kit, the layout as a tested pure function, the debug panel, icons, manifest, offline copy, CI and deploys.
   - The plan review by four independent readers, folded into [PLAN.md](PLAN.md).
@@ -20,15 +20,16 @@ _Updated 2026-12-23 01:05 CET_
     - On an iPad in a Safari tab the game first shows how to add it to the Home Screen; "just look around" plays with a ribbon saying nothing is kept.
     - A waiting update is applied only on the cover, after everything is written.
     - `version.json`, and a build check that fails when a file is missing from the offline list or is over 2 MB.
-- **Tests:** 104 unit tests; 40 end-to-end tests (20 scenarios in Chromium and in WebKit) against the production build.
-- **Checked by hand:** screenshots of the cover, the studio, the pages wall and the grown-ups page at 1180 × 820 and 820 × 1180, and at 1133 × 692, 1280 × 690 and 600 × 800. On the simulated iPad (A16): Safari shows the install page; added to the Home Screen the game starts on the cover, clear of the status bar, in both orientations; a finger draws; the drawing is kept; storage is reported as kept for good; the offline copy installs; two new builds in a row were picked up and applied on the cover by themselves.
-- **Next:** review and merge M2 (its branch is merged as soon as `npm run check` is green on it), then M3. The shape M3 is being built in:
-  1. `src/mechanics/stamp.ts`: the parade ground for x rows of y (rows and equal groups; See, Half-see, Bare), stamping with the player's helper, the acted-out wrong answers (too few, too many, wildly off), the running count at the end of each row.
-  2. `src/app/game.ts`: the learner, the story state and the page in hand, loaded at start and written after every answer; the answer log is appended.
-  3. A `play` screen: `src/scenes/play.ts` (backdrop in grey and colour, revealed by the paint dabs; the mechanic; the hero and helper) and `src/ui/Play.tsx` (Stip and his caption, the sum with its box, the numpad, the dabs; tapping Stip asks for a hint). A director turns the session's events into animations and lines, one at a time.
-  4. `src/app/talk.ts` (captions and the device voice), `src/platform/audio.ts` (sound effects made in code).
-  5. First launch and the prologue as a scripted run of screens; the map; the five Polder pages with their texts in both languages; the detour scene; "bring to life" on the free pages.
-  6. Save and resume, the release list and its tests, voice and sound settings on the grown-ups page, the update test, the reviewer's read of storage and the learner model.
+  - **M3 so far.** A new game on the build now plays like this:
+    - First launch asks one thing, Nederlands or English (a backup can be put back from the same screen), then goes straight into the story: Stip arrives, the first helper is drawn and stamped at once (2 × 3, the first row by hand), then the hero, the name on the cover, the Great Blot asleep with 936 on his belly, and the map.
+    - The map shows every page of the story as a place on a winding road; painted pages are in colour, the next one glows, and places that are not released say so and cannot be entered.
+    - A page: Stip says what is wrong, the picture is grey, and every finished sum paints a dab of it back. Stamp works with rows and with equal groups (the cows), at See, Half-see and Bare; the typed number is acted out (too few leaves empty places, too many stand outside, wildly off tumbles), then the same sum comes back. Hints through a known fact, small steps and a shown answer follow the core's ladder. The page is written after every answer and resumes after a reload.
+    - The Polder: meadow, cows (the player draws the spot), vegetable garden (the player draws the vegetable), windmill, and Snurk, who snores the products back and wakes up laughing. The detour page has its own picture.
+    - Captions for every line, read by the device voice when there is one; sound effects made in code. Sound and voice can be turned off on the grown-ups page, and a voice chosen.
+    - The release list opens the prologue and chapter 1.
+- **Tests:** 290 unit tests (the maths core's own included); 26 end-to-end scenarios in Chromium and in WebKit against the production build, among them the first ten minutes from the language choice to the map, a Polder page with a wrong answer and a reload in the middle, the release list, and a bot that plays all of chapter 1 in Dutch, in English, and as a learner who is often wrong.
+- **Checked by hand:** as for M1 (below), plus screenshots of every M3 screen at 1180 × 820. The simulated iPad has not been through M3 yet.
+- **Next, to finish M3:** "bring to life" (three sums wake a free-page drawing); page turns and a few paint particles; the update flow's own test; a pass on the simulated iPad; the reviewer's read of storage, backup, migrations and the learner model; then tick M2 and M3.
 
 ## Blocked
 
@@ -55,3 +56,4 @@ Things the simulator and the desktop browsers cannot settle. They go into the fi
 | 22 Dec 23:34 to 23:58 | 0.4 | 0.4 | Pre-flight passed. M0 Foundation: shell, engine, CI with end-to-end tests, deploy. |
 | 22 Dec 23:58 to 23 Dec 00:20 | 0.4 | 0.8 | Plan review folded into the plan. First M1 files. |
 | 23 Dec 00:20 to 01:05 | 0.7 | 1.5 | M1 finished: studio, living drawings, storage, backup, grown-ups page, install page, update on the cover, simulator checks. M2 running beside it. |
+| 23 Dec 01:05 to 02:05 | 1.0 | 2.5 | M3: Stamp, the play screen and its director, sound and captions, first launch and the first ten minutes, the map, the Polder's pages and Snurk, the release list, story and bot tests. Maths core merged twice. |

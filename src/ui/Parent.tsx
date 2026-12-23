@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 import { exportBackup, type ImportPreview, importBackup, previewBackup, undoImport } from '../app/backup';
+import { firstScreen } from '../app/flow';
 import { go } from '../app/nav';
 import { dataTooNew, getStore, persisted, settings, updateSettings, writeFailed } from '../app/services';
 import { layout } from '../app/state';
@@ -13,7 +14,7 @@ import { type Key, lang, t } from '../i18n';
 import { APP_VERSION, deviceReport } from '../platform/device';
 import { updateReady } from '../platform/pwa';
 import { copyText } from '../platform/share';
-import { speak } from '../platform/speech';
+import { listVoices, speak, type VoiceInfo } from '../platform/speech';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Bubble, Stip } from './Stip';
@@ -38,6 +39,10 @@ export function Parent({ stage }: { stage: Stage }) {
   const [lastBackup, setLastBackup] = useState<number | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [report, setReport] = useState('');
+  const [voices, setVoices] = useState<VoiceInfo[]>([]);
+  useEffect(() => {
+    void listVoices().then(setVoices);
+  }, []);
 
   const refresh = () => {
     const store = getStore();
@@ -211,6 +216,48 @@ export function Parent({ stage }: { stage: Stage }) {
           ))}
         </div>
 
+        <h2 class="num">{t('parent.sound')}</h2>
+        <div class="prow">
+          <button
+            type="button"
+            class={`pbtn ${settings.value.sound ? 'on' : ''}`}
+            data-testid="set-sound"
+            aria-pressed={settings.value.sound}
+            onClick={() => updateSettings({ sound: !settings.value.sound })}
+          >
+            {t('parent.sound.effects')}
+          </button>
+          <button
+            type="button"
+            class={`pbtn ${settings.value.voice ? 'on' : ''}`}
+            data-testid="set-voice"
+            aria-pressed={settings.value.voice}
+            onClick={() => updateSettings({ voice: !settings.value.voice })}
+          >
+            {t('parent.sound.voice')}
+          </button>
+        </div>
+        {voices.length > 0 && (
+          <label class="prow">
+            {t('parent.sound.which')}
+            <select
+              class="pselect hit"
+              data-testid="set-voice-name"
+              value={settings.value.voiceName ?? ''}
+              onChange={(e) => updateSettings({ voiceName: (e.target as HTMLSelectElement).value || null })}
+            >
+              <option value="">{t('parent.sound.auto')}</option>
+              {voices
+                .filter((v) => v.lang.toLowerCase().startsWith(lang.value))
+                .map((v) => (
+                  <option key={v.name} value={v.name}>
+                    {v.name} ({v.lang})
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
+
         <h2 class="num">{t('parent.about')}</h2>
         <p data-testid="about-version">{t('parent.about.version', { version: APP_VERSION })}</p>
         <p data-testid="about-kept">
@@ -237,6 +284,7 @@ export function Parent({ stage }: { stage: Stage }) {
                 lang: settings.value.lang ?? lang.value,
                 pitch: 1.4,
                 rate: 1.05,
+                voiceName: settings.value.voiceName,
               })
             }
           >
@@ -280,7 +328,7 @@ export function Parent({ stage }: { stage: Stage }) {
           seed={12}
           label={t('common.back')}
           testid="back"
-          onPress={() => go({ name: 'cover' })}
+          onPress={() => go(firstScreen())}
         >
           <Icon name="back" size={44} />
         </SkButton>

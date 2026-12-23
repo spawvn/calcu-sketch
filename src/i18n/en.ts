@@ -173,6 +173,11 @@ export const en = {
   'place.5': 'The Ink Castle',
   'page.p0.intro': 'There is your helper! Come on, let us stamp it: two rows of three.',
   'page.p0.done': 'Look, the first colour is back! And that was your first sum.',
+  'parent.sound': 'Sound and voice',
+  'parent.sound.effects': 'Sound effects',
+  'parent.sound.voice': 'Dot reads aloud',
+  'parent.sound.which': 'Voice',
+  'parent.sound.auto': 'Chosen by the game',
 } as const;
 
 export type Key = keyof typeof en;

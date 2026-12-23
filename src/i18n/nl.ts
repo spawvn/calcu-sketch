@@ -179,4 +179,9 @@ export const nl: Record<Key, string> = {
   'place.5': 'Het Inktkasteel',
   'page.p0.intro': 'Daar is je hulpje! Kom, we gaan het stempelen: twee rijen van drie.',
   'page.p0.done': 'Kijk, de eerste kleur is terug! En dat was je eerste som.',
+  'parent.sound': 'Geluid en stem',
+  'parent.sound.effects': 'Geluidjes',
+  'parent.sound.voice': 'Stip leest voor',
+  'parent.sound.which': 'Stem',
+  'parent.sound.auto': 'Gekozen door het spel',
 };

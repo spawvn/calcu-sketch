@@ -8,6 +8,7 @@ import {
   summarize,
 } from '../core/savefile';
 import { pickTextFile, type ShareResult, shareFile, stamp } from '../platform/share';
+import { reloadGame } from './game';
 import { refreshScreen } from './nav';
 import { getStore, reloadDrawings } from './services';
 
@@ -48,6 +49,7 @@ export async function importBackup(save: SaveFile, how: 'add' | 'replace'): Prom
     out = { how };
   }
   await reloadDrawings();
+  await reloadGame();
   refreshScreen();
   return out;
 }
@@ -62,6 +64,7 @@ export async function undoImport(): Promise<boolean> {
   if (ok) {
     await store.setMeta('lastImportSnapshot', null);
     await reloadDrawings();
+    await reloadGame();
     refreshScreen();
   }
   return ok;

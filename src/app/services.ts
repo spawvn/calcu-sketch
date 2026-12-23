@@ -136,5 +136,6 @@ export async function reloadDrawings(): Promise<void> {
   const saved = await store.get<Partial<Settings>>('settings');
   settings.value = { ...DEFAULTS, ...saved };
   lang.value = settings.value.lang ?? 'nl';
+  setSound(settings.value.sound);
   drawingsRev.value++;
 }

@@ -487,6 +487,37 @@ export class StampView {
     ctx.restore();
   }
 
+  /** The page is painted: a small crowd comes back and bounces about on it. */
+  async celebrate(scope: Scope, n = 12): Promise<void> {
+    this.setup({ rows: 0, perRow: 0, support: 'bare', picture: 'rows' });
+    this.empty = false;
+    this.seatsShown = 0;
+    const a = this.area;
+    const size = 84;
+    for (let i = 0; i < n; i++) {
+      const s = this.newStamp(
+        a.x + ((i * 0.618034) % 1) * a.w,
+        a.y + a.h * (0.3 + ((i * 0.381966) % 1) * 0.65),
+      );
+      s.size = size;
+      s.alpha = 0;
+      const y0 = s.y;
+      void scope.wait(i * 70).then(async () => {
+        await scope.run(
+          320,
+          (k) => {
+            s.alpha = Math.min(1, k * 2);
+            s.lift = (1 - k) * 160;
+          },
+          ease.outBack,
+        );
+        s.y = y0;
+        void s.react(scope, 'cheer');
+      });
+    }
+    await scope.wait(n * 70 + 400);
+  }
+
   // ---------- frame by frame ----------
 
   update(dt: number): void {

@@ -15,7 +15,7 @@ interface Hooks {
   ready: boolean;
   stage: {
     layout: { orientation: string; scale: number; page: { x: number; y: number; w: number; h: number } };
-    fastForward(ms: number): Promise<void>;
+    fastForward(ms: number, stepMs?: number): Promise<void>;
   };
   go(screen: unknown): void;
   skipIntro(lang?: 'nl' | 'en'): void;
@@ -41,13 +41,17 @@ declare global {
  * A new game starts with the language choice and the first ten minutes; unless `intro` is asked for, the test
  * begins after them, on the cover.
  */
-export async function open(page: Page, path = './', o: { intro?: boolean } = {}): Promise<void> {
+export async function open(
+  page: Page,
+  path = './',
+  o: { intro?: boolean; lang?: 'nl' | 'en' } = {},
+): Promise<void> {
   await page.goto(path);
   await settle(page, o);
 }
 
 /** Waits for the game to be up after a load or a reload, and steps past the install page. */
-export async function settle(page: Page, o: { intro?: boolean } = {}): Promise<void> {
+export async function settle(page: Page, o: { intro?: boolean; lang?: 'nl' | 'en' } = {}): Promise<void> {
   await page.waitForFunction(() => window.__cs?.ready === true && window.__cs.showing.value !== null);
   if ((await screenName(page)) === 'install') {
     await page.getByTestId('install-look').click();
@@ -55,7 +59,7 @@ export async function settle(page: Page, o: { intro?: boolean } = {}): Promise<v
   }
   const first = await screenName(page);
   if (!o.intro && (first === 'lang' || first === 'scene')) {
-    await page.evaluate(() => window.__cs.skipIntro());
+    await page.evaluate((lang) => window.__cs.skipIntro(lang), o.lang ?? 'nl');
     await expect.poll(() => screenName(page)).toBe('cover');
   }
 }
@@ -222,20 +226,32 @@ export const playState = (page: Page) =>
     };
   });
 
-/** Lets whatever is being acted out on a page run to its end, skipping the pauses a tap would skip. */
+/** Makes everything on the stage play many times faster: for bots, which only want it to finish. */
+export const speedUp = (page: Page, times = 40): Promise<void> =>
+  page.evaluate((k) => {
+    (window.__cs.stage as unknown as { speed: number }).speed = k;
+  }, times);
+
+/**
+ * Lets whatever is being acted out on a page run to its end, skipping the pauses a tap would skip.
+ * Returns what the page shows once it is ready for an answer, or painted. Use `speedUp` first.
+ */
 export async function untilReady(page: Page): Promise<Awaited<ReturnType<typeof playState>>> {
-  for (let i = 0; i < 400; i++) {
-    const st = await playState(page);
-    if (st.done || (!st.busy && st.expected !== null)) return st;
-    await page.evaluate(() => {
-      const scene = window.__cs.showing.value?.scene as unknown as
-        | { tap(x: number, y: number): void }
-        | undefined;
-      scene?.tap(500, 500);
-    });
-    await fastForward(page, 500);
-  }
-  throw new Error('the page never became ready for an answer');
+  await page.evaluate(async () => {
+    const scene = window.__cs.showing.value?.scene as unknown as {
+      done: { value: unknown };
+      busy: { value: boolean };
+      card: { value: unknown };
+      tap(x: number, y: number): void;
+    };
+    for (let i = 0; i < 3000; i++) {
+      if (scene.done.value || (!scene.busy.value && scene.card.value)) return;
+      scene.tap(500, 500);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error('the page never became ready for an answer');
+  });
+  return playState(page);
 }
 
 /** Types a number on the page's numpad and confirms it, the way the keys do. */

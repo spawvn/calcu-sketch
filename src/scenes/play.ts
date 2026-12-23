@@ -167,9 +167,9 @@ export class PlayScene implements Scene {
     if (this.page.kind === 'boss' && this.page.chapter === 1) {
       const b = new Blot(11);
       b.x = 500;
-      b.y = 96;
+      b.y = 160;
       b.rx = 250;
-      b.ry = 84;
+      b.ry = 78;
       b.color = C.violetDark;
       b.mood = 'asleep';
       this.boss = b;
@@ -518,6 +518,7 @@ export class PlayScene implements Scene {
     say(this.boss ? 'play.done.boss' : own in tableOf('en') ? (own as Key) : 'play.done');
     void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
+    void this.stamp.celebrate(scope);
     await this.layers?.revealAll(scope, 1500);
     this.done.value = { cutShort };
   }

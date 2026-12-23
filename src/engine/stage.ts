@@ -170,11 +170,14 @@ export class Stage {
     void this.pump();
   }
 
-  /** Runs game time forward by `ms`, in order, as fast as the machine allows. For tests and the bot. */
-  async fastForward(ms: number): Promise<void> {
+  /**
+   * Runs game time forward by `ms`, in order, as fast as the machine allows. For tests and the bot.
+   * A bot that only wants things to finish can take bigger steps than a frame.
+   */
+  async fastForward(ms: number, stepMs = 33): Promise<void> {
     let left = ms;
     while (left > 0) {
-      const d = Math.min(33, left);
+      const d = Math.min(stepMs, left);
       left -= d;
       this.step(d);
       await flushMicrotasks();
@@ -185,6 +188,9 @@ export class Stage {
   private async pump(): Promise<void> {
     if (this.pumping) return;
     this.pumping = true;
+    // The frame that asked for this draws first. Its drawing time must not come out of the budget below,
+    // or a slow renderer (a test browser at 2×) gets almost no game time per frame.
+    await flushMicrotasks();
     const t0 = performance.now();
     while (this.pending > 0 && performance.now() - t0 < 12) {
       const d = Math.min(this.pending, 33);

@@ -130,15 +130,15 @@ function windmill(art: Art): void {
   art.ground(HZ, C.green);
   art.tree(60, HZ + 2, 100);
   art.house(880, HZ + 2, 90, 54);
-  art.windmill(330, HZ + 10, 1.5);
-  art.sails(330, HZ + 10 - 210, 0.2, 1.5);
+  art.windmill(330, HZ + 10, 1.1);
+  art.sails(330, HZ + 10 - 154, 0.2, 1.1);
   ditch(art, 940, 40);
   tulips(art, [60, 160, 520, 640, 760, 900], 916);
 }
 
 /** Snurk's page: the meadow he uses as a mattress. He himself is drawn by the scene. */
 function snurk(art: Art): void {
-  art.sky(HZ, C.violet);
+  art.sky(HZ);
   art.cloud(110, 86, 0.6);
   art.cloud(900, 110, 0.7);
   art.sun(520, 70, 34);
