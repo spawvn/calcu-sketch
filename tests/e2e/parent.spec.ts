@@ -20,12 +20,12 @@ test.describe('the grown-ups page', () => {
     await expect(page.locator('[data-skill=tables]')).toHaveAttribute('data-status', 'notStarted');
     await expect(page.getByTestId('tricky')).toContainText('niets lastig');
 
-    // one page of the Polder, with the first answer wrong
+    // one page of the Polder, with a wrong first try at the first few sums (a sum with 1 or 10 is not tracked)
     await page.evaluate(() => window.__cs.go({ name: 'play', page: 'c1p1' }));
     await expect.poll(() => screenName(page)).toBe('play');
     await speedUp(page);
     await page.evaluate(() => window.__cs.setAnswerMs(2500));
-    await playPage(page, (e, n) => (n === 0 ? e + 1 : e));
+    await playPage(page, (e, n) => (n < 12 && n % 2 === 0 ? e + 1 : e));
     await page.getByTestId('play-next').click();
 
     await toParent(page);

@@ -94,6 +94,8 @@ export function Parent({ stage }: { stage: Stage }) {
   const p = l.panel;
   const land = l.orientation === 'landscape';
   const [note, setNote] = useState('');
+  /** What a story switch did: said beside the switches, far below the backups. */
+  const [storyNote, setStoryNote] = useState('');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [lastBackup, setLastBackup] = useState<number | null>(null);
   const [canUndo, setCanUndo] = useState(false);
@@ -677,11 +679,11 @@ export function Parent({ stage }: { stage: Stage }) {
                   work(async () => {
                     if (sure.what === 'unlock') {
                       unlockTo(sure.chapter);
-                      setNote(t('parent.unlock.done', { place: t(`place.${sure.chapter}` as Key) }));
+                      setStoryNote(t('parent.unlock.done', { place: t(`place.${sure.chapter}` as Key) }));
                     } else {
                       await startAgain(settings.peek().intro >= INTRO.done);
                       updateSettings({ tricks: 1, dailyDay: 0, today: { day: 0, pages: 0 } });
-                      setNote(t('parent.startover.done'));
+                      setStoryNote(t('parent.startover.done'));
                     }
                     setSure(null);
                   })
@@ -698,12 +700,11 @@ export function Parent({ stage }: { stage: Stage }) {
                 {t('parent.import.cancel')}
               </button>
             </div>
-            {/* the note is far up the page: say it here too */}
           </div>
         )}
-        {note && !sure && (
+        {storyNote && !sure && (
           <p class="pnote" data-testid="story-note">
-            {note}
+            {storyNote}
           </p>
         )}
       </div>

@@ -133,3 +133,19 @@ A reviewer read storage, backup, migrations and the saved shapes without having 
 100. **Who is in the Creature Club**: the hero and the first helper from day one, every drawing made for an adventure page that has been won, and every free page brought to life. Not the name on the cover. When there are more than twenty-four, the newest twenty-four are on the lawn.
 101. **The club has no maths in it and nothing to finish.** The creatures stroll a little around their own spot; the panel names the trick just done and says how many tricks there are to learn and where they come from.
 
+## The parent page (M9)
+
+102. **The parent page is one long page with jump buttons at the top**, the learning overview first: this week, the ladder, the times-table grid, the division method, what is tricky. Settings, backups, "About this iPad" and the story's switches follow. Every number comes from `src/core/parent.ts`; the screen only words it.
+103. **"Tables the player knows" ticks the times tables only.** Their facts go to box 3 without a picture; the division facts keep their own probes at the start of the Canals. A tick cannot be taken back on the page, and does not need to be: a placed fact that is missed drops like any other.
+104. **Calm mode** takes away the page turns and the shimmer of living drawings and leaves a third of the confetti. It is also on whenever the device asks for less motion. Act-outs of wrong answers stay as they are: they are the explanation.
+105. **School notation is a switch for when the written layout appears.** On (the default): beside the monster from the first cut. Off: only from level 4, where the layout is the method itself.
+106. **There is no music switch, because there is no music.** Music was the first thing to go under the plan's cut rules; the setting stays in the save format for the day it is made.
+107. **The voice reads at three speeds** (0.85, 1, 1.15), multiplied into each character's own rate.
+108. **Drawing minutes are counted in the studio** while the page is in view and something was drawn in the last minute, per day, for fourteen days, in the settings. Maths minutes are the page time the core already logs.
+109. **A backup is due fourteen days after the last one**, or after the first day of play when there has never been one. The gear on the cover then carries a coral dot and the parent page says so at the top. Nothing about it is said to the player.
+110. **Start over keeps a copy first**, and that copy can be put back from "Copies kept on this iPad". With the first ten minutes behind the player the prologue's page counts as played, so the story starts again at the Polder with the same hero and helper. The creatures' tricks go back to one.
+111. **Chapter unlock and start over ask before they act**, in a box beside the button that says what changes and what stays. A page that was half done is put away by both.
+112. **Putting a copy back always shows its date and what is inside first**, also for "back to before the last import". While a backup, an import or a copy is at work every button of that section is greyed.
+113. **The speed test** bobs a hundred living drawings for ten seconds and leaves the first 0.4 seconds out. It reports frames a second, the script time of the middle frame and of the frame 95% are quicker than, and the share of frames that came more than 25 ms after the one before. Script time is measured around the scene's own update and draw. The result stands beside the page and afterwards under "About this iPad".
+114. **"Drawings … alive" on the overview counts the Creature Club's members**: the same rule decides who is in the club and what the page counts.
+
