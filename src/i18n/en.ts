@@ -60,7 +60,7 @@ export const en = {
   'parent.backup.why':
     'Drawings and progress live on this iPad only. A backup is one file that can be kept in Files or iCloud Drive. Make one before the icon is ever removed from the Home Screen.',
   'parent.backup.export': 'Save a backup',
-  'parent.backup.import': 'Bring a backup back',
+  'parent.backup.import': 'Restore a backup',
   'parent.backup.undo': 'Back to before the last import',
   'parent.backup.last': 'Last backup: {when}',
   'parent.backup.never': 'Last backup: none yet',

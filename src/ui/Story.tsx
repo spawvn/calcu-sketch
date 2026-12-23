@@ -40,15 +40,20 @@ export function Lang() {
       <SkButton w={w} h={96} seed={4} fill="#d9ecff" label="English" testid="first-en" onPress={pick('en')}>
         <span class="first-lang">English</span>
       </SkButton>
+      {/* For a player who comes back: on a new iPad, or after the game was removed. No language is chosen yet. */}
       <SkButton
         w={w}
-        h={54}
+        h={82}
         seed={6}
-        label="Een backup terugzetten · Put a backup back"
+        label="Al eerder gespeeld? Reservekopie terugzetten · Played before? Restore a backup"
         testid="first-backup"
         onPress={() => go({ name: 'parent' })}
       >
-        <span class="first-backup">Reservekopie terugzetten · Put a backup back</span>
+        <span class="first-backup">
+          Al eerder gespeeld? Reservekopie terugzetten
+          <br />
+          Played before? Restore a backup
+        </span>
       </SkButton>
     </div>
   );
