@@ -87,7 +87,7 @@ export type DivVerdict =
        * What happens next: the same step again; the bare problem opens up at level 4; the chunk reopens as
        * a small monster; or the answer in front of the rest is asked again.
        */
-      then: 'retry' | 'reopen' | 'sub' | 'back';
+      next: 'retry' | 'reopen' | 'sub' | 'back';
     };
 
 /** What a completed step changed, for the screen to act out. */
@@ -250,9 +250,9 @@ export function judgeDivision(state: DivState, typed: number): DivVerdict {
   const { divisor } = d;
   const wrong = (
     c: { error: ErrorType; actOut: ActOut },
-    then: 'retry' | 'reopen' | 'sub' | 'back',
+    next: 'retry' | 'reopen' | 'sub' | 'back',
     leftover = 0,
-  ): DivVerdict => ({ result: 'wrong', error: c.error, actOut: c.actOut, leftover, then });
+  ): DivVerdict => ({ result: 'wrong', error: c.error, actOut: c.actOut, leftover, next });
   const right: DivVerdict = { result: 'right', tidy: false };
 
   switch (d.phase) {

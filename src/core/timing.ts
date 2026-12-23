@@ -189,19 +189,20 @@ export function eventsMs(events: readonly SessionEvent[]): number {
   return total;
 }
 
+/** What the builder assumes a single sum takes at a support level, answer and act-out together. */
+export function estimateFactMs(support: Support, rows = 5): number {
+  const t = TIMING;
+  const answer =
+    support === 'see' ? t.plan.answerSeeMs : support === 'half' ? t.plan.answerHalfMs : t.plan.answerBareMs;
+  return answer + rightFactMs(support, rows) + t.nextSumMs;
+}
+
 /** What the builder assumes one problem takes, answer and act-out together, when it plans a page. */
 export function estimateMs(spec: ProblemSpec): number {
   const t = TIMING;
   switch (spec.kind) {
-    case 'fact': {
-      const answer =
-        spec.support === 'see'
-          ? t.plan.answerSeeMs
-          : spec.support === 'half'
-            ? t.plan.answerHalfMs
-            : t.plan.answerBareMs;
-      return answer + rightFactMs(spec.support, spec.op === 'mul' ? spec.x : 5) + t.nextSumMs;
-    }
+    case 'fact':
+      return estimateFactMs(spec.support, spec.op === 'mul' ? spec.x : 5);
     case 'splitMul':
       return 3 * t.plan.answerStepMs + 2 * t.right.partMs + t.right.totalMs + t.nextSumMs;
     case 'ladder':

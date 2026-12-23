@@ -246,7 +246,7 @@ export function judgeStep(p: ProblemState, typed: number): Verdict {
     error: c.error,
     actOut: c.actOut,
     leftover: 0,
-    then: 'retry',
+    next: 'retry',
   });
 
   switch (spec.kind) {
