@@ -189,4 +189,5 @@ export const nl: Record<Key, string> = {
   'play.back': 'Terug naar mijn bladzijden',
   'page.mini.intro': 'Drie sommen, en je tekening wordt wakker!',
   'page.mini.done': 'Hij leeft! Kijk, hij knippert naar je.',
+  'play.resume': 'We gaan verder waar we waren.',
 };

@@ -226,7 +226,7 @@ export class PlayScene implements Scene {
       const own = `page.${this.page.id}.intro`;
       const text = say(own in tableOf('en') ? (own as Key) : 'play.intro');
       await this.beat(readingMs(text));
-    }
+    } else say('play.resume');
     if (events.length) await this.play(events);
     else {
       this.showSum();

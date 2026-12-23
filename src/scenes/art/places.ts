@@ -60,7 +60,7 @@ export function castleArt(): Art {
   }
   hill.push([880, 660], [120, 660]);
   art.shape(hill, { fill: C.greenDark, gap: 10, w: 11, angle: -30, smooth: false });
-  castle(art, 500, 462, 1.25);
+  castle(art, 500, 492, 1.3);
   art.tree(90, 562, 120);
   art.tree(930, 562, 104);
   art.tufts(26, { x: 20, y: 700, w: 960, h: 300 });

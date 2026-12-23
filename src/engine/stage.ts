@@ -81,6 +81,13 @@ export class Stage {
   private pumping = false;
   private insets: () => Partial<Insets>;
   private downs = new Map<number, { x: number; y: number; t: number; moved: boolean }>();
+  /** The window size and insets the layout was last computed with, and when they were last looked at. */
+  private insetsUsed = '';
+  private insetsAt = 0;
+
+  private windowNow(insets: Partial<Insets>): string {
+    return `${window.innerWidth}x${window.innerHeight} ${JSON.stringify(insets)}`;
+  }
 
   constructor(canvas: HTMLCanvasElement, options: StageOptions = {}) {
     this.canvas = canvas;
@@ -101,7 +108,9 @@ export class Stage {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-    this.layout = computeLayout(w, h, { leftHanded: this.leftHanded, insets: this.insets() });
+    const insets = this.insets();
+    this.insetsUsed = this.windowNow(insets);
+    this.layout = computeLayout(w, h, { leftHanded: this.leftHanded, insets });
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.canvas.style.width = `${w}px`;
@@ -209,6 +218,11 @@ export class Stage {
       this.last = ts;
       this.frameTimes.push(real);
       if (this.frameTimes.length > 120) this.frameTimes.shift();
+      // the system can report its status bar or the window's size late, without a resize event
+      if (ts - this.insetsAt > 500) {
+        this.insetsAt = ts;
+        if (this.windowNow(this.insets()) !== this.insetsUsed) this.resize();
+      }
       this.advance(real * this.speed);
       this.draw();
       this.raf = requestAnimationFrame(frame);

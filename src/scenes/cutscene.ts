@@ -48,9 +48,10 @@ export class CutScene implements Scene {
     if (def.blot) {
       const b = new Blot(936);
       b.x = 500;
-      b.y = 250;
-      b.rx = 230;
-      b.ry = 120;
+      // asleep on top of his castle: the towers and the wall stay in sight underneath him
+      b.y = 150;
+      b.rx = 226;
+      b.ry = 104;
       b.mood = 'asleep';
       b.belly = '936';
       this.blot = b;

@@ -183,6 +183,7 @@ export const en = {
   'play.back': 'Back to my pages',
   'page.mini.intro': 'Three sums, and your drawing wakes up!',
   'page.mini.done': "It's alive! Look, it is blinking at you.",
+  'play.resume': 'On we go, right where we stopped.',
 } as const;
 
 export type Key = keyof typeof en;
