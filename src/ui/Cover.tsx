@@ -25,6 +25,8 @@ export function Cover() {
   });
   const bw = Math.min(p.w - 20, 380);
   const land = l.orientation === 'landscape';
+  // the third way in, once the first ten minutes are behind the player: the bubble makes room for it
+  const backDoor = modeReleased('club') && settings.value.intro >= INTRO.cover;
   return (
     <>
       <button
@@ -75,12 +77,12 @@ export function Cover() {
       >
         <Stip size={land ? 150 : 120} />
         <Bubble
-          w={land ? bw : Math.min(p.w - 220, 460)}
+          w={land ? bw : Math.min(p.w - (backDoor ? 350 : 170), 460)}
           h={land ? 150 : 130}
           text={t(line)}
           testid="cover-line"
         />
-        {modeReleased('club') && settings.value.intro >= INTRO.cover && (
+        {backDoor && (
           <SkButton
             w={land ? Math.min(p.w - 40, 240) : 170}
             h={64}
