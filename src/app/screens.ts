@@ -12,7 +12,7 @@ import { MapScene } from '../scenes/map';
 import { PlayScene } from '../scenes/play';
 import { StudioScene } from '../scenes/studio';
 import { afterScene, isReleased, mapLine, PAGE_DRAWINGS } from './flow';
-import { story } from './game';
+import { resolvePage, story } from './game';
 import { type Screen, screen } from './nav';
 import { ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
 import { say } from './talk';
@@ -51,10 +51,11 @@ function makeScene(s: Screen): Scene {
     case 'play': {
       const helper = own('helper', 'helper');
       const ask = PAGE_DRAWINGS[s.page];
-      return new PlayScene(s.page, {
+      return new PlayScene(resolvePage(s.page), {
         hero: getDrawing('hero') ? own('hero', 'hero') : null,
         helper,
         stamp: ask ? own(ask.id, ask.kind) : helper,
+        wake: (s.wake && getDrawing(s.wake)) || null,
       });
     }
     case 'scene': {

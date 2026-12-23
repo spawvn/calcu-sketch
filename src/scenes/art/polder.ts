@@ -161,8 +161,17 @@ function detour(art: Art): void {
   reeds(art, [90, 330, 560, 900], 1000);
 }
 
+/** The page where a drawing is brought to life: the sketchbook's own paper, and a little weather. */
+function bringToLife(art: Art): void {
+  art.sun(872, 112, 44);
+  art.cloud(140, 108, 0.62);
+  art.ground(930, C.yellow);
+  tulips(art, [70, 180, 820, 940], 986);
+}
+
 const THEMES: Record<string, (art: Art) => void> = {
   'blank-page': blankPage,
+  'bring-to-life': bringToLife,
   meadow,
   cows,
   'vegetable-garden': garden,

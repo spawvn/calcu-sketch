@@ -178,6 +178,11 @@ export const en = {
   'parent.sound.voice': 'Dot reads aloud',
   'parent.sound.which': 'Voice',
   'parent.sound.auto': 'Chosen by the game',
+  'pages.wake': 'Bring to life',
+  'pages.alive': 'Alive!',
+  'play.back': 'Back to my pages',
+  'page.mini.intro': 'Three sums, and your drawing wakes up!',
+  'page.mini.done': "It's alive! Look, it is blinking at you.",
 } as const;
 
 export type Key = keyof typeof en;

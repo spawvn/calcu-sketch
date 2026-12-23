@@ -495,10 +495,10 @@ export class StampView {
     const a = this.area;
     const size = 84;
     for (let i = 0; i < n; i++) {
-      const s = this.newStamp(
-        a.x + ((i * 0.618034) % 1) * a.w,
-        a.y + a.h * (0.3 + ((i * 0.381966) % 1) * 0.65),
-      );
+      // scattered, but the same every time: two unrelated sequences for across and down
+      const across = (i * 0.618034 + 0.13) % 1;
+      const down = Math.abs((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1);
+      const s = this.newStamp(a.x + across * a.w, a.y + a.h * (0.3 + down * 0.65));
       s.size = size;
       s.alpha = 0;
       const y0 = s.y;

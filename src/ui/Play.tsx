@@ -3,7 +3,7 @@ import { layout } from '../app/state';
 import { caption } from '../app/talk';
 import { PAGE_W, type Rect } from '../core/layout';
 import type { StepView } from '../core/session';
-import { t } from '../i18n';
+import { type Key, t } from '../i18n';
 import { CHAPTER_COLOUR } from '../scenes/art/polder';
 import type { PlayScene } from '../scenes/play';
 import { SkButton } from './Button';
@@ -36,10 +36,12 @@ export function Play({
   scene,
   onLeave,
   onDone,
+  nextLabel = 'play.next',
 }: {
   scene: PlayScene;
   onLeave: () => void;
   onDone: () => void;
+  nextLabel?: Key;
 }) {
   const l = layout.value;
   const v = scene.card.value;
@@ -155,11 +157,11 @@ export function Play({
             h={92}
             seed={31}
             fill="#8fdc78"
-            label={t('play.next')}
+            label={t(nextLabel)}
             testid="play-next"
             onPress={onDone}
           >
-            <span class="next-label">{t('play.next')}</span>
+            <span class="next-label">{t(nextLabel)}</span>
           </SkButton>
         </div>
       ) : (

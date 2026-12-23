@@ -168,4 +168,38 @@ test.describe('the story', () => {
     await toChapterTwo();
     await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'true');
   });
+
+  test("bring to life: three sums wake a drawing from the player's own pages, and it stays awake", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    await page.getByTestId('door-pages').click();
+    await page.getByTestId('page-new').click();
+    await expect.poll(() => screenName(page)).toBe('studio');
+    await page.getByTestId('surprise').click();
+    await page.getByTestId('done').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+    // a still picture: it can be brought to life
+    await expect(page.getByTestId('page-alive-0')).toHaveCount(0);
+    await page.getByTestId('page-wake-0').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    const first = await untilReady(page);
+    expect(first.dabs).toEqual({ planned: 3, filled: 0 });
+    expect(await playPage(page)).toBe(3);
+    await expect(page.getByTestId('caption')).toContainText('leeft');
+    await page.getByTestId('play-next').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+    await expect(page.getByTestId('page-alive-0')).toBeVisible();
+    await expect(page.getByTestId('page-wake-0')).toHaveCount(0);
+    // the mini page is not a page of the story
+    expect((await story(page)).done).not.toContain('mini');
+    await page.reload();
+    await settle(page);
+    await page.getByTestId('door-pages').click();
+    await expect(page.getByTestId('page-alive-0')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

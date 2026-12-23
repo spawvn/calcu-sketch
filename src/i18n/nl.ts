@@ -184,4 +184,9 @@ export const nl: Record<Key, string> = {
   'parent.sound.voice': 'Stip leest voor',
   'parent.sound.which': 'Stem',
   'parent.sound.auto': 'Gekozen door het spel',
+  'pages.wake': 'Tot leven wekken',
+  'pages.alive': 'Leeft!',
+  'play.back': 'Terug naar mijn bladzijden',
+  'page.mini.intro': 'Drie sommen, en je tekening wordt wakker!',
+  'page.mini.done': 'Hij leeft! Kijk, hij knippert naar je.',
 };

@@ -57,13 +57,14 @@ export function App({ stage }: { stage: Stage }) {
       )}
       {s.name === 'play' && (
         <Play
-          key={s.page}
+          key={`${s.page}:${s.wake ?? ''}`}
           scene={sh.scene as PlayScene}
           onLeave={() => {
             leavePage();
-            leaveToMap();
+            leaveToMap(s.page);
           }}
           onDone={() => afterPage(s.page)}
+          nextLabel={s.page === 'mini' ? 'play.back' : 'play.next'}
         />
       )}
       {s.name === 'lang' && <Lang />}

@@ -16,7 +16,8 @@ export type Screen =
   | { name: 'map'; news?: MapNews }
   | { name: 'parent' }
   /** A page of the adventure, by its id (`p0`, `c1p1` …). */
-  | { name: 'play'; page: string }
+  /** `wake` is the free-page drawing that three sums bring to life (the mini page). */
+  | { name: 'play'; page: string; wake?: string }
   | { name: 'lab' }
   | { name: 'demo' };
 

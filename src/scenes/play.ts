@@ -5,8 +5,8 @@
  */
 import { signal } from '@preact/signals';
 import { addMathsTime, askHint, beginPage, giveAnswer, markTool, session, view } from '../app/game';
+import { saveDrawing } from '../app/services';
 import { newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
-import { pageById } from '../content/curriculum';
 import type { ErrorType } from '../core/errors';
 import type { SessionEvent } from '../core/events';
 import type { HintMove } from '../core/hints';
@@ -102,6 +102,8 @@ export interface PlayDrawings {
   helper: Drawing;
   /** What is stamped on this page: the helper, or something drawn for the page. */
   stamp: Drawing;
+  /** A still picture from the player's own pages that this page brings to life. */
+  wake?: Drawing | null;
 }
 
 export class PlayScene implements Scene {
@@ -135,6 +137,8 @@ export class PlayScene implements Scene {
   private hero: Living | null;
   private helper: Living;
   private boss: Blot | null = null;
+  /** The drawing a mini page wakes up. */
+  private sleeper: Living | null = null;
   private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
   private spots: Spot[] = [];
   private spotPlan: Spot[] = [];
@@ -149,8 +153,16 @@ export class PlayScene implements Scene {
     tumble: () => sfx('tumble'),
   };
 
-  constructor(pageId: string, drawings: PlayDrawings) {
-    this.page = pageById(pageId);
+  constructor(page: PageDef, drawings: PlayDrawings) {
+    this.page = page;
+    if (drawings.wake) {
+      const w = new Living(drawings.wake, this.frames);
+      w.alive = drawings.wake.alive;
+      w.size = 212;
+      w.x = 500;
+      w.y = 262;
+      this.sleeper = w;
+    }
     this.stamp = new StampView(this.frames, drawings.stamp, AREA);
     this.stamp.clear();
     this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
@@ -187,7 +199,7 @@ export class PlayScene implements Scene {
     this.layers = new RevealLayers(stage, pageArt(this.page.theme).props, 3 + this.page.chapter);
     const open = session.peek();
     const resumed = !!open && open.page.id === this.page.id && !open.finished;
-    const events = beginPage(this.page.id);
+    const events = beginPage(this.page);
     const s = session.peek();
     const filled = s ? s.dabs.halves / 2 : 0;
     this.dabs.value = { planned: s?.dabs.planned ?? 0, filled };
@@ -513,14 +525,38 @@ export class PlayScene implements Scene {
     this.stamp.clear();
     this.mood.value = 'wow';
     if (this.boss) await this.bossWakes(scope);
+    if (this.sleeper) await this.wakes(this.sleeper, scope);
     sfx('win');
     const own = `page.${this.page.id}.done`;
     say(this.boss ? 'play.done.boss' : own in tableOf('en') ? (own as Key) : 'play.done');
     void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
-    void this.stamp.celebrate(scope);
+    // on a mini page the woken drawing has the page to itself
+    if (!this.sleeper) void this.stamp.celebrate(scope);
     await this.layers?.revealAll(scope, 1500);
     this.done.value = { cutShort };
+  }
+
+  // ---------- bring to life ----------
+
+  /** The still picture walks to the middle of the page, draws itself again and opens its eyes. */
+  private async wakes(w: Living, scope: Scope): Promise<void> {
+    const s0 = w.size;
+    const y0 = w.y;
+    await scope.run(
+      700,
+      (k) => {
+        w.size = s0 + (430 - s0) * k;
+        w.y = y0 + (800 - y0) * k;
+      },
+      ease.inOutQuad,
+    );
+    sfx('wake');
+    await w.drawItself(scope);
+    w.alive = true;
+    if (!w.drawing.alive) saveDrawing({ ...w.drawing, alive: true });
+    sfx('pop');
+    await w.react(scope, 'cheer');
   }
 
   // ---------- Snurk ----------
@@ -572,6 +608,7 @@ export class PlayScene implements Scene {
     this.stamp.update(dt);
     this.hero?.update(dt);
     this.helper.update(dt);
+    this.sleeper?.update(dt);
     this.boss?.update(dt);
   }
 
@@ -591,6 +628,7 @@ export class PlayScene implements Scene {
         });
       }
     }
+    this.sleeper?.draw(ctx, stage.pagePixelScale);
     this.stamp.draw(ctx, stage.pagePixelScale);
     this.helper.draw(ctx, stage.pagePixelScale);
     this.hero?.draw(ctx, stage.pagePixelScale);

@@ -128,6 +128,11 @@ function countPage(): boolean {
 /** "Turn the page": the page in hand is finished. */
 export function afterPage(id: string): void {
   const events = endPage();
+  if (id === 'mini') {
+    // a drawing was brought to life: back to the player's own pages
+    go({ name: 'pages' });
+    return;
+  }
   if (id === 'p0' && settings.peek().intro === INTRO.stamp) {
     advanceIntro();
     return;
@@ -143,8 +148,9 @@ export function afterPage(id: string): void {
 }
 
 /** Leaving a page halfway: it waits on the map. */
-export function leaveToMap(): void {
-  go(settings.peek().intro < INTRO.done ? { name: 'cover' } : { name: 'map' });
+export function leaveToMap(from?: string): void {
+  if (from === 'mini') go({ name: 'pages' });
+  else go(settings.peek().intro < INTRO.done ? { name: 'cover' } : { name: 'map' });
 }
 
 /** True when the story's next page can be played in this build. */

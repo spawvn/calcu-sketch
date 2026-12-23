@@ -91,7 +91,26 @@ export function Pages() {
                 if (el) el.replaceChildren(thumb(d, tileW - 12, tileH - 12));
               }}
             />
+            {d.alive && (
+              <span class="tile-alive" data-testid={`page-alive-${i}`} title={t('pages.alive')}>
+                <Icon name="life" size={30} />
+              </span>
+            )}
             <div class="tile-tools">
+              {!d.alive && (
+                <SkButton
+                  w={46}
+                  h={46}
+                  seed={400 + i}
+                  r={10}
+                  fill="#fff3b0"
+                  label={t('pages.wake')}
+                  testid={`page-wake-${i}`}
+                  onPress={() => go({ name: 'play', page: 'mini', wake: d.id })}
+                >
+                  <Icon name="life" size={28} />
+                </SkButton>
+              )}
               <SkButton
                 w={46}
                 h={46}
