@@ -338,10 +338,14 @@ describe('chapter 6 and the parent switches', () => {
     expect(result.story.done).toEqual(story.done);
     expect(result.learner.facts).toEqual(learner.facts);
     expect(result.events).toEqual([{ type: 'chapterOpened', chapter: 4, moreSupport: false }]);
-    // Going back to redo something works the same way, also after the ending.
+    // Going back to redo something works the same way, also after the ending. A story that has ended stays
+    // ended, so the back pages the ending opened do not shut again; the last boss ends it once more.
     const ended = finishStoryPage(upToBoss(5), newLearner(), 'c5boss').story;
     const redo = unlockChapter(ended, learner, 2);
-    expect(redo.story).toMatchObject({ next: 'c2p1', ended: false });
+    expect(redo.story).toMatchObject({ next: 'c2p1', ended: true });
+    expect(chapter6Open(redo.story)).toBe(true);
+    const again = finishStoryPage({ ...redo.story, next: 'c5boss' }, newLearner(), 'c5boss').story;
+    expect(again).toMatchObject({ next: null, ended: true });
     expect(unlockChapter(story, learner, 6).story).toBe(story);
     expect(unlockChapter(story, learner, 0).story).toBe(story);
   });

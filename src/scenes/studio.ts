@@ -89,6 +89,9 @@ export class StudioScene implements Scene {
     return isEmpty(this.drawing);
   }
 
+  /** Where the marks of the last surprise sit in the drawing, for the next one to take their place. */
+  private surprised: { start: number; end: number } | null = null;
+
   /** "Surprise me" never draws over the player's own work: only on an empty page, or over another surprise. */
   get canSurprise(): boolean {
     return this.empty || this.drawing.builtin;
@@ -260,14 +263,17 @@ export class StudioScene implements Scene {
     const own = d.kind === 'hero' || d.kind === 'helper' || d.kind === 'name';
     const doodle = doodleFor(own ? d.id : 'creature', seed);
     const now = Date.now();
-    if (d.builtin || d.marks.length === 0) {
-      // one surprise takes the place of another: nothing of the player's own is on this page
-      d.marks = [];
-      d.redo = [];
-    } else clear(d, now);
+    // A surprise never takes the player's marks away: what was on the page is wiped by a mark like any
+    // other, so undo walks back through it. Only the doodle of the surprise just before, with nothing done
+    // since, is taken back: tapping the button twenty times must not leave twenty doodles in the drawing.
+    const last = this.surprised;
+    if (last && d.builtin && d.marks.length === last.end) d.marks.length = last.start;
+    const start = d.marks.length;
+    if (d.marks.length > 0) clear(d, now);
     for (const m of doodle.marks) addMark(d, m, now);
     d.move = doodle.move;
     d.builtin = true;
+    this.surprised = { start, end: d.marks.length };
     this.touched();
     this.busy.value = true;
     this.replay = 0;

@@ -217,12 +217,13 @@ export function openChapter6Early(story: StoryState): StoryState {
 
 /**
  * Chapter unlock: puts the story at the first page of a chapter, to skip ahead or to redo something.
- * Maths progress is left alone; the pages in between are not marked as finished.
+ * Maths progress is left alone; the pages in between are not marked as finished. A story that has ended
+ * stays ended: doing a place again must not shut the back pages that the ending opened.
  */
 export function unlockChapter(story: StoryState, learner: Learner, chapter: number): StoryResult {
   if (!Number.isInteger(chapter) || chapter < 1 || chapter > STORY_CHAPTERS)
     return { story, learner, events: [] };
-  const s: StoryState = { ...story, ended: false, moreSupport: story.moreSupport.slice() };
+  const s: StoryState = { ...story, moreSupport: story.moreSupport.slice() };
   const l = draftLearner(learner);
   const events: StoryEvent[] = [];
   openChapter(s, l, chapter, story.moreSupport.includes(chapter), events);

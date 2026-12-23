@@ -8,7 +8,7 @@ import { CHAPTER_6_PAGES, chapter6Open, nextChapter6Page } from '../core/story';
 import { type Drawing, type DrawingKind, isEmpty } from '../draw/model';
 import type { Key } from '../i18n';
 import { TRICKS } from '../scenes/club';
-import { clockNow, endPage, skipPrologue, story } from './game';
+import { clockNow, endPage, skipPrologue, story, whenPageFinished } from './game';
 import { go, type MapNews, type Screen } from './nav';
 import { allDrawings, getDrawing, settings, updateSettings } from './services';
 import { debugOn } from './state';
@@ -103,6 +103,7 @@ function advanceIntro(): void {
 
 /** A piece of story has been told to its end (or skipped). */
 export function afterScene(id: string): void {
+  if (id === 'ending' && !settings.peek().endingSeen) updateSettings({ endingSeen: true });
   const step = settings.peek().intro;
   if ((id === 'arrive' && step === INTRO.arrive) || (id === 'blot' && step === INTRO.blot)) advanceIntro();
   else go({ name: 'map' });
@@ -127,6 +128,9 @@ export function openAdventure(): boolean {
   else if (step < INTRO.done) {
     updateSettings({ intro: INTRO.blot });
     go(introScreen(INTRO.blot));
+  } else if (story.peek().ended && !settings.peek().endingSeen) {
+    // the last boss was beaten and the game was closed before the ending could play: it plays now
+    go({ name: 'scene', id: 'ending' });
   } else {
     skipPrologue();
     go({ name: 'map' });
@@ -182,9 +186,44 @@ function countPage(): boolean {
   return s.yawnAfter > 0 && pages % s.yawnAfter === 0;
 }
 
-/** "Turn the page": the page in hand is finished. */
+/**
+ * What the page finished last earned, for the screen that comes after it to tell. It is earned and written
+ * the moment the last answer is given: a player who puts the iPad down before "turn the page", or taps the
+ * arrow instead, has lost nothing.
+ */
+let earned: { page: string; trick: boolean; yawn: boolean } | null = null;
+
+whenPageFinished((id) => {
+  const got = { page: id, trick: false, yawn: false };
+  earned = got;
+  // bringing a drawing to life is its own reward, and the first stamp belongs to the first ten minutes
+  if (id === 'mini' || (id === 'p0' && settings.peek().intro === INTRO.stamp)) return;
+  if (id === 'daily') {
+    // one fresh page a day: the first time it is finished, the creatures learn a trick
+    const day = clockNow().day;
+    if (settings.peek().dailyDay !== day) {
+      updateSettings({ dailyDay: day });
+      got.trick = learnTrick();
+    }
+    countPage();
+    return;
+  }
+  if (CHAPTER_6_PAGES.includes(id)) {
+    countPage();
+    return;
+  }
+  // a boss cut down to size teaches the creatures a trick
+  if (/^c\dboss$/.test(id)) got.trick = learnTrick();
+  // the story is over: the ending is owed until it has been shown
+  if (id === 'c5boss') updateSettings({ endingSeen: false });
+  got.yawn = countPage();
+});
+
+/** "Turn the page": the page in hand is finished. Also the arrow on a finished page. */
 export function afterPage(id: string): void {
   const events = endPage();
+  const got = earned?.page === id ? earned : null;
+  earned = null;
   if (id === 'mini') {
     // a drawing was brought to life: back to the player's own pages
     go({ name: 'pages' });
@@ -195,33 +234,23 @@ export function afterPage(id: string): void {
     return;
   }
   if (id === 'daily') {
-    // one fresh page a day: the first time it is finished, the creatures learn a trick
-    const day = clockNow().day;
-    const first = settings.peek().dailyDay !== day;
-    if (first) updateSettings({ dailyDay: day });
-    countPage();
-    go({ name: 'back', news: { daily: true, trick: first && learnTrick() } });
+    go({ name: 'back', news: { daily: true, trick: got?.trick ?? false } });
     return;
   }
   if (CHAPTER_6_PAGES.includes(id)) {
-    countPage();
     go({ name: 'back', news: { leftovers: true } });
     return;
   }
-  // a boss cut down to size teaches the creatures a trick
-  if (/^c\dboss$/.test(id)) learnTrick();
   if (id === 'c5boss') {
     // the story is over: the ending, with everything the player drew
-    countPage();
     go({ name: 'scene', id: 'ending' });
     return;
   }
-  const yawn = countPage();
   const news: MapNews = {
     from: id,
     detour: events.some((e) => e.type === 'detour'),
     opened: events.reduce((c, e) => (e.type === 'chapterOpened' ? e.chapter : c), 0),
-    yawn,
+    yawn: got?.yawn ?? false,
   };
   go({ name: 'map', news });
 }

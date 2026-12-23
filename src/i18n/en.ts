@@ -58,7 +58,7 @@ export const en = {
   'parent.backup.saved': 'Backup saved.',
   'parent.backup.cancelled': 'No backup was saved.',
   'parent.backup.nostorage': 'This browser keeps nothing, so there is nothing to back up.',
-  'parent.import.inside': 'In this file: {drawings} drawings, {answers} answers, saved on {when}.',
+  'parent.import.inside': 'In this file, saved on {when}. Drawings: {drawings}. Answers: {answers}.',
   'parent.import.add': 'Add the drawings',
   'parent.import.add.why':
     'Drawings from the file are added. Nothing here is removed, and progress stays as it is.',
@@ -104,7 +104,7 @@ export const en = {
   'parent.kept.saved': 'The copy was saved as a file.',
   'parent.kept.back': 'Put this copy back',
   'parent.kept.ask':
-    'This puts back the copy of {when}: {drawings} drawings and {answers} answers. What is here now is kept as a copy first, so nothing is lost.',
+    'This puts back the copy of {when} (drawings: {drawings}, answers: {answers}). What is here now is kept as a copy first, so nothing is lost.',
   'parent.kept.ask.unknown':
     'This puts back the copy of {when}. What is here now is kept as a copy first, so nothing is lost.',
   'parent.week': 'This week',
@@ -197,6 +197,9 @@ export const en = {
   'parent.startover.yes': 'Yes, start over',
   'parent.startover.done':
     'The story and the maths progress are back at the beginning. The drawings are all still here.',
+  'parent.startover.nocopy':
+    'Nothing was changed: the copy of what is here now could not be kept, and without it there is no way back. Save a backup first, and check the free space on this iPad.',
+  'parent.kept.ask.startover': 'Drawings made since then stay.',
   'parent.language': 'Language',
   'play.leave': 'Back to the cover',
   'play.next': 'Turn the page',

@@ -38,6 +38,8 @@ interface Hooks {
       notation: boolean;
       voiceRate: number;
       yawnAfter: number;
+      endingSeen: boolean;
+      today: { day: number; pages: number };
     };
   };
   game: {

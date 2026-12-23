@@ -559,6 +559,106 @@ test.describe('the story', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the arrow on a finished page turns the page: the page is counted and the map tells the news', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    await page.getByTestId('door-adventure').click();
+    await page.getByTestId('map-next').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    await playPage(page);
+    await expect(page.getByTestId('play-next')).toBeVisible();
+    // not the green button: the little arrow in the corner
+    await page.getByTestId('play-leave').click();
+    await expect.poll(() => screenName(page)).toBe('map');
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-page', 'c1p2');
+    const kept = await page.evaluate(() => ({
+      pages: window.__cs.settings.value.today.pages,
+      open: window.__cs.game.session.value !== null,
+    }));
+    expect(kept).toEqual({ pages: 1, open: false });
+    // the hero walks on from the page just finished, as after the green button
+    const from = await page.evaluate(
+      () => (window.__cs.showing.value?.screen as { news?: { from?: string } } | undefined)?.news?.from ?? '',
+    );
+    expect(from).toBe('c1p1');
+    expect(errors).toEqual([]);
+  });
+
+  test('the last boss beaten and the game closed before the page is turned: the ending still plays, once', async ({
+    page,
+  }) => {
+    test.slow();
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => {
+      window.__cs.setAnswerMs(2500);
+      const g = window.__cs.game;
+      const done = ['p0'];
+      for (let c = 1; c <= 5; c++)
+        for (const p of ['p1', 'p2', 'p3', 'p4', 'boss'])
+          if (`c${c}${p}` !== 'c5boss') done.push(`c${c}${p}`);
+      g.story.value = { ...g.story.value, next: 'c5boss', done };
+      window.__cs.go({ name: 'play', page: 'c5boss' });
+    });
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    const tricks = await page.evaluate(() => window.__cs.settings.value.tricks);
+    await playPage(page);
+    expect((await playState(page)).done).toBe(true);
+    // closed while the Great Blot is still shrinking
+    await page.reload();
+    await settle(page);
+    expect(await story(page)).toMatchObject({ ended: true, next: null });
+    expect(await page.evaluate(() => window.__cs.settings.value)).toMatchObject({
+      tricks: tricks + 1,
+      endingSeen: false,
+    });
+    await page.getByTestId('door-adventure').click();
+    await expect.poll(() => screenName(page)).toBe('scene');
+    await expect(page.getByTestId('caption')).toContainText('Grote Klodder');
+    for (let n = 0; n < 8 && (await screenName(page)) === 'scene'; n++) {
+      await page.getByTestId('scene-next').click();
+      await page.waitForTimeout(150);
+    }
+    await expect.poll(() => screenName(page)).toBe('map');
+    expect(await page.evaluate(() => window.__cs.settings.value.endingSeen)).toBe(true);
+    // the next time the door leads to the map
+    await page.reload();
+    await settle(page);
+    await page.getByTestId('door-adventure').click();
+    await expect.poll(() => screenName(page)).toBe('map');
+    expect(errors).toEqual([]);
+  });
+
+  test('a drawing woken by its third sum stays awake when the game is closed during the show', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    await page.getByTestId('door-pages').click();
+    await page.getByTestId('page-new').click();
+    await expect.poll(() => screenName(page)).toBe('studio');
+    await page.getByTestId('surprise').click();
+    await page.getByTestId('done').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+    await page.getByTestId('page-wake-0').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    expect(await playPage(page)).toBe(3);
+    await expect(page.getByTestId('caption')).toContainText('leeft');
+    await page.reload();
+    await settle(page);
+    await page.getByTestId('door-pages').click();
+    await expect(page.getByTestId('page-alive-0')).toBeVisible();
+    await expect(page.getByTestId('page-wake-0')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('data from a newer version: the game does not start over it, and says what to do', async ({
     page,
   }) => {

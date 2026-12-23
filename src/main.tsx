@@ -6,6 +6,7 @@ import { PlayScene } from './scenes/play';
 import '@fontsource-variable/fredoka';
 import '@fontsource/patrick-hand';
 import './ui/styles.css';
+import { effect } from '@preact/signals';
 import { render } from 'preact';
 import { go, screen } from './app/nav';
 import { runScreens, showing } from './app/screens';
@@ -58,7 +59,8 @@ async function start(): Promise<void> {
       Object.assign((window as unknown as { __cs: object }).__cs, { ready: true, store: getStore() });
     return;
   }
-  stage.setLeftHanded(settings.value.leftHanded);
+  // the layout follows the setting, also when an import or a copy put back changes it under the page
+  effect(() => stage.setLeftHanded(settings.value.leftHanded));
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
   const jump = debugOn ? param('page') : null;
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });

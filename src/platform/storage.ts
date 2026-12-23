@@ -443,6 +443,9 @@ export class Store {
   /**
    * Puts a snapshot back. What is there now is snapshotted first, and that snapshot's id is returned (and
    * kept as "the last import"), so putting back can itself be undone. Null when nothing was changed.
+   *
+   * A copy from before a start-over is put back for its progress: a start-over keeps every drawing, so the
+   * drawings made or changed since then are added again on top of the copy's own.
    */
   async restoreSnapshot(id: number, at = Date.now()): Promise<number | null> {
     if (this.readOnly) return null;
@@ -450,8 +453,10 @@ export class Store {
     if (!snap) return null;
     const up = upgradeSave(snap.save);
     if (!up.ok) return null;
-    const before = await this.snapshot('import', at);
+    const now = snap.reason === 'start-over' ? await this.exportSave(new Date(at)) : null;
+    const before = await this.snapshot('import', at, now ?? undefined);
     await this.writeAll(up.save, { lastImportSnapshot: before });
+    if (now) await this.addDrawings({ ...now, game: up.save.game });
     return before;
   }
 

@@ -28,6 +28,8 @@ export interface Settings {
   tricks: number;
   /** The day (its number) whose daily page was finished last. */
   dailyDay: number;
+  /** False from the last answer of the last boss until the ending has been shown to its end. */
+  endingSeen: boolean;
   /** Less motion: no page turns, no shimmer in living drawings, less confetti. */
   calm: boolean;
   /** The school's written layout stands beside the monster from the first cut. Off: only once the method is on paper. */
@@ -51,6 +53,7 @@ const DEFAULTS: Settings = {
   today: { day: 0, pages: 0 },
   tricks: 1,
   dailyDay: 0,
+  endingSeen: true,
   calm: false,
   notation: true,
   voiceRate: 1,
@@ -109,6 +112,7 @@ export function readSettings(saved: unknown): Settings {
     today: { day: count(today.day, 0), pages: count(today.pages, 0) },
     tricks: Math.max(1, count(s.tricks, DEFAULTS.tricks)),
     dailyDay: count(s.dailyDay, 0),
+    endingSeen: s.endingSeen !== false,
     calm: bool('calm'),
     notation: bool('notation'),
     voiceRate: typeof s.voiceRate === 'number' && s.voiceRate >= 0.6 && s.voiceRate <= 1.5 ? s.voiceRate : 1,
@@ -268,6 +272,7 @@ export async function reloadDrawings(): Promise<void> {
   settings.value = readSettings(await store.get('settings'));
   lang.value = settings.value.lang ?? 'nl';
   setSound(settings.value.sound);
+  setCalm(settings.value.calm);
   drawingsRev.value++;
 }
 

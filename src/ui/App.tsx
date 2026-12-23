@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { afterPage, afterStudio, leaveToMap } from '../app/flow';
-import { leavePage } from '../app/game';
+import { leavePage, session } from '../app/game';
 import { showing } from '../app/screens';
 import { lookingAround, removeDrawing, trouble, writeFailed } from '../app/services';
 import { debugOn, layout } from '../app/state';
@@ -65,6 +65,8 @@ export function App({ stage }: { stage: Stage }) {
           key={`${s.page}:${s.wake ?? ''}`}
           scene={sh.scene as PlayScene}
           onLeave={() => {
+            // the arrow on a finished page is "turn the page": what comes after a page must not hang on one button
+            if (session.peek()?.finished) return afterPage(s.page);
             leavePage();
             leaveToMap(s.page);
           }}

@@ -133,8 +133,15 @@ test.describe('the grown-ups page', () => {
     // what was there before is kept, and can be put back
     const copy = page.getByTestId('kept').locator('li').first();
     await expect(copy).toContainText('opnieuw beginnen');
+    // starting over a game that was only just started over keeps no second copy: the first holds the real game
+    await page.getByTestId('start-over').click();
+    await page.getByTestId('sure-yes').click();
+    await expect(page.getByTestId('story-note')).toContainText('begin');
+    await expect(page.getByTestId('kept').locator('li')).toHaveCount(1);
     await copy.getByRole('button').nth(1).click();
     await expect(page.getByTestId('kept-ask')).toContainText('kopie');
+    // a start-over keeps every drawing, so its copy says that putting it back does too
+    await expect(page.getByTestId('kept-ask')).toContainText('blijven');
     await page.getByTestId('undo-yes').click();
     await expect.poll(async () => (await story(page)).next).toBe('c3p1');
     expect(errors).toEqual([]);

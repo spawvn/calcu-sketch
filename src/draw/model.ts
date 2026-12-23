@@ -118,6 +118,8 @@ export function undo(d: Drawing, now: number): boolean {
   const m = d.marks.pop();
   if (!m) return false;
   d.redo.push(m);
+  // stepping back can bring the player's own lines back from under a doodle: it is theirs from here on
+  d.builtin = false;
   touch(d, now);
   return true;
 }
@@ -126,6 +128,7 @@ export function redo(d: Drawing, now: number): boolean {
   const m = d.redo.pop();
   if (!m) return false;
   d.marks.push(m);
+  d.builtin = false;
   touch(d, now);
   return true;
 }

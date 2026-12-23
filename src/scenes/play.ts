@@ -1036,6 +1036,9 @@ export class PlayScene implements Scene {
 
   /** The still picture walks to the middle of the page, draws itself again and opens its eyes. */
   private async wakes(w: Living, scope: Scope): Promise<void> {
+    // the three sums are done: it is alive from now, whatever happens to the rest of the show
+    if (!w.drawing.alive)
+      saveDrawing({ ...w.drawing, alive: true, updated: Date.now(), rev: w.drawing.rev + 1 });
     const s0 = w.size;
     const y0 = w.y;
     await scope.run(
@@ -1049,8 +1052,6 @@ export class PlayScene implements Scene {
     sfx('wake');
     await w.drawItself(scope);
     w.alive = true;
-    if (!w.drawing.alive)
-      saveDrawing({ ...w.drawing, alive: true, updated: Date.now(), rev: w.drawing.rev + 1 });
     sfx('pop');
     await w.react(scope, 'cheer');
   }

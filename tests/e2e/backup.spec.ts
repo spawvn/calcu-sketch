@@ -66,7 +66,7 @@ test.describe('backups', () => {
 
     // "add the drawings": the newer drawing stays, and the older copy from the file is kept as a free page
     await pickFile(page, backup);
-    await expect(page.getByTestId('import-preview')).toContainText('1 drawings');
+    await expect(page.getByTestId('import-preview')).toContainText('Drawings: 1.');
     await page.getByTestId('import-add').click();
     await expect(page.getByTestId('parent-note')).toContainText(
       'Added: 0. Replaced by a newer copy: 0. Already here: 1.',
@@ -97,7 +97,7 @@ test.describe('backups', () => {
     await toParent(page);
     await page.getByTestId('backup-undo').click();
     // first the date and what comes back, then the choice
-    await expect(page.getByTestId('kept-ask')).toContainText('2 drawings');
+    await expect(page.getByTestId('kept-ask')).toContainText('drawings: 2,');
     await page.getByTestId('undo-yes').click();
     await expect(page.getByTestId('parent-note')).toContainText('as it was before the import');
     expect(await ids(page)).toEqual(after);

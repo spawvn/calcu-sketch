@@ -57,16 +57,26 @@ export function clockNow(now = Date.now()): Clock {
 }
 
 /**
- * Two pages can be left open at the same time: one of the story, and one of the others (bringing a drawing
- * to life, the back pages). Each has its own place in storage, so a side page never costs the player the
- * story page that was half done. `session` is the one on screen.
+ * Several pages can be left open at the same time: one of the story (`session`), one of the Leftovers, the
+ * page of the day (`side`), and the three sums that bring a drawing to life (`mini`). Each kind has its own
+ * place, so opening one never costs the player another that was half done. `session` is the one on screen.
+ * All but `mini` are kept in storage: three sums are not worth a place there.
  */
-type Slot = 'session' | 'side';
-const slotOf = (page: PageDef): Slot => (page.chapter <= 6 ? 'session' : 'side');
-const left: Record<Slot, PageSession | null> = { session: null, side: null };
+type Slot = 'session' | 'leftovers' | 'side' | 'mini';
+const KEPT: readonly Slot[] = ['session', 'leftovers', 'side'];
+const slotOf = (page: PageDef): Slot =>
+  page.id === 'mini' ? 'mini' : page.chapter <= 5 ? 'session' : page.chapter === 6 ? 'leftovers' : 'side';
+const left: Record<Slot, PageSession | null> = { session: null, leftovers: null, side: null, mini: null };
 let active: Slot = 'session';
 /** What the story did when the page in hand was finished, for the map to tell. */
 let news: StoryEvent[] = [];
+/** Told the moment a page is finished, with its last answer: what the page earns must not wait for a button. */
+let finished: (pageId: string) => void = () => {};
+export function whenPageFinished(fn: (pageId: string) => void): void {
+  finished = fn;
+}
+/** Every open page put down, in storage too. */
+const NO_PAGES = { session: null, leftovers: null, side: null } as const;
 
 function show(slot: Slot): void {
   if (slot === active) return;
@@ -82,36 +92,61 @@ function show(slot: Slot): void {
 export async function loadGame(): Promise<boolean> {
   const store = getStore();
   if (!store) return true;
-  const [l, s, p, q] = await Promise.all([
+  const [l, s, p, q, c6] = await Promise.all([
     store.get<Learner>('learner'),
     store.get<StoryState>('story'),
     store.get<PageSession>('session'),
     store.get<PageSession>('side'),
+    store.get<PageSession>('leftovers'),
   ]);
-  if (!readable({ learner: l, story: s, session: p, side: q })) return false;
+  if (!readable({ learner: l, story: s, session: p, side: q, leftovers: c6 })) return false;
   if (l) learner.value = { ...newLearner(), ...l };
   if (s) story.value = { ...newStory(), ...s };
   active = 'session';
   left.session = p ?? null;
-  left.side = q && !q.finished ? q : null;
+  left.leftovers = c6 ?? null;
+  left.side = q ?? null;
+  left.mini = null;
   news = [];
-  if (left.session?.finished) {
-    // the app went away between the last answer and the page being put down: the page still counts
-    const kv: Record<string, unknown> = { session: null };
-    settle(left.session.page.id, kv);
+  const kv: Record<string, unknown> = {};
+  // A save from before every kind of page had its own place: a page of the Leftovers waits with the story's
+  // page, the three sums of "bring to life" with today's page. Each goes where it now belongs.
+  if (left.session && slotOf(left.session.page) === 'leftovers') {
+    if (!left.leftovers) {
+      left.leftovers = left.session;
+      kv.leftovers = left.session;
+    }
     left.session = null;
-    news = [];
-    void store.commit(kv);
+    kv.session = null;
   }
+  if (left.side && slotOf(left.side.page) !== 'side') {
+    left.side = null;
+    kv.side = null;
+  }
+  // The app went away between the last answer and the page being put down. The page counted when its last
+  // answer was written, and what it earned was written then too: all that is left is to put it down.
+  for (const slot of KEPT) {
+    const open = left[slot];
+    if (!open?.finished) continue;
+    // a save from before the story moved on with the last answer: the page still counts, once
+    if (story.value.done.at(-1) !== open.page.id) settle(slot, open.page.id, kv);
+    left[slot] = null;
+    kv[slot] = null;
+  }
+  news = [];
+  if (Object.keys(kv).length > 0) void store.commit(kv);
   session.value = left.session;
   return true;
 }
 
 /** A finished page of the story moves the story on at once, in the same write as its last answer. */
-function settle(pageId: string, kv: Record<string, unknown>): void {
+function settle(slot: Slot, pageId: string, kv: Record<string, unknown>): void {
   // the story's next page, or a page of the Leftovers, which is played from the back pages in any order of days
-  const counts = story.value.next === pageId || CHAPTER_6_PAGES.includes(pageId);
-  if (active !== 'session' || !counts) return;
+  const counts =
+    slot === 'leftovers'
+      ? CHAPTER_6_PAGES.includes(pageId)
+      : slot === 'session' && story.value.next === pageId;
+  if (!counts) return;
   const res = finishStoryPage(story.value, learner.value, pageId);
   story.value = res.story;
   learner.value = res.learner;
@@ -123,15 +158,19 @@ function settle(pageId: string, kv: Record<string, unknown>): void {
 function keep(res: SessionResult): SessionEvent[] {
   learner.value = res.learner;
   session.value = res.session;
-  const kv: Record<string, unknown> = { learner: res.learner, [active]: res.session };
-  if (res.session.finished) settle(res.session.page.id, kv);
+  const kv: Record<string, unknown> = { learner: res.learner };
+  if (KEPT.includes(active)) kv[active] = res.session;
+  if (res.session.finished) {
+    settle(active, res.session.page.id, kv);
+    // tricks, the page of the day, the day's count: written now, in the same breath as the answer
+    finished(res.session.page.id);
+  }
   const log = res.events.flatMap((e) => (e.type === 'log' ? [e.entry] : []));
   // one transaction: the learner, the page and the log cannot disagree about whether an answer was given
   void getStore()?.commit(kv, log);
   return res.events;
 }
 
-/** Starts a page, or carries on with the one that was left open if it is the same page. */
 /** The page behind an id: a page of the story, or one of the pages that are made on the spot. */
 export function resolvePage(id: string): PageDef {
   if (id === 'mini') return miniPage();
@@ -139,13 +178,19 @@ export function resolvePage(id: string): PageDef {
   return pageById(id);
 }
 
+/** The day a page was started on: its id begins with that moment. */
+const startDay = (s: PageSession): number => clockNow(Number.parseInt(s.id, 36) || 0).day;
+
+/** Starts a page, or carries on with the one that was left open if it is the same page. */
 export function beginPage(page: PageDef): SessionEvent[] {
   show(slotOf(page));
   news = [];
   const open = session.value;
-  if (open && open.page.id === page.id && !open.finished) return [];
   const now = Date.now();
   const clock = clockNow(now);
+  // today's page is today's: one left half done on another day is not carried on with
+  const stale = page.id === 'daily' && !!open && startDay(open) !== clock.day;
+  if (open && open.page.id === page.id && !open.finished && !stale) return [];
   // the daily page is the same page all day; every other page is new each time it is opened
   const seed = page.id === 'daily' ? dailySeed(clock.day) : `${page.id}:${now}`;
   return keep(startPage(learner.value, page, clock, seed));
@@ -182,7 +227,7 @@ export function markTool(tool: Tool): void {
 export function endPage(): StoryEvent[] {
   session.value = null;
   left[active] = null;
-  void getStore()?.set(active, null);
+  if (KEPT.includes(active)) void getStore()?.set(active, null);
   const events = news;
   news = [];
   return events;
@@ -205,7 +250,7 @@ export function leavePage(): void {
   const s = session.value;
   news = [];
   // a finished page is not left open: its story has moved on, and it would only be offered again
-  if (s) void getStore()?.set(active, s.finished ? null : s);
+  if (s && KEPT.includes(active)) void getStore()?.set(active, s.finished ? null : s);
   if (s?.finished) {
     session.value = null;
     left[active] = null;
@@ -217,8 +262,7 @@ export async function reloadGame(): Promise<boolean> {
   learner.value = newLearner();
   story.value = newStory();
   session.value = null;
-  left.session = null;
-  left.side = null;
+  for (const slot of Object.keys(left) as Slot[]) left[slot] = null;
   active = 'session';
   news = [];
   return loadGame();
@@ -248,8 +292,7 @@ export async function readLog(): Promise<LogEntry[]> {
 /** No page is left open: the story or the learner has been changed under it. */
 function putPagesDown(): void {
   session.value = null;
-  left.session = null;
-  left.side = null;
+  for (const slot of Object.keys(left) as Slot[]) left[slot] = null;
   active = 'session';
   news = [];
 }
@@ -278,7 +321,7 @@ export function unlockTo(chapter: number): void {
   story.value = res.story;
   learner.value = res.learner;
   putPagesDown();
-  void getStore()?.commit({ story: res.story, learner: res.learner, session: null, side: null });
+  void getStore()?.commit({ story: res.story, learner: res.learner, ...NO_PAGES });
 }
 
 /** Opens the Leftovers before the story has ended, or closes them again. */
@@ -292,17 +335,28 @@ export function setLeftoversEarly(on: boolean): void {
  * What was there is kept as a copy first, so it can be put back. `keepIntro`: the first ten minutes are
  * behind the player, so the prologue's page counts as played.
  */
-export async function startAgain(keepIntro: boolean): Promise<void> {
+export async function startAgain(keepIntro: boolean): Promise<boolean> {
   const store = getStore();
-  try {
-    if (store && !store.readOnly) await store.snapshot('start-over');
-  } catch {
-    // without a copy the start-over still happens: it was asked for with a long press
-  }
   const fresh = startOver();
+  // A game that is exactly what a start-over leaves has nothing to keep: a second start-over in a row must
+  // not push the copy of the real game out of the few that are kept.
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const untouched =
+    same(learner.value, fresh.learner) &&
+    (same(story.value, fresh.story) ||
+      same(story.value, finishStoryPage(fresh.story, fresh.learner, PROLOGUE).story)) &&
+    KEPT.every((slot) => !left[slot]) &&
+    !session.value;
+  try {
+    if (store && !store.readOnly && !untouched) await store.snapshot('start-over');
+  } catch {
+    // no copy, no start-over: the page promises one, and a full iPad is exactly when it matters
+    return false;
+  }
   story.value = fresh.story;
   learner.value = fresh.learner;
   putPagesDown();
-  await store?.commit({ story: fresh.story, learner: fresh.learner, session: null, side: null });
+  await store?.commit({ story: fresh.story, learner: fresh.learner, ...NO_PAGES });
   if (keepIntro) skipPrologue();
+  return true;
 }

@@ -83,7 +83,7 @@ function makeScene(s: Screen): Scene {
         (c) => t(`place.${c}` as Key),
         s.news,
       );
-      const line = mapLine(s.news, scene.canGo, story.peek().ended);
+      const line = mapLine(s.news, scene.canGo, story.peek().ended && story.peek().next === null);
       say(line.key, line.place ? { place: t(`place.${line.place}` as Key) } : undefined);
       return scene;
     }

@@ -61,7 +61,7 @@ export const nl: Record<Key, string> = {
   'parent.backup.saved': 'Reservekopie bewaard.',
   'parent.backup.cancelled': 'Er is geen reservekopie bewaard.',
   'parent.backup.nostorage': 'Deze browser bewaart niets, dus er valt niets te bewaren.',
-  'parent.import.inside': 'In dit bestand: {drawings} tekeningen, {answers} antwoorden, bewaard op {when}.',
+  'parent.import.inside': 'In dit bestand, bewaard op {when}. Tekeningen: {drawings}. Antwoorden: {answers}.',
   'parent.import.add': 'Tekeningen toevoegen',
   'parent.import.add.why':
     'De tekeningen uit het bestand komen erbij. Hier wordt niets weggehaald en de voortgang blijft zoals die is.',
@@ -108,7 +108,7 @@ export const nl: Record<Key, string> = {
   'parent.kept.saved': 'De kopie is als bestand bewaard.',
   'parent.kept.back': 'Deze kopie terugzetten',
   'parent.kept.ask':
-    'Dit zet de kopie van {when} terug: {drawings} tekeningen en {answers} antwoorden. Wat er nu is wordt eerst als kopie bewaard, dus er gaat niets verloren.',
+    'Dit zet de kopie van {when} terug (tekeningen: {drawings}, antwoorden: {answers}). Wat er nu is wordt eerst als kopie bewaard, dus er gaat niets verloren.',
   'parent.kept.ask.unknown':
     'Dit zet de kopie van {when} terug. Wat er nu is wordt eerst als kopie bewaard, dus er gaat niets verloren.',
   'parent.week': 'Deze week',
@@ -201,6 +201,9 @@ export const nl: Record<Key, string> = {
   'parent.startover.yes': 'Ja, opnieuw beginnen',
   'parent.startover.done':
     'Het verhaal en de rekenvoortgang staan weer aan het begin. De tekeningen zijn er allemaal nog.',
+  'parent.startover.nocopy':
+    'Er is niets veranderd: de kopie van wat er nu is kon niet worden bewaard, en zonder die kopie is er geen weg terug. Bewaar eerst een reservekopie en kijk hoeveel ruimte er nog vrij is op deze iPad.',
+  'parent.kept.ask.startover': 'Tekeningen die daarna zijn gemaakt blijven.',
   'parent.language': 'Taal',
   'play.leave': 'Terug naar de kaft',
   'play.next': 'Sla de bladzijde om',

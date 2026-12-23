@@ -87,6 +87,8 @@ interface Asked {
   id: number;
   at: number;
   summary: SaveSummary | null;
+  /** A copy from before a start-over: the drawings made since are kept when it is put back. */
+  startOver: boolean;
 }
 
 export function Parent({ stage }: { stage: Stage }) {
@@ -126,8 +128,8 @@ export function Parent({ stage }: { stage: Stage }) {
   };
   const ask = async (id: number): Promise<void> => {
     const summary = await peekKept(id);
-    const at = (await listKept()).find((k) => k.id === id)?.at ?? Date.now();
-    setAsked({ id, at, summary });
+    const copy = (await listKept()).find((k) => k.id === id);
+    setAsked({ id, at: copy?.at ?? Date.now(), summary, startOver: copy?.reason === 'start-over' });
     setNote('');
   };
   const jump = (id: string) => () => document.getElementById(id)?.scrollIntoView({ block: 'start' });
@@ -322,6 +324,7 @@ export function Parent({ stage }: { stage: Stage }) {
                     answers: asked.summary.answers,
                   })
                 : t('parent.kept.ask.unknown', { when: when(asked.at) })}
+              {asked.startOver && ` ${t('parent.kept.ask.startover')}`}
             </p>
             <div class="prow">
               <button
@@ -402,183 +405,182 @@ export function Parent({ stage }: { stage: Stage }) {
           </>
         )}
 
-        <h2 class="num" id="p-settings">
-          {t('parent.settings')}
-        </h2>
-        <h3 class="num">{t('parent.language')}</h3>
-        <div class="prow">
-          {(['nl', 'en'] as const).map((code) => (
+        <fieldset class="pfield" disabled={busy}>
+          <h2 class="num" id="p-settings">
+            {t('parent.settings')}
+          </h2>
+          <h3 class="num">{t('parent.language')}</h3>
+          <div class="prow">
+            {(['nl', 'en'] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                class={`pbtn ${lang.value === code ? 'on' : ''}`}
+                data-testid={`lang-${code}`}
+                aria-pressed={lang.value === code}
+                onClick={() => updateSettings({ lang: code })}
+              >
+                {code === 'nl' ? 'Nederlands' : 'English'}
+              </button>
+            ))}
+          </div>
+
+          <h3 class="num">{t('parent.sound')}</h3>
+          <div class="prow">
             <button
-              key={code}
               type="button"
-              class={`pbtn ${lang.value === code ? 'on' : ''}`}
-              data-testid={`lang-${code}`}
-              aria-pressed={lang.value === code}
-              onClick={() => updateSettings({ lang: code })}
+              class={`pbtn ${settings.value.sound ? 'on' : ''}`}
+              data-testid="set-sound"
+              aria-pressed={settings.value.sound}
+              onClick={() => updateSettings({ sound: !settings.value.sound })}
             >
-              {code === 'nl' ? 'Nederlands' : 'English'}
+              {t('parent.sound.effects')}
             </button>
-          ))}
-        </div>
-
-        <h3 class="num">{t('parent.sound')}</h3>
-        <div class="prow">
-          <button
-            type="button"
-            class={`pbtn ${settings.value.sound ? 'on' : ''}`}
-            data-testid="set-sound"
-            aria-pressed={settings.value.sound}
-            onClick={() => updateSettings({ sound: !settings.value.sound })}
-          >
-            {t('parent.sound.effects')}
-          </button>
-          <button
-            type="button"
-            class={`pbtn ${settings.value.voice ? 'on' : ''}`}
-            data-testid="set-voice"
-            aria-pressed={settings.value.voice}
-            onClick={() => updateSettings({ voice: !settings.value.voice })}
-          >
-            {t('parent.sound.voice')}
-          </button>
-        </div>
-        {voices.length > 0 && (
-          <label class="prow">
-            {t('parent.sound.which')}
-            <select
-              class="pselect hit"
-              data-testid="set-voice-name"
-              value={settings.value.voiceName ?? ''}
-              onChange={(e) => updateSettings({ voiceName: (e.target as HTMLSelectElement).value || null })}
-            >
-              <option value="">{t('parent.sound.auto')}</option>
-              {voices
-                .filter((v) => v.lang.toLowerCase().startsWith(lang.value))
-                .map((v) => (
-                  <option key={v.name} value={v.name}>
-                    {v.name} ({v.lang})
-                  </option>
-                ))}
-            </select>
-          </label>
-        )}
-        <div class="prow">
-          <span class="plabel">{t('parent.sound.rate')}</span>
-          {RATES.map((r) => (
             <button
-              key={r.v}
               type="button"
-              class={`pbtn ${s.voiceRate === r.v ? 'on' : ''}`}
-              data-testid={`set-rate-${r.v}`}
-              aria-pressed={s.voiceRate === r.v}
-              onClick={() => updateSettings({ voiceRate: r.v })}
+              class={`pbtn ${settings.value.voice ? 'on' : ''}`}
+              data-testid="set-voice"
+              aria-pressed={settings.value.voice}
+              onClick={() => updateSettings({ voice: !settings.value.voice })}
             >
-              {t(r.key)}
+              {t('parent.sound.voice')}
             </button>
-          ))}
-        </div>
+          </div>
+          {voices.length > 0 && (
+            <label class="prow">
+              {t('parent.sound.which')}
+              <select
+                class="pselect hit"
+                data-testid="set-voice-name"
+                value={settings.value.voiceName ?? ''}
+                onChange={(e) => updateSettings({ voiceName: (e.target as HTMLSelectElement).value || null })}
+              >
+                <option value="">{t('parent.sound.auto')}</option>
+                {voices
+                  .filter((v) => v.lang.toLowerCase().startsWith(lang.value))
+                  .map((v) => (
+                    <option key={v.name} value={v.name}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          <div class="prow">
+            <span class="plabel">{t('parent.sound.rate')}</span>
+            {RATES.map((r) => (
+              <button
+                key={r.v}
+                type="button"
+                class={`pbtn ${s.voiceRate === r.v ? 'on' : ''}`}
+                data-testid={`set-rate-${r.v}`}
+                aria-pressed={s.voiceRate === r.v}
+                onClick={() => updateSettings({ voiceRate: r.v })}
+              >
+                {t(r.key)}
+              </button>
+            ))}
+          </div>
 
-        <h3 class="num">{t('parent.look')}</h3>
-        <div class="prow">
-          <button
-            type="button"
-            class={`pbtn ${s.leftHanded ? 'on' : ''}`}
-            data-testid="set-left"
-            aria-pressed={s.leftHanded}
-            onClick={() => {
-              updateSettings({ leftHanded: !s.leftHanded });
-              stage.setLeftHanded(!s.leftHanded);
-            }}
-          >
-            {t('parent.look.left')}
-          </button>
-          <button
-            type="button"
-            class={`pbtn ${s.calm ? 'on' : ''}`}
-            data-testid="set-calm"
-            aria-pressed={s.calm}
-            onClick={() => updateSettings({ calm: !s.calm })}
-          >
-            {t('parent.look.calm')}
-          </button>
-          <button
-            type="button"
-            class={`pbtn ${s.notation ? 'on' : ''}`}
-            data-testid="set-notation"
-            aria-pressed={s.notation}
-            onClick={() => updateSettings({ notation: !s.notation })}
-          >
-            {t('parent.look.notation')}
-          </button>
-        </div>
-        <p>{t('parent.look.why')}</p>
+          <h3 class="num">{t('parent.look')}</h3>
+          <div class="prow">
+            <button
+              type="button"
+              class={`pbtn ${s.leftHanded ? 'on' : ''}`}
+              data-testid="set-left"
+              aria-pressed={s.leftHanded}
+              onClick={() => updateSettings({ leftHanded: !s.leftHanded })}
+            >
+              {t('parent.look.left')}
+            </button>
+            <button
+              type="button"
+              class={`pbtn ${s.calm ? 'on' : ''}`}
+              data-testid="set-calm"
+              aria-pressed={s.calm}
+              onClick={() => updateSettings({ calm: !s.calm })}
+            >
+              {t('parent.look.calm')}
+            </button>
+            <button
+              type="button"
+              class={`pbtn ${s.notation ? 'on' : ''}`}
+              data-testid="set-notation"
+              aria-pressed={s.notation}
+              onClick={() => updateSettings({ notation: !s.notation })}
+            >
+              {t('parent.look.notation')}
+            </button>
+          </div>
+          <p>{t('parent.look.why')}</p>
 
-        <h3 class="num">{t('parent.practice')}</h3>
-        <p>{t('parent.practice.known')}</p>
-        <div class="prow">
-          {TABLES.map((n) => {
-            const known = tableKnown(n);
-            return (
+          <h3 class="num">{t('parent.practice')}</h3>
+          <p>{t('parent.practice.known')}</p>
+          <div class="prow">
+            {TABLES.map((n) => {
+              const known = tableKnown(n);
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  class={`pbtn round ${known ? 'on' : ''}`}
+                  data-testid={`know-${n}`}
+                  aria-pressed={known}
+                  disabled={known}
+                  onClick={() => tickTables([n])}
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+          <p>{t('parent.practice.focus')}</p>
+          <div class="prow">
+            {TABLES.map((n) => {
+              const on = focus.includes(n);
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  class={`pbtn round ${on ? 'on' : ''}`}
+                  data-testid={`focus-${n}`}
+                  aria-pressed={on}
+                  onClick={() => focusOn(on ? focus.filter((x) => x !== n) : [...focus, n])}
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+          <p>{t('parent.practice.yawn')}</p>
+          <div class="prow">
+            {YAWNS.map((n) => (
               <button
                 key={n}
                 type="button"
-                class={`pbtn round ${known ? 'on' : ''}`}
-                data-testid={`know-${n}`}
-                aria-pressed={known}
-                disabled={known}
-                onClick={() => tickTables([n])}
+                class={`pbtn ${s.yawnAfter === n ? 'on' : ''}`}
+                data-testid={`set-yawn-${n}`}
+                aria-pressed={s.yawnAfter === n}
+                onClick={() => updateSettings({ yawnAfter: n })}
               >
-                {n}
+                {n === 0 ? t('parent.practice.yawn.never') : t('parent.practice.yawn.n', { n })}
               </button>
-            );
-          })}
-        </div>
-        <p>{t('parent.practice.focus')}</p>
-        <div class="prow">
-          {TABLES.map((n) => {
-            const on = focus.includes(n);
-            return (
-              <button
-                key={n}
-                type="button"
-                class={`pbtn round ${on ? 'on' : ''}`}
-                data-testid={`focus-${n}`}
-                aria-pressed={on}
-                onClick={() => focusOn(on ? focus.filter((x) => x !== n) : [...focus, n])}
-              >
-                {n}
-              </button>
-            );
-          })}
-        </div>
-        <p>{t('parent.practice.yawn')}</p>
-        <div class="prow">
-          {YAWNS.map((n) => (
+            ))}
+          </div>
+          <div class="prow">
             <button
-              key={n}
               type="button"
-              class={`pbtn ${s.yawnAfter === n ? 'on' : ''}`}
-              data-testid={`set-yawn-${n}`}
-              aria-pressed={s.yawnAfter === n}
-              onClick={() => updateSettings({ yawnAfter: n })}
+              class={`pbtn ${st.chapter6Early || st.ended ? 'on' : ''}`}
+              data-testid="set-leftovers"
+              aria-pressed={st.chapter6Early || st.ended}
+              disabled={st.ended}
+              onClick={() => setLeftoversEarly(!st.chapter6Early)}
             >
-              {n === 0 ? t('parent.practice.yawn.never') : t('parent.practice.yawn.n', { n })}
+              {t('parent.practice.leftovers')}
             </button>
-          ))}
-        </div>
-        <div class="prow">
-          <button
-            type="button"
-            class={`pbtn ${st.chapter6Early || st.ended ? 'on' : ''}`}
-            data-testid="set-leftovers"
-            aria-pressed={st.chapter6Early || st.ended}
-            disabled={st.ended}
-            onClick={() => setLeftoversEarly(!st.chapter6Early)}
-          >
-            {t('parent.practice.leftovers')}
-          </button>
-        </div>
-        <p>{t('parent.practice.leftovers.why')}</p>
+          </div>
+          <p>{t('parent.practice.leftovers.why')}</p>
+        </fieldset>
 
         <h2 class="num" id="p-about">
           {t('parent.about')}
@@ -681,9 +683,16 @@ export function Parent({ stage }: { stage: Stage }) {
                       unlockTo(sure.chapter);
                       setStoryNote(t('parent.unlock.done', { place: t(`place.${sure.chapter}` as Key) }));
                     } else {
-                      await startAgain(settings.peek().intro >= INTRO.done);
-                      updateSettings({ tricks: 1, dailyDay: 0, today: { day: 0, pages: 0 } });
-                      setStoryNote(t('parent.startover.done'));
+                      // once the first stamp is behind the player, the prologue's page counts as played
+                      if (await startAgain(settings.peek().intro > INTRO.stamp)) {
+                        updateSettings({
+                          tricks: 1,
+                          dailyDay: 0,
+                          today: { day: 0, pages: 0 },
+                          endingSeen: true,
+                        });
+                        setStoryNote(t('parent.startover.done'));
+                      } else setStoryNote(t('parent.startover.nocopy'));
                     }
                     setSure(null);
                   })
@@ -730,6 +739,7 @@ export function Parent({ stage }: { stage: Stage }) {
           seed={12}
           label={t('common.back')}
           testid="back"
+          disabled={busy}
           onPress={() => go(firstScreen())}
         >
           <Icon name="back" size={44} />
