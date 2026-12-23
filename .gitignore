@@ -13,3 +13,7 @@ dist/
 # Test output
 test-results/
 playwright-report/
+
+# Backups and pictures the game hands out. They hold a player's own work: never committed.
+calcu-sketch-backup-*.json
+calcu-sketch-*.png

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDrawings,
   makeSave,
+  readable,
   readSave,
   SAVE_FORMAT,
   SCHEMA,
@@ -128,4 +129,29 @@ describe('save fixtures from every milestone', () => {
       for (const d of res.save.drawings) expect(d.marks.length).toBeGreaterThan(0);
     });
   }
+});
+
+describe('progress in a save', () => {
+  it('is refused whole when a record is there but is not what the game writes', () => {
+    const file = (kv: Record<string, unknown>) =>
+      upgradeSave({ format: SAVE_FORMAT, schema: SCHEMA, app: 't', exported: '', drawings: [], kv, log: [] });
+    expect(file({}).ok).toBe(true);
+    expect(file({ settings: { lang: 'nl' }, learner: { v: 1 }, story: { v: 1 }, session: null }).ok).toBe(
+      true,
+    );
+    expect(file({ story: { v: 2 } })).toEqual({ ok: false, problem: 'broken' });
+    expect(file({ story: 'c1p2' })).toEqual({ ok: false, problem: 'broken' });
+    expect(file({ learner: 7 })).toEqual({ ok: false, problem: 'broken' });
+    expect(file({ settings: [] })).toEqual({ ok: false, problem: 'broken' });
+    expect(readable({ side: { v: 1 } })).toBe(true);
+    expect(readable({ side: { v: 3 } })).toBe(false);
+  });
+
+  it('keeps the name of the game it came from', () => {
+    const save = makeSave([], {}, [], 't', new Date(0), 'abc123');
+    expect(save.game).toBe('abc123');
+    const back = upgradeSave(JSON.parse(JSON.stringify(save)));
+    expect(back.ok && back.save.game).toBe('abc123');
+    expect('game' in makeSave([], {}, [], 't', new Date(0))).toBe(false);
+  });
 });

@@ -5,6 +5,7 @@ import {
   canRedo,
   canUndo,
   clear,
+  isBlank,
   isEmpty,
   newDrawing,
   redo,
@@ -97,5 +98,24 @@ describe('drawing model', () => {
     expect(s.c).toBe(15);
     expect(s.w).toBe(9);
     expect(s.p.length).toBe(6);
+  });
+});
+
+describe('what the review of the save format asked for', () => {
+  it('a stroke with one bad number loses that point, and no point after it is shifted', () => {
+    const d = sanitizeDrawing({
+      id: 'x',
+      marks: [{ k: 's', tool: 'pen', c: 0, w: 9, p: [10, 20, 0.5, null, 40, 0.5, 50, 60, 0.5] }],
+    });
+    expect(d?.marks).toEqual([{ k: 's', tool: 'pen', c: 0, w: 9, p: [10, 20, 0.5, 50, 60, 0.5] }]);
+  });
+
+  it('a page cleared or undone to white is empty but not blank: its lines can still come back', () => {
+    const d = newDrawing('free-1', 'free', 1);
+    expect(isBlank(d)).toBe(true);
+    addMark(d, { k: 's', tool: 'pen', c: 0, w: 9, p: [1, 1, 0.5, 9, 9, 0.5] }, 2);
+    undo(d, 3);
+    expect(isEmpty(d)).toBe(true);
+    expect(isBlank(d)).toBe(false);
   });
 });

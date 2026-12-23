@@ -55,7 +55,7 @@ export const nl: Record<Key, string> = {
     'Tekeningen en voortgang staan alleen op deze iPad. Een reservekopie is één bestand dat je in Bestanden of iCloud Drive kunt bewaren. Maak er een voordat het icoon ooit van het beginscherm wordt gehaald.',
   'parent.backup.export': 'Reservekopie bewaren',
   'parent.backup.import': 'Reservekopie terugzetten',
-  'parent.backup.undo': 'Laatste import ongedaan maken',
+  'parent.backup.undo': 'Terug naar vóór de laatste import',
   'parent.backup.last': 'Laatste reservekopie: {when}',
   'parent.backup.never': 'Laatste reservekopie: nog geen',
   'parent.backup.saved': 'Reservekopie bewaard.',
@@ -72,7 +72,7 @@ export const nl: Record<Key, string> = {
   'parent.import.added':
     'Toegevoegd: {added}. Vervangen door een nieuwere versie: {replaced}. Stond er al: {skipped}.',
   'parent.import.replaced': 'Alles is vervangen door de reservekopie.',
-  'parent.import.undone': 'De import is ongedaan gemaakt.',
+  'parent.import.undone': 'Alles staat weer zoals vóór de import. Nog een keer tikken zet de import terug.',
   'parent.import.nothing': 'Er is niets veranderd.',
   'parent.import.problem.not-a-save': 'Dit is geen reservekopie van Calcu-Sketch.',
   'parent.import.problem.newer':
@@ -211,4 +211,16 @@ export const nl: Record<Key, string> = {
   'play.wrong.shareTooBig': 'De inkt is op voordat alles vol is. Dat is te veel.',
   'studio.c2p1': 'De inkt moet de gracht op. Teken een bootje!',
   'studio.c2p3': 'Wat zwemt er in de gracht? Teken een vis!',
+  'ribbon.unsaved': 'Dit kon nog niet bewaard worden. Vraag een volwassene om te kijken.',
+  'trouble.title': 'Het schetsboek gaat niet open',
+  'trouble.cannot-open':
+    'Wat je gemaakt hebt staat er nog, maar het schetsboek wil nu niet open. Sluit het spel helemaal af en probeer het opnieuw.',
+  'trouble.too-new':
+    'Dit schetsboek is bewaard met een nieuwere versie van het spel. Werk het spel bij (even wachten met internet aan, dan opnieuw openen). Er wordt niets veranderd.',
+  'trouble.unreadable':
+    'Wat hier bewaard is kan dit spel niet lezen. Er wordt niets veranderd of weggegooid. Maak een back-up en probeer het opnieuw.',
+  'trouble.retry': 'Opnieuw proberen',
+  'trouble.without': 'Toch spelen, zonder te bewaren',
+  'trouble.saved': 'De back-up is gemaakt.',
+  'trouble.notsaved': 'De back-up is niet gelukt.',
 };

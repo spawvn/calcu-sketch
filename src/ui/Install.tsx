@@ -3,7 +3,7 @@ import { firstScreen } from '../app/flow';
 import { go } from '../app/nav';
 import { lookingAround } from '../app/services';
 import { layout } from '../app/state';
-import { lang, t } from '../i18n';
+import { type Key, lang, t } from '../i18n';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Bubble, Stip } from './Stip';
@@ -95,10 +95,10 @@ export function Install() {
 }
 
 /** A strip along the bottom for somebody who is only looking around in a browser tab. */
-export function Ribbon() {
+export function Ribbon({ text = 'install.ribbon' }: { text?: Key }) {
   return (
-    <div class="ribbon" data-testid="ribbon">
-      {t('install.ribbon')}
+    <div class="ribbon" data-testid={text === 'install.ribbon' ? 'ribbon' : 'ribbon-unsaved'}>
+      {t(text)}
     </div>
   );
 }

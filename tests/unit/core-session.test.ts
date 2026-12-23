@@ -735,7 +735,7 @@ describe('reviews', () => {
     for (const id of Object.keys(l.facts)) {
       const f = l.facts[id];
       if (f && n++ < count) l.facts[id] = { ...f, dueDay: CLOCK.day - 1 };
-      else if (f) l.facts[id] = { ...f, dueDay: CLOCK.day + 50 };
+      else if (f) l.facts[id] = { ...f, dueDay: CLOCK.day + 20 };
     }
     return l;
   };

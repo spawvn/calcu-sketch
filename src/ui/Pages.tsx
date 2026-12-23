@@ -3,7 +3,7 @@ import { useMemo } from 'preact/hooks';
 import { go } from '../app/nav';
 import { drawingsRev, freePages, newFreePage, removeDrawing } from '../app/services';
 import { layout } from '../app/state';
-import { type Drawing, isEmpty, visibleMarks } from '../draw/model';
+import { type Drawing, isBlank, visibleMarks } from '../draw/model';
 import { renderPicture } from '../draw/render';
 import { t } from '../i18n';
 import { canvasToFile, shareFile, stamp } from '../platform/share';
@@ -36,7 +36,7 @@ export function Pages() {
   const l = layout.value;
   const p = l.panel;
   void drawingsRev.value;
-  const pages = freePages().filter((d) => !isEmpty(d));
+  const pages = freePages().filter((d) => !isBlank(d));
   const cols = l.page.w > 620 ? 3 : 2;
   const gap = 14;
   const padX = 26 * l.scale + 10;

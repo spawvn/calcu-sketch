@@ -28,6 +28,8 @@ interface Hooks {
     session: { value: unknown };
   };
   played: string[];
+  /** The store itself, for looking at what was really kept. Null in a browser without storage. */
+  store: { readLog(): Promise<{ id: string }[]> } | null;
   setAnswerMs(ms: number | null): void;
   showing: { value: { screen: { name: string }; scene: Record<string, unknown> } | null };
 }

@@ -52,7 +52,7 @@ export const en = {
     'Drawings and progress live on this iPad only. A backup is one file that can be kept in Files or iCloud Drive. Make one before the icon is ever removed from the Home Screen.',
   'parent.backup.export': 'Save a backup',
   'parent.backup.import': 'Bring a backup back',
-  'parent.backup.undo': 'Undo the last import',
+  'parent.backup.undo': 'Back to before the last import',
   'parent.backup.last': 'Last backup: {when}',
   'parent.backup.never': 'Last backup: none yet',
   'parent.backup.saved': 'Backup saved.',
@@ -68,7 +68,8 @@ export const en = {
   'parent.import.cancel': 'Cancel',
   'parent.import.added': 'Added: {added}. Replaced by a newer copy: {replaced}. Already here: {skipped}.',
   'parent.import.replaced': 'Everything was replaced by the backup.',
-  'parent.import.undone': 'The import was undone.',
+  'parent.import.undone':
+    'Everything is as it was before the import. Tapping once more brings the import back.',
   'parent.import.nothing': 'Nothing was changed.',
   'parent.import.problem.not-a-save': 'This is not a Calcu-Sketch backup.',
   'parent.import.problem.newer': 'This backup comes from a newer version of the game. Update the game first.',
@@ -204,6 +205,18 @@ export const en = {
   'play.wrong.shareTooBig': 'The ink runs out before everything is full. That is too much.',
   'studio.c2p1': 'The ink has to go out on the canal. Draw a boat!',
   'studio.c2p3': 'What swims in the canal? Draw a fish!',
+  'ribbon.unsaved': 'This could not be saved yet. Ask a grown-up to have a look.',
+  'trouble.title': 'The sketchbook will not open',
+  'trouble.cannot-open':
+    'What you made is still there, but the sketchbook will not open right now. Close the game completely and try again.',
+  'trouble.too-new':
+    'This sketchbook was saved by a newer version of the game. Update the game (wait a moment with the internet on, then open it again). Nothing is being changed.',
+  'trouble.unreadable':
+    'This game cannot read what is kept here. Nothing is changed or thrown away. Make a backup and try again.',
+  'trouble.retry': 'Try again',
+  'trouble.without': 'Play anyway, without saving',
+  'trouble.saved': 'The backup was made.',
+  'trouble.notsaved': 'The backup did not work.',
 } as const;
 
 export type Key = keyof typeof en;

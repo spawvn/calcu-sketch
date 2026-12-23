@@ -48,7 +48,7 @@ describe('the daily page', () => {
     const due = ['m:6:7', 'm:7:8', 'd:42:6', 'd:56:8', 'm:3:9'];
     for (const id of Object.keys(l.facts)) {
       const f = l.facts[id];
-      if (f) l.facts[id] = { ...f, dueDay: due.includes(id) ? CLOCK.day : CLOCK.day + 30 };
+      if (f) l.facts[id] = { ...f, dueDay: due.includes(id) ? CLOCK.day : CLOCK.day + 20 };
     }
     const ended = finishStoryPage(storyAt('c5boss'), l, 'c5boss').story;
     const d = finish(open(dailyPage(ended), l, dailySeed(CLOCK.day)));
@@ -134,7 +134,7 @@ describe('bring to life', () => {
     const l = knowsTables();
     for (const id of Object.keys(l.facts)) {
       const f = l.facts[id];
-      if (f) l.facts[id] = { ...f, dueDay: CLOCK.day + 30 };
+      if (f) l.facts[id] = { ...f, dueDay: CLOCK.day + 20 };
     }
     const d = finish(open(miniPage(), l, 2));
     expect(problemsOf(d).map((p) => p.role)).toEqual(['easy', 'easy', 'easy']);

@@ -19,6 +19,8 @@ export interface SaveFile {
   app: string;
   /** When it was written, as an ISO date. */
   exported: string;
+  /** The game whose data this is: a random name given when the game was first opened on a device. */
+  game?: string;
   drawings: Drawing[];
   /** Settings, story progress, the learner model, a page in progress: one value per key. */
   kv: Record<string, unknown>;
@@ -63,18 +65,34 @@ export function upgradeSave(raw: unknown): ReadResult {
   }
   const kv =
     s.kv && typeof s.kv === 'object' && !Array.isArray(s.kv) ? (s.kv as Record<string, unknown>) : {};
-  return {
-    ok: true,
-    save: {
-      format: SAVE_FORMAT,
-      schema: SCHEMA,
-      app: typeof s.app === 'string' ? s.app : '',
-      exported: typeof s.exported === 'string' ? s.exported : '',
-      drawings,
-      kv,
-      log: Array.isArray(s.log) ? s.log : [],
-    },
+  // progress that is there but is not what the game writes is refused whole: nothing half-read is put in
+  if (!readable(kv)) return { ok: false, problem: 'broken' };
+  const save: SaveFile = {
+    format: SAVE_FORMAT,
+    schema: SCHEMA,
+    app: typeof s.app === 'string' ? s.app : '',
+    exported: typeof s.exported === 'string' ? s.exported : '',
+    drawings,
+    kv,
+    log: Array.isArray(s.log) ? s.log : [],
   };
+  if (typeof s.game === 'string' && s.game) save.game = s.game;
+  return { ok: true, save };
+}
+
+const isRecord = (v: unknown): v is Loose => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * True when the progress in `kv` can be used by this version: each record is either absent or has the shape
+ * the game writes. The game checks the same thing when it starts, and never starts fresh over a record
+ * that is there but unreadable.
+ */
+export function readable(kv: Record<string, unknown>): boolean {
+  const absent = (v: unknown) => v === undefined || v === null;
+  const versioned = (v: unknown) => absent(v) || (isRecord(v) && v.v === 1);
+  if (!absent(kv.settings) && !isRecord(kv.settings)) return false;
+  if (!absent(kv.learner) && !isRecord(kv.learner)) return false;
+  return versioned(kv.story) && versioned(kv.session) && versioned(kv.side);
 }
 
 /** Reads the text of a backup file. */
@@ -92,8 +110,19 @@ export function makeSave(
   log: unknown[],
   app: string,
   now: Date,
+  game = '',
 ): SaveFile {
-  return { format: SAVE_FORMAT, schema: SCHEMA, app, exported: now.toISOString(), drawings, kv, log };
+  const save: SaveFile = {
+    format: SAVE_FORMAT,
+    schema: SCHEMA,
+    app,
+    exported: now.toISOString(),
+    drawings,
+    kv,
+    log,
+  };
+  if (game) save.game = game;
+  return save;
 }
 
 export interface AddResult {
@@ -107,13 +136,26 @@ export interface AddResult {
 }
 
 const sameMarks = (a: Drawing, b: Drawing): boolean =>
-  a.rev === b.rev && a.updated === b.updated && a.marks.length === b.marks.length;
+  a.rev === b.rev && a.updated === b.updated && a.marks.length === b.marks.length && a.alive === b.alive;
 
 /**
  * "Add the drawings" from a backup: merged by id, the newer copy of the same drawing wins, and nothing is ever
  * thrown away: a copy that loses is kept as a free page. Adding the same file twice changes nothing.
+ *
+ * `otherGame` is given when the file is another game's backup. Its hero, helper and the like have the same
+ * ids as this game's, and are not newer copies of them: they come in as free pages, under ids of their own.
  */
-export function addDrawings(current: readonly Drawing[], incoming: readonly Drawing[]): AddResult {
+export function addDrawings(
+  current: readonly Drawing[],
+  incoming: readonly Drawing[],
+  otherGame?: string,
+): AddResult {
+  if (otherGame) {
+    const tag = otherGame.replace(/[^a-z0-9]/gi, '').slice(0, 8) || 'other';
+    incoming = incoming
+      .filter((d) => !d.builtin)
+      .map((d) => (d.kind === 'free' ? d : { ...d, id: `free-${tag}-${d.id}`, kind: 'free' as const }));
+  }
   const byId = new Map(current.map((d) => [d.id, d]));
   let added = 0;
   let replaced = 0;

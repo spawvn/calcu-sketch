@@ -315,7 +315,11 @@ function setDue(l: Learner, f: FactState, day: number): void {
 /** True when a fact the engine knows is due for review. */
 export function isDue(l: Learner, f: FactState, day: number): boolean {
   if (!isKnown(f)) return false;
-  return (f.duePage !== null && f.duePage <= l.pageNo) || (f.dueDay !== null && f.dueDay <= day);
+  // a due day further off than the longest wait there is was set while the device's clock ran ahead
+  const clockRanAhead = f.dueDay !== null && f.dueDay - day > TUNING.due.box5MaxDays;
+  return (
+    (f.duePage !== null && f.duePage <= l.pageNo) || (f.dueDay !== null && f.dueDay <= day) || clockRanAhead
+  );
 }
 
 export interface FactAnswer {

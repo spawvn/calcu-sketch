@@ -22,10 +22,17 @@ export function safeForUpdate(s: Screen | undefined): boolean {
 let applying = false;
 
 /** Applies the waiting version by hand, from "Update now" on the parent page. */
-export async function updateNow(): Promise<boolean> {
+export async function updateNow(byItself = false): Promise<boolean> {
   if (applying || !updateReady.value) return false;
   applying = true;
-  await getStore()?.flush();
+  const store = getStore();
+  await store?.flush();
+  // putting an update in is a reload: never while something the player made is only in memory, and, when
+  // nobody asked for it, never if the player has walked on to another screen meanwhile
+  if (store?.owing || (byItself && !safeForUpdate(showing.peek()?.screen))) {
+    applying = false;
+    return false;
+  }
   try {
     const name = showing.peek()?.screen.name;
     if (name) sessionStorage.setItem(RETURN_KEY, name);
@@ -51,6 +58,6 @@ export function screenAfterUpdate(): string | null {
 export function watchForUpdate(): void {
   effect(() => {
     if (!updateReady.value) return;
-    if (safeForUpdate(showing.value?.screen)) void updateNow();
+    if (safeForUpdate(showing.value?.screen)) void updateNow(true);
   });
 }

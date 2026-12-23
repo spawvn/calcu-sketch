@@ -96,11 +96,19 @@ test.describe('backups', () => {
     // and that can be undone
     await toParent(page);
     await page.getByTestId('backup-undo').click();
-    await expect(page.getByTestId('parent-note')).toContainText('The import was undone');
-    await expect(page.getByTestId('backup-undo')).toHaveCount(0);
+    await expect(page.getByTestId('parent-note')).toContainText('as it was before the import');
     expect(await ids(page)).toEqual(after);
     await openStudio(page, 'helper');
     expect((await drawingState(page)).strokes).toBe(2);
+    await page.getByTestId('done').click();
+
+    // the undo can itself be undone: the import comes back, and then goes again
+    await toParent(page);
+    await page.getByTestId('backup-undo').click();
+    await expect(page.getByTestId('parent-note')).toContainText('as it was before the import');
+    expect(await ids(page)).toEqual(['helper']);
+    await page.getByTestId('backup-undo').click();
+    await expect.poll(() => ids(page)).toEqual(after);
   });
 
   test('the grown-ups page is behind a three-second press, and says what this device can do', async ({

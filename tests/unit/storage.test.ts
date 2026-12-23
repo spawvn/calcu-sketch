@@ -59,7 +59,7 @@ describe('the store', () => {
     expect(await other.get('settings')).toEqual({ lang: 'nl' });
     expect((await other.readLog()).length).toBe(1);
     // undo the import
-    expect(await other.restoreSnapshot(snapId, 2000)).toBe(true);
+    expect(await other.restoreSnapshot(snapId, 2000)).not.toBeNull();
     expect((await other.listDrawings()).map((x) => x.id)).toEqual(['free-9']);
     expect(await other.get('settings')).toBeUndefined();
   });
@@ -123,5 +123,209 @@ describe('the store', () => {
     const raw = await openDB(name);
     expect(raw.objectStoreNames.contains('snapshots')).toBe(true);
     raw.close();
+  });
+});
+
+/** Makes the next `times` write transactions fail, the way a full disk does. */
+function failWrites(s: Store, times: number): void {
+  const inner = s as unknown as { send(ops: unknown): Promise<void> };
+  const real = inner.send.bind(s);
+  let left = times;
+  inner.send = (ops) => (left-- > 0 ? Promise.reject(new Error('QuotaExceededError')) : real(ops));
+}
+
+describe('a write that does not land', () => {
+  it('is owed, said out loud, sent again with the next write, and is in a backup meanwhile', async () => {
+    const s = await fresh();
+    const heard: boolean[] = [];
+    s.onWrite = (ok) => heard.push(ok);
+    const d = newDrawing('hero', 'hero', 1);
+    addMark(d, stroke(1), 2);
+    failWrites(s, 1);
+    await s.putDrawing(d);
+    expect(heard).toEqual([false]);
+    expect(s.owing).toBe(true);
+    expect(await s.getDrawing('hero')).toBeUndefined();
+    // "make a backup now" must not miss exactly the strokes that could not be written
+    failWrites(s, 1);
+    const backup = await s.exportSave();
+    expect(backup.drawings.map((x) => x.id)).toEqual(['hero']);
+    // the next write of anything takes the debt along
+    await s.set('settings', { lang: 'nl' });
+    expect(s.owing).toBe(false);
+    expect(heard.at(-1)).toBe(true);
+    expect((await s.getDrawing('hero'))?.marks.length).toBe(1);
+  });
+
+  it('never puts an older copy over a newer one when the debt is paid', async () => {
+    const s = await fresh();
+    const d = newDrawing('hero', 'hero', 1);
+    addMark(d, stroke(1), 2);
+    failWrites(s, 1);
+    await s.putDrawing(d);
+    addMark(d, stroke(50), 3);
+    await s.putDrawing(d);
+    expect(s.owing).toBe(false);
+    expect((await s.getDrawing('hero'))?.marks.length).toBe(2);
+  });
+
+  it('does not hold new work back behind a debt that cannot be paid', async () => {
+    const s = await fresh();
+    failWrites(s, 1);
+    await s.set('a', 1);
+    // the write that carries the debt fails; the new value alone then lands
+    failWrites(s, 1);
+    await s.set('b', 2);
+    expect(await s.get('b')).toBe(2);
+    expect(s.owing).toBe(true);
+    await s.flush();
+    expect(await s.get('a')).toBe(1);
+    expect(s.owing).toBe(false);
+  });
+
+  it('opens a new connection when the browser has closed the old one', async () => {
+    const name = `test-${++n}`;
+    const s = await Store.open(name, 'test');
+    const heard: boolean[] = [];
+    s.onWrite = (ok) => heard.push(ok);
+    // an installed web app that sat in the background a long time comes back to a closed connection
+    s.close();
+    const d = newDrawing('free-1', 'free', 1);
+    addMark(d, stroke(1), 2);
+    await s.putDrawing(d);
+    expect(heard).toEqual([true]);
+    expect((await s.listDrawings()).length).toBe(1);
+    s.close();
+    expect(await s.get('nothing')).toBeUndefined();
+    await s.commit({ learner: { v: 1 } }, [{ typed: 42 }]);
+    expect(await s.get('learner')).toEqual({ v: 1 });
+  });
+
+  it('writes an answer whole: the learner, the page and the log land together or not at all', async () => {
+    const s = await fresh();
+    await s.commit({ learner: { n: 1 }, session: { answers: 1 } }, [{ id: 'p.1' }]);
+    failWrites(s, 1);
+    await s.commit({ learner: { n: 2 }, session: { answers: 2 } }, [{ id: 'p.2' }]);
+    // nothing of the second answer is on disk, not even its log line
+    expect(await s.get('learner')).toEqual({ n: 1 });
+    expect(await s.get('session')).toEqual({ answers: 1 });
+    expect((await s.readLog()).length).toBe(1);
+    await s.flush();
+    expect(await s.get('session')).toEqual({ answers: 2 });
+    expect(await s.readLog()).toEqual([{ id: 'p.1' }, { id: 'p.2' }]);
+  });
+});
+
+describe('snapshots, imports and their undo', () => {
+  const withHero = async (s: Store) => {
+    const d = newDrawing('hero', 'hero', 1);
+    addMark(d, stroke(1), 2);
+    await s.putDrawing(d);
+  };
+
+  it('never throws away the snapshot it has just taken, whatever the clock says', async () => {
+    const s = await fresh();
+    await withHero(s);
+    await s.snapshot('import', 2_000_000);
+    await s.snapshot('import', 2_000_100);
+    const backup = await (await fresh()).exportSave();
+    // the clock was set back: the new snapshot still gets the highest id, and it is the oldest that goes
+    const id = await s.replaceAll(backup, 1_000_000);
+    expect(id).toBeGreaterThan(2_000_100);
+    expect((await s.listSnapshots()).map((x) => x.id)).toEqual([id, 2_000_100]);
+    expect(await s.restoreSnapshot(id)).not.toBeNull();
+    expect((await s.listDrawings()).map((x) => x.id)).toEqual(['hero']);
+  });
+
+  it('lists snapshots without reading them, and hands one out as a backup file', async () => {
+    const s = await fresh();
+    await withHero(s);
+    const id = await s.snapshot('start-over', 500);
+    expect(await s.getMeta('snapshots')).toEqual([{ id, at: 500, reason: 'start-over', schema: SCHEMA }]);
+    const file = await s.snapshotSave(id);
+    expect(file?.drawings.length).toBe(1);
+    expect(await s.snapshotSave(123)).toBeNull();
+  });
+
+  it('undo of an import can itself be undone: nothing made in between is lost', async () => {
+    const s = await fresh();
+    await withHero(s);
+    const empty = await (await fresh()).exportSave();
+    await s.replaceAll(empty, 1000);
+    // the import is in; something new is drawn on top of it
+    const page = newDrawing('free-7', 'free', 5);
+    addMark(page, stroke(3), 6);
+    await s.putDrawing(page);
+    const before = (await s.getMeta('lastImportSnapshot')) as number;
+    expect(await s.restoreSnapshot(before, 2000)).not.toBeNull();
+    expect((await s.listDrawings()).map((x) => x.id)).toEqual(['hero']);
+    // "the last import" now points at what the undo replaced
+    const again = (await s.getMeta('lastImportSnapshot')) as number;
+    expect(again).not.toBe(before);
+    expect(await s.restoreSnapshot(again, 3000)).not.toBeNull();
+    expect((await s.listDrawings()).map((x) => x.id)).toEqual(['free-7']);
+  });
+
+  it('under newer data: a backup says which schema it holds, and nothing can be put back over it', async () => {
+    const name = `test-${++n}`;
+    const first = await Store.open(name, 'test');
+    await withHero(first);
+    const snap = await first.snapshot('import', 100);
+    await first.setMeta('lastImportSnapshot', snap);
+    await first.setMeta('schema', SCHEMA + 1);
+    first.close();
+    const s = await Store.open(name, 'test');
+    expect(s.readOnly).toBe(true);
+    expect((await s.exportSave()).schema).toBe(SCHEMA + 1);
+    expect(await s.restoreSnapshot(snap)).toBeNull();
+    expect(await s.replaceAll(await s.exportSave())).toBe(-1);
+    expect(await s.getMeta('schema')).toBe(SCHEMA + 1);
+    expect((await s.listSnapshots()).length).toBe(1);
+  });
+
+  it('old data that cannot be brought forward is left alone, launch after launch, with one snapshot', async () => {
+    const name = `test-${++n}`;
+    const first = await Store.open(name, 'test');
+    await withHero(first);
+    await first.setMeta('schema', SCHEMA - 1);
+    first.close();
+    for (let launch = 1; launch <= 3; launch++) {
+      const s = await Store.open(name, 'test', () => launch * 1000);
+      expect(s.unreadable).toBe(true);
+      expect(s.readOnly).toBe(true);
+      const page = newDrawing(`free-${launch}`, 'free', launch);
+      addMark(page, stroke(1), 2);
+      await s.putDrawing(page);
+      await s.flush();
+      expect((await s.listDrawings()).map((x) => x.id)).toEqual(['hero']);
+      expect(await s.getMeta('schema')).toBe(SCHEMA - 1);
+      // the copy of the old data from the first launch is still the one that is kept
+      expect((await s.listSnapshots()).map((x) => x.id)).toEqual([1000]);
+      s.close();
+    }
+  });
+
+  it("a backup of another game brings its drawings as loose pages: this game's hero stays", async () => {
+    const mine = await fresh();
+    const theirs = await fresh();
+    expect(mine.gameId).not.toBe('');
+    expect(mine.gameId).not.toBe(theirs.gameId);
+    await withHero(mine);
+    const other = newDrawing('hero', 'hero', 9);
+    addMark(other, stroke(5), 99);
+    addMark(other, stroke(9), 100);
+    await theirs.putDrawing(other);
+    const backup = await theirs.exportSave();
+    expect(backup.game).toBe(theirs.gameId);
+    const res = await mine.addDrawings(backup);
+    expect(res.added).toBe(1);
+    expect(res.replaced).toBe(0);
+    const all = await mine.listDrawings();
+    expect(all.find((x) => x.id === 'hero')?.marks.length).toBe(1);
+    expect(all.filter((x) => x.kind === 'free').length).toBe(1);
+    // the same file again changes nothing
+    expect((await mine.addDrawings(backup)).added).toBe(0);
+    // this game's own backup is merged by id, as before
+    expect((await mine.addDrawings(await mine.exportSave())).skipped).toBe(all.length);
   });
 });

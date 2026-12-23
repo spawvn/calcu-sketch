@@ -194,6 +194,19 @@ describe('due dates', () => {
     const l = newLearner();
     expect(isDue(l, factOf(l, FACT), DAY + 1000)).toBe(false);
   });
+
+  it('a due day set while the clock ran far ahead does not hide a fact once the clock is right again', () => {
+    const l = newLearner();
+    recordFact(l, FACT, first(), DAY);
+    const f = factOf(l, FACT);
+    // answered on a day a year ahead of today: its due day lies a year off
+    f.duePage = null;
+    f.dueDay = DAY + 365 + 28;
+    expect(isDue(l, f, DAY)).toBe(true);
+    // an ordinary wait is still a wait
+    f.dueDay = DAY + 28;
+    expect(isDue(l, f, DAY)).toBe(false);
+  });
 });
 
 describe('support level per fact', () => {

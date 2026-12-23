@@ -10,6 +10,7 @@ import type { SessionEvent } from '../core/events';
 import { type Clock, type Learner, newLearner } from '../core/learner';
 import type { PageDef } from '../core/pages';
 import type { Tool } from '../core/problems';
+import { readable } from '../core/savefile';
 import {
   addPageTime,
   answer as coreAnswer,
@@ -36,32 +37,76 @@ export function clockNow(now = Date.now()): Clock {
   return { now, day: Math.floor((now - offset) / 86_400_000) };
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+/**
+ * Two pages can be left open at the same time: one of the story, and one of the others (bringing a drawing
+ * to life, the back pages). Each has its own place in storage, so a side page never costs the player the
+ * story page that was half done. `session` is the one on screen.
+ */
+type Slot = 'session' | 'side';
+const slotOf = (page: PageDef): Slot => (page.chapter <= 6 ? 'session' : 'side');
+const left: Record<Slot, PageSession | null> = { session: null, side: null };
+let active: Slot = 'session';
+/** What the story did when the page in hand was finished, for the map to tell. */
+let news: StoryEvent[] = [];
 
-/** Reads the saved game. Anything missing or unreadable starts fresh; drawings are never touched here. */
-export async function loadGame(): Promise<void> {
+function show(slot: Slot): void {
+  if (slot === active) return;
+  left[active] = session.value;
+  active = slot;
+  session.value = left[slot];
+}
+
+/**
+ * Reads the saved game. What is missing starts fresh. What is there but cannot be read is left alone:
+ * false comes back, nothing is loaded, and the game must not be played over it. Drawings are never touched.
+ */
+export async function loadGame(): Promise<boolean> {
   const store = getStore();
-  if (!store) return;
-  const [l, s, p] = await Promise.all([
+  if (!store) return true;
+  const [l, s, p, q] = await Promise.all([
     store.get<Learner>('learner'),
     store.get<StoryState>('story'),
     store.get<PageSession>('session'),
+    store.get<PageSession>('side'),
   ]);
-  if (isObj(l)) learner.value = { ...newLearner(), ...l };
-  if (isObj(s) && s.v === 1) story.value = { ...newStory(), ...s };
-  session.value = isObj(p) && p.v === 1 && !p.finished ? p : null;
+  if (!readable({ learner: l, story: s, session: p, side: q })) return false;
+  if (l) learner.value = { ...newLearner(), ...l };
+  if (s) story.value = { ...newStory(), ...s };
+  active = 'session';
+  left.session = p ?? null;
+  left.side = q && !q.finished ? q : null;
+  news = [];
+  if (left.session?.finished) {
+    // the app went away between the last answer and the page being put down: the page still counts
+    const kv: Record<string, unknown> = { session: null };
+    settle(left.session.page.id, kv);
+    left.session = null;
+    news = [];
+    void store.commit(kv);
+  }
+  session.value = left.session;
+  return true;
+}
+
+/** A finished page of the story moves the story on at once, in the same write as its last answer. */
+function settle(pageId: string, kv: Record<string, unknown>): void {
+  if (active !== 'session' || story.value.next !== pageId) return;
+  const res = finishStoryPage(story.value, learner.value, pageId);
+  story.value = res.story;
+  learner.value = res.learner;
+  kv.story = res.story;
+  kv.learner = res.learner;
+  news = res.events;
 }
 
 function keep(res: SessionResult): SessionEvent[] {
   learner.value = res.learner;
   session.value = res.session;
-  const store = getStore();
-  if (store) {
-    void store.set('learner', res.learner);
-    void store.set('session', res.session);
-    const log = res.events.flatMap((e) => (e.type === 'log' ? [e.entry] : []));
-    if (log.length) void store.appendLog(log);
-  }
+  const kv: Record<string, unknown> = { learner: res.learner, [active]: res.session };
+  if (res.session.finished) settle(res.session.page.id, kv);
+  const log = res.events.flatMap((e) => (e.type === 'log' ? [e.entry] : []));
+  // one transaction: the learner, the page and the log cannot disagree about whether an answer was given
+  void getStore()?.commit(kv, log);
   return res.events;
 }
 
@@ -73,6 +118,8 @@ export function resolvePage(id: string): PageDef {
 }
 
 export function beginPage(page: PageDef): SessionEvent[] {
+  show(slotOf(page));
+  news = [];
   const open = session.value;
   if (open && open.page.id === page.id && !open.finished) return [];
   const now = Date.now();
@@ -103,19 +150,17 @@ export function markTool(tool: Tool): void {
   if (s) session.value = useTool(s, tool);
 }
 
-/** Closes the page in hand. When it was the story's next page, the story moves on. */
+/**
+ * Puts the page in hand down. The story already moved on when its last answer was given; what comes back
+ * is what the story did then (a detour, a new place), for the map to tell.
+ */
 export function endPage(): StoryEvent[] {
-  const s = session.value;
   session.value = null;
-  const store = getStore();
-  void store?.set('session', null);
-  if (!s?.finished || story.value.next !== s.page.id) return [];
-  const res = finishStoryPage(story.value, learner.value, s.page.id);
-  story.value = res.story;
-  learner.value = res.learner;
-  void store?.set('story', res.story);
-  void store?.set('learner', res.learner);
-  return res.events;
+  left[active] = null;
+  void getStore()?.set(active, null);
+  const events = news;
+  news = [];
+  return events;
 }
 
 /**
@@ -127,21 +172,29 @@ export function skipPrologue(): void {
   const res = finishStoryPage(story.value, learner.value, PROLOGUE);
   story.value = res.story;
   learner.value = res.learner;
-  const store = getStore();
-  void store?.set('story', res.story);
-  void store?.set('learner', res.learner);
+  void getStore()?.commit({ story: res.story, learner: res.learner });
 }
 
 /** Leaves a page without finishing it. It can be picked up again from the map. */
 export function leavePage(): void {
   const s = session.value;
-  if (s) void getStore()?.set('session', s);
+  news = [];
+  // a finished page is not left open: its story has moved on, and it would only be offered again
+  if (s) void getStore()?.set(active, s.finished ? null : s);
+  if (s?.finished) {
+    session.value = null;
+    left[active] = null;
+  }
 }
 
-/** Puts back what a backup or a start-over left in storage. */
-export async function reloadGame(): Promise<void> {
+/** Puts back what a backup or a start-over left in storage. False when it cannot be read. */
+export async function reloadGame(): Promise<boolean> {
   learner.value = newLearner();
   story.value = newStory();
   session.value = null;
-  await loadGame();
+  left.session = null;
+  left.side = null;
+  active = 'session';
+  news = [];
+  return loadGame();
 }

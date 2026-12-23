@@ -231,6 +231,19 @@ test.describe('the story', () => {
     const errors = watchErrors(page);
     await open(page);
     await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    // a page of the story is left half done first: the side page must not cost it its place
+    await page.getByTestId('door-adventure').click();
+    await page.getByTestId('map-next').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    const half = await untilReady(page);
+    await typeAnswer(page, half.expected as number);
+    const left = await untilReady(page);
+    expect(left.dabs.filled).toBeGreaterThan(0);
+    await page.getByTestId('play-leave').click();
+    await expect.poll(() => screenName(page)).toBe('map');
+    await page.getByTestId('map-cover').click();
+    await expect.poll(() => screenName(page)).toBe('cover');
     await page.getByTestId('door-pages').click();
     await page.getByTestId('page-new').click();
     await expect.poll(() => screenName(page)).toBe('studio');
@@ -256,6 +269,79 @@ test.describe('the story', () => {
     await settle(page);
     await page.getByTestId('door-pages').click();
     await expect(page.getByTestId('page-alive-0')).toBeVisible();
+    // the story page waits where it was left, sum and all
+    await page.evaluate(() => window.__cs.go({ name: 'map' }));
+    await page.getByTestId('map-next').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    const back = await untilReady(page);
+    expect(back.dabs.filled).toBe(left.dabs.filled);
+    expect(back.sum).toBe(left.sum);
     expect(errors).toEqual([]);
+  });
+
+  test('a page counts from its last answer: closing the game before turning the page loses nothing', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    await page.getByTestId('door-adventure').click();
+    await page.getByTestId('map-next').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    await playPage(page);
+    expect((await playState(page)).done).toBe(true);
+    // the green button is never tapped: the game is closed while the page is still celebrating
+    await page.reload();
+    await settle(page);
+    const s = await story(page);
+    expect(s.done).toContain('c1p1');
+    expect(s.next).toBe('c1p2');
+    await page.getByTestId('door-adventure').click();
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-page', 'c1p2');
+    // and the answers of that page were all kept, each exactly once
+    const log = await page.evaluate(async () => (await window.__cs.store?.readLog()) ?? []);
+    expect(log.length).toBeGreaterThan(4);
+    expect(new Set(log.map((e) => e.id)).size).toBe(log.length);
+    expect(errors).toEqual([]);
+  });
+
+  test('data from a newer version: the game does not start over it, and says what to do', async ({
+    page,
+  }) => {
+    await open(page);
+    const setSchema = (n: number | null) =>
+      page.evaluate(
+        (value) =>
+          new Promise<void>((done, fail) => {
+            const req = indexedDB.open('calcu-sketch');
+            req.onerror = () => fail(req.error);
+            req.onsuccess = () => {
+              const db = req.result;
+              const tx = db.transaction('meta', 'readwrite');
+              const meta = tx.objectStore('meta');
+              const get = meta.get('schema');
+              get.onsuccess = () => meta.put(value ?? (get.result as number) - 98, 'schema');
+              tx.oncomplete = () => {
+                db.close();
+                done();
+              };
+            };
+          }),
+        n,
+      );
+    await setSchema(99);
+    await page.reload();
+    await expect(page.getByTestId('trouble')).toHaveAttribute('data-why', 'too-new');
+    await expect(page.getByTestId('trouble-backup')).toBeVisible();
+    await expect(page.getByTestId('trouble-without')).toHaveCount(0);
+    await expect(page.getByTestId('door-adventure')).toHaveCount(0);
+    // nothing was written over it: once the game is "updated", everything is as it was
+    await setSchema(null);
+    await page.reload();
+    await settle(page);
+    await expect(page.getByTestId('door-adventure')).toBeVisible();
+    await expect(page.getByTestId('trouble')).toHaveCount(0);
   });
 });

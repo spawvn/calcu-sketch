@@ -10,7 +10,7 @@ import {
 import { pickTextFile, type ShareResult, shareFile, stamp } from '../platform/share';
 import { reloadGame } from './game';
 import { refreshScreen } from './nav';
-import { getStore, reloadDrawings } from './services';
+import { getStore, reloadDrawings, trouble } from './services';
 
 export type ImportPreview =
   { ok: true; save: SaveFile; summary: SaveSummary } | { ok: false; problem: SaveProblem };
@@ -38,36 +38,55 @@ export async function previewBackup(): Promise<ImportPreview | null> {
   return res.ok ? { ok: true, save: res.save, summary: summarize(res.save) } : res;
 }
 
-export async function importBackup(save: SaveFile, how: 'add' | 'replace'): Promise<ImportResult> {
-  const store = getStore();
-  if (!store || store.tooNew) return { how: 'none' };
-  let out: ImportResult;
-  if (how === 'add') out = { how, result: await store.addDrawings(save) };
-  else {
-    const snapshot = await store.replaceAll(save);
-    await store.setMeta('lastImportSnapshot', snapshot);
-    out = { how };
-  }
+/** True while an import or its undo is at work: a second tap must not start another on top of it. */
+let busy = false;
+
+async function reload(): Promise<void> {
   await reloadDrawings();
-  await reloadGame();
+  if (!(await reloadGame())) trouble.value = 'unreadable';
   refreshScreen();
-  return out;
 }
 
-/** Puts back what was there before the last "replace everything". */
+export async function importBackup(save: SaveFile, how: 'add' | 'replace'): Promise<ImportResult> {
+  const store = getStore();
+  if (!store || store.readOnly || busy) return { how: 'none' };
+  busy = true;
+  try {
+    let out: ImportResult;
+    if (how === 'add') out = { how, result: await store.addDrawings(save) };
+    else {
+      // the snapshot of what was there, the swap and "this was the last import" are the store's business
+      await store.replaceAll(save);
+      out = { how };
+    }
+    await reload();
+    return out;
+  } catch {
+    return { how: 'none' };
+  } finally {
+    busy = false;
+  }
+}
+
+/**
+ * Puts back what was there before the last "replace everything". What is there now is kept the same way,
+ * so doing it twice ends where it began: nothing made in between is lost.
+ */
 export async function undoImport(): Promise<boolean> {
   const store = getStore();
-  if (!store) return false;
-  const id = await store.getMeta('lastImportSnapshot');
-  if (typeof id !== 'number') return false;
-  const ok = await store.restoreSnapshot(id);
-  if (ok) {
-    await store.setMeta('lastImportSnapshot', null);
-    await reloadDrawings();
-    await reloadGame();
-    refreshScreen();
+  if (!store || busy) return false;
+  busy = true;
+  try {
+    const id = await store.getMeta('lastImportSnapshot');
+    if (typeof id !== 'number') return false;
+    const ok = (await store.restoreSnapshot(id)) !== null;
+    if (ok) await reload();
+    return ok;
+  } catch {
+    return false;
+  } finally {
+    busy = false;
   }
-  return ok;
 }
 
 export const canUndoImport = async (): Promise<boolean> =>

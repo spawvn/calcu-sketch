@@ -2,10 +2,10 @@ import { useState } from 'preact/hooks';
 import { afterPage, afterStudio, leaveToMap } from '../app/flow';
 import { leavePage } from '../app/game';
 import { showing } from '../app/screens';
-import { lookingAround, removeDrawing } from '../app/services';
+import { lookingAround, removeDrawing, trouble, writeFailed } from '../app/services';
 import { debugOn, layout } from '../app/state';
 import { PAGE_H, PAGE_W } from '../core/layout';
-import { isEmpty } from '../draw/model';
+import { isBlank } from '../draw/model';
 import type { Stage } from '../engine/stage';
 import { t } from '../i18n';
 import type { CutScene } from '../scenes/cutscene';
@@ -24,9 +24,11 @@ import { Play } from './Play';
 import { SketchBox } from './Sketchy';
 import { Cutscene, Lang, MapPanel } from './Story';
 import { Studio } from './Studio';
+import { Trouble } from './Trouble';
 
 /** Whatever belongs to the screen that is showing, plus the debug panel when it is asked for. */
 export function App({ stage }: { stage: Stage }) {
+  if (trouble.value) return <Trouble why={trouble.value} />;
   const sh = showing.value;
   if (!sh) return null;
   const s = sh.screen;
@@ -49,8 +51,8 @@ export function App({ stage }: { stage: Stage }) {
           }
           onDone={() => {
             const d = (sh.scene as StudioScene).drawing;
-            // a free page that was left empty is not kept
-            if (d.kind === 'free' && isEmpty(d)) removeDrawing(d.id);
+            // a free page nothing was ever drawn on is not kept; one that was cleared keeps its way back
+            if (d.kind === 'free' && isBlank(d)) removeDrawing(d.id);
             afterStudio(s);
           }}
         />
@@ -72,6 +74,7 @@ export function App({ stage }: { stage: Stage }) {
       {s.name === 'map' && <MapPanel scene={sh.scene as MapScene} />}
       {s.name === 'demo' && <Shell scene={sh.scene as DemoScene} />}
       {lookingAround.value && s.name !== 'install' && <Ribbon />}
+      {writeFailed.value && !lookingAround.value && <Ribbon text="ribbon.unsaved" />}
       {debugOn && <DebugPanel stage={stage} extra={<DebugTools />} />}
     </>
   );

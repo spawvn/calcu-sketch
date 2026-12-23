@@ -9,7 +9,7 @@ import './ui/styles.css';
 import { render } from 'preact';
 import { go, screen } from './app/nav';
 import { runScreens, showing } from './app/screens';
-import { boot, getStore, settings, updateSettings } from './app/services';
+import { boot, getStore, settings, trouble, updateSettings } from './app/services';
 import { debugOn, layout, param } from './app/state';
 import { screenAfterUpdate, watchForUpdate } from './app/update';
 import { Stage } from './engine/stage';
@@ -50,11 +50,23 @@ if (hooks) {
 
 async function start(): Promise<void> {
   await boot(APP_VERSION);
-  await loadGame();
+  if (!trouble.value && !(await loadGame())) trouble.value = 'unreadable';
+  if (trouble.value) {
+    // the data cannot be used as it is: say so, and start nothing that could write over it
+    render(<App stage={stage} />, ui);
+    if (hooks)
+      Object.assign((window as unknown as { __cs: object }).__cs, { ready: true, store: getStore() });
+    return;
+  }
   stage.setLeftHanded(settings.value.leftHanded);
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
+  const jump = debugOn ? param('page') : null;
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
-  else if (needsInstall() && !debugOn) go({ name: 'install' });
+  else if (jump) {
+    // `?debug&page=c2p1`: straight into a page, for looking at it on a device. The first ten minutes are skipped.
+    updateSettings({ lang: settings.peek().lang ?? 'nl', intro: INTRO.done });
+    go({ name: 'play', page: jump });
+  } else if (needsInstall() && !debugOn) go({ name: 'install' });
   else {
     const first = firstScreen();
     // an update that was put in on the map comes back to the map

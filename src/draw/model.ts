@@ -152,6 +152,13 @@ export function visibleMarks(d: Pick<Drawing, 'marks'>): Mark[] {
 export const isEmpty = (d: Pick<Drawing, 'marks'>): boolean =>
   !visibleMarks(d).some((m) => m.k === 'e' || (m.k === 's' && m.tool !== 'eraser'));
 
+/**
+ * True when nothing was ever drawn that could still come back. A page cleared or undone to white is empty
+ * but not blank: its lines are one "redo" away, so it is kept.
+ */
+export const isBlank = (d: Pick<Drawing, 'marks' | 'redo'>): boolean =>
+  d.marks.length === 0 && d.redo.length === 0;
+
 export interface Box {
   x: number;
   y: number;
@@ -216,7 +223,13 @@ export function sanitizeDrawing(raw: unknown): Drawing | null {
         Array.isArray(q.p) &&
         (q.tool === 'pen' || q.tool === 'marker' || q.tool === 'eraser')
       ) {
-        const p = (q.p as unknown[]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+        // a point is x, y and pressure: one bad number drops its point, never shifts the ones after it
+        const raw = q.p as unknown[];
+        const p: number[] = [];
+        for (let i = 0; i + 2 < raw.length; i += 3) {
+          const point = [raw[i], raw[i + 1], raw[i + 2]];
+          if (point.every((v) => typeof v === 'number' && Number.isFinite(v))) p.push(...(point as number[]));
+        }
         if (p.length >= 3) {
           const c = typeof q.c === 'number' ? Math.max(0, Math.min(PALETTE.length - 1, Math.round(q.c))) : 0;
           out.push({
@@ -224,7 +237,7 @@ export function sanitizeDrawing(raw: unknown): Drawing | null {
             tool: q.tool,
             c,
             w: typeof q.w === 'number' && q.w > 0 ? Math.min(200, q.w) : 9,
-            p: p.slice(0, p.length - (p.length % 3)),
+            p,
           });
         }
       }

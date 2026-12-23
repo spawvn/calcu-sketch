@@ -45,8 +45,14 @@ export const drawingsRev = signal(0);
 export const persisted = signal<boolean | null>(null);
 /** True when this device holds data from a newer version of the game: nothing is written then. */
 export const dataTooNew = signal(false);
-/** True once a write to storage has failed. The parent page says so; nothing is hidden from a grown-up. */
+/** True while something the player made is not on disk: a write failed and is owed. A ribbon says so. */
 export const writeFailed = signal(false);
+/**
+ * Why the game cannot start, if it cannot. The data is there, or may be, and playing would mean starting an
+ * empty game over it: a screen explains instead (src/ui/Trouble.tsx).
+ */
+export type Trouble = 'cannot-open' | 'too-new' | 'unreadable';
+export const trouble = signal<Trouble | null>(null);
 /** True in a Safari tab on an iPad after "just look around": what is drawn here may not be kept. */
 export const lookingAround = signal(false);
 
@@ -55,26 +61,86 @@ let store: Store | null = null;
 
 export const getStore = (): Store | null => store;
 
-export async function boot(appVersion: string): Promise<void> {
-  try {
-    store = await Store.open('calcu-sketch', appVersion);
-    store.onError = () => {
-      writeFailed.value = true;
-    };
-    dataTooNew.value = store.tooNew;
-    for (const d of await store.listDrawings()) drawings.set(d.id, d);
-    const saved = await store.get<Partial<Settings>>('settings');
-    settings.value = { ...DEFAULTS, ...saved };
-    setSound(settings.value.sound);
-  } catch {
-    // no storage at all (a private window, a locked-down browser): the game still runs, for this visit only
-    store = null;
+/** Set by "play without saving" on the trouble screen. It lasts until the app is closed. */
+const NO_STORE_KEY = 'cs-no-store';
+
+const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** What is kept as settings, checked: a value that is not what the game writes falls back to its default. */
+export function readSettings(saved: unknown): Settings {
+  const s = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>;
+  const bool = (k: 'sound' | 'voice' | 'music' | 'leftHanded' | 'penHasPressure'): boolean =>
+    typeof s[k] === 'boolean' ? (s[k] as boolean) : DEFAULTS[k];
+  const count = (v: unknown, d: number): number =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d;
+  const today = (s.today && typeof s.today === 'object' ? s.today : {}) as Record<string, unknown>;
+  return {
+    lang: s.lang === 'nl' || s.lang === 'en' ? s.lang : null,
+    sound: bool('sound'),
+    voice: bool('voice'),
+    voiceName: typeof s.voiceName === 'string' ? s.voiceName : null,
+    music: bool('music'),
+    leftHanded: bool('leftHanded'),
+    penHasPressure: bool('penHasPressure'),
+    intro: count(s.intro, DEFAULTS.intro),
+    yawnAfter: count(s.yawnAfter, DEFAULTS.yawnAfter),
+    today: { day: count(today.day, 0), pages: count(today.pages, 0) },
+  };
+}
+
+/**
+ * Opens the store. A browser without storage (a private window, a locked-down browser) gives null and the
+ * game runs for this visit only. A store that is there but will not open is tried again, and then reported:
+ * the game never starts empty over data it could not reach.
+ */
+async function openStore(appVersion: string): Promise<Store | null | 'cannot-open'> {
+  if (typeof indexedDB === 'undefined') return null;
+  let last: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await Store.open('calcu-sketch', appVersion);
+    } catch (e) {
+      last = e;
+      await pause(250 * (attempt + 1));
+    }
   }
+  return last instanceof Error && last.name === 'SecurityError' ? null : 'cannot-open';
+}
+
+export async function boot(appVersion: string): Promise<void> {
+  let without = false;
+  try {
+    without = sessionStorage.getItem(NO_STORE_KEY) === '1';
+  } catch {
+    // no session storage either
+  }
+  const opened = without ? null : await openStore(appVersion);
+  if (opened === 'cannot-open') trouble.value = 'cannot-open';
+  else if (opened) {
+    try {
+      for (const d of await opened.listDrawings()) drawings.set(d.id, d);
+      settings.value = readSettings(await opened.get('settings'));
+      store = opened;
+      store.onWrite = (ok) => {
+        writeFailed.value = !ok;
+      };
+      dataTooNew.value = store.tooNew;
+      if (store.tooNew) trouble.value = 'too-new';
+      else if (store.unreadable) trouble.value = 'unreadable';
+      setSound(settings.value.sound);
+    } catch {
+      drawings.clear();
+      opened.close();
+      trouble.value = 'cannot-open';
+    }
+  }
+  if (without) lookingAround.value = true;
   lang.value = settings.value.lang ?? 'nl';
   drawingsRev.value++;
   const flush = () => void store?.flush();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flush();
+    // going away: wait for what is on its way. Coming back: send again what did not land.
+    flush();
   });
   window.addEventListener('pagehide', flush);
   void Store.askToPersist().then((v) => {
@@ -133,9 +199,18 @@ export async function reloadDrawings(): Promise<void> {
   if (!store) return;
   drawings.clear();
   for (const d of await store.listDrawings()) drawings.set(d.id, d);
-  const saved = await store.get<Partial<Settings>>('settings');
-  settings.value = { ...DEFAULTS, ...saved };
+  settings.value = readSettings(await store.get('settings'));
   lang.value = settings.value.lang ?? 'nl';
   setSound(settings.value.sound);
   drawingsRev.value++;
+}
+
+/** From the trouble screen: start anyway, keeping nothing, until the app is closed and opened again. */
+export function playWithoutSaving(): void {
+  try {
+    sessionStorage.setItem(NO_STORE_KEY, '1');
+  } catch {
+    // without session storage the next start simply tries the store again
+  }
+  location.reload();
 }
