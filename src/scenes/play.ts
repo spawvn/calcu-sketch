@@ -17,7 +17,7 @@ import {
   view,
 } from '../app/game';
 import { saveDrawing, settings } from '../app/services';
-import { newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
+import { newPage as newTalkPage, readingMs, say, sayFresh, sayText, sayWith } from '../app/talk';
 import { firstSplitSize, opensAtCeiling } from '../core/builder';
 import type { ErrorType } from '../core/errors';
 import { ladderRungs } from '../core/generate';
@@ -37,7 +37,7 @@ import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
-import { type Key, t, tableOf } from '../i18n';
+import { type Key, type Params, t, tableOf } from '../i18n';
 import { type CutHooks, CutView } from '../mechanics/cut';
 import { LadderView } from '../mechanics/ladder';
 import { drawStrip } from '../mechanics/props';
@@ -52,6 +52,8 @@ import { CHAPTER_COLOUR, pageArt } from './art/polder';
 import { TowerClimb } from './towerclimb';
 
 const AREA: Rect = { x: 70, y: 286, w: 860, h: 560 };
+/** Stip has said, since the game was opened, that he can be asked for a tip, or the player has asked him. */
+let tipOffered = false;
 const YES: readonly Key[] = [
   'play.yes1',
   'play.yes2',
@@ -499,6 +501,7 @@ export class PlayScene implements Scene {
       const t = tower.peek();
       this.towerClimb.restore(t?.height ?? 0, t?.drops ?? TUNING.backPages.towerDrops);
       this.towerBest = settings.peek().towerBest;
+      this.towerClimb.best = this.towerBest;
       void this.layers.revealAll(scope, 400);
     }
     newTalkPage();
@@ -788,6 +791,17 @@ export class PlayScene implements Scene {
   }
 
   /**
+   * Says what was wrong with a number. The first time since the game was opened, Stip adds that he can be
+   * asked for a tip: the question mark beside him is all that says so otherwise. Not in the tower, where
+   * a line is short, and not once the player has found him.
+   */
+  private sayWrong(key: Key, params: Params): string {
+    if (tipOffered || this.towerClimb) return say(key, params);
+    tipOffered = true;
+    return sayWith(key, 'play.hint.offer', params);
+  }
+
+  /**
    * The line for a way of working the player meets for the first time: a monster without dotted lines, working
    * out what is left, the paper alone. Null when it is not new, or was said on this page already. What is new
    * is read from the divisions the player has finished, so it holds on any page and when a level rises in the
@@ -884,6 +898,7 @@ export class PlayScene implements Scene {
 
   /** A tap on Stip: a hint, at any time. */
   askStip(): void {
+    tipOffered = true;
     if (this.busy.peek() || !this.card.peek()) return;
     void this.play(askHint());
   }
@@ -1052,7 +1067,7 @@ export class PlayScene implements Scene {
                 ? 'play.wrong.rest.rule'
                 : 'play.wrong.rest.balance'
               : null;
-          const text = say(restKey ?? (SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key), {
+          const text = this.sayWrong(restKey ?? (SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key), {
             typed: e.typed,
             x: restKey && rest ? rest.size : (d?.monster.left ?? 0),
             y,
@@ -1082,7 +1097,7 @@ export class PlayScene implements Scene {
             ? 'play.wrong.lostZero.stacks'
             : WRONG[e.error]
           : (UNSEEN[e.error] ?? WRONG[e.error]);
-        const text = say(seen ?? named ?? 'play.wrong.other', {
+        const text = this.sayWrong(seen ?? named ?? 'play.wrong.other', {
           typed: e.typed,
           x: v?.x ?? 0,
           y: v?.y ?? 0,

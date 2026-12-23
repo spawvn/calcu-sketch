@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { keepSums } from '../../src/i18n';
 import { en } from '../../src/i18n/en';
 import { nl } from '../../src/i18n/nl';
 
@@ -28,5 +29,33 @@ describe('the two languages', () => {
   it('write sums the Dutch way', () => {
     const all = [...Object.values(nl), ...Object.values(en)];
     expect(all.filter((text) => text.includes('÷'))).toEqual([]);
+  });
+});
+
+describe('a sum in a line that is shown', () => {
+  const NB = '\u00a0';
+  it('is not broken in the middle, and its answer stays with the equals sign', () => {
+    expect(keepSums('156 : 4')).toBe(`156${NB}:${NB}4`);
+    expect(keepSums('Tens and hundreds (4 × 30, 120 : 4)')).toBe(
+      `Tens and hundreds (4${NB}×${NB}30, 120${NB}:${NB}4)`,
+    );
+    expect(keepSums('26 : 4 = 6. Hoeveel blijft er over?')).toBe(
+      `26${NB}:${NB}4 =${NB}6. Hoeveel blijft er over?`,
+    );
+    expect(keepSums('2 × 3 = ?')).toBe(`2${NB}×${NB}3 =${NB}?`);
+  });
+
+  it('may still be broken at a plus, so that a long line of working out fits a narrow bubble', () => {
+    expect(keepSums('6 × 14 = 6 × 10 + 6 × 4')).toBe(`6${NB}×${NB}14 =${NB}6${NB}×${NB}10 + 6${NB}×${NB}4`);
+  });
+
+  it('leaves the colon and the numbers of an ordinary sentence alone', () => {
+    for (const text of [
+      'Verdieping 13: zo hoog kwam je nog nooit!',
+      'Nog 2 over.',
+      'Niveau 1: met hulp, 4: op de schoolmanier.',
+      'Dat is 2 plus 3. Wij zoeken 2 keer 3.',
+    ])
+      expect(keepSums(text)).toBe(text);
   });
 });

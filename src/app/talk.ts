@@ -50,6 +50,14 @@ export function say(key: Key, params?: Params, who: Caption['who'] = 'stip', qui
   return text;
 }
 
+/** Says a line and, in the same breath, a second one after it. Returns all the words. */
+export function sayWith(key: Key, tail: Key, params?: Params): string {
+  saidOnPage.add(key);
+  const text = `${t(key, params)} ${t(tail)}`;
+  void sayText(text);
+  return text;
+}
+
 /** The first of these lines not yet said on this page. Says nothing, and returns null, when all have been. */
 export function sayFresh(keys: readonly Key[], params?: Params, who: Caption['who'] = 'stip'): string | null {
   const key = keys.find((k) => !saidOnPage.has(k));

@@ -129,10 +129,9 @@ function workshop(art: Art): void {
   art.ground(SHELF + 12, '#f3ecda');
 }
 
-/** The Ink Tower: only the sky and the floor of the page. The tower itself moves, and is drawn by its scene. */
+/** The Ink Tower: only the sky, down the whole page. The tower itself moves, and is drawn by its scene. */
 function inkTower(art: Art): void {
-  art.sky(SHELF, C.sky);
-  art.ground(SHELF, '#ece8f6');
+  art.sky(1034, C.sky);
 }
 
 export const BACK_THEMES: Record<string, (art: Art) => void> = {

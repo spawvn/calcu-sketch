@@ -806,20 +806,21 @@ export class CutView {
             ctx.lineTo(x, m.y + h);
             ctx.stroke();
           }
-          const up = s.notches.length > 4 && i % 2 ? 30 : 0;
-          if (block) {
-            // his horns stand where the numbers go: each number on a slip of paper
-            const wide = String(n).length * 15 + 12;
-            ctx.save();
-            ctx.setLineDash([]);
-            ctx.fillStyle = C.white;
-            ctx.globalAlpha *= 0.92;
-            roundRectPath(ctx, x - wide / 2, m.y - m.ry - 37 - up, wide, 29, 8);
-            ctx.fill();
-            ctx.restore();
-          }
-          drawText(ctx, String(n), x, m.y - m.ry - 22 - up, {
-            size: 25,
+          // The number is what the line is for, so it is written large, on a slip of paper that reads on any
+          // page and over the horns of the one in the castle. Neighbours step up and down to keep apart.
+          const up = s.notches.length > 3 && i % 2 ? 38 : 0;
+          const wide = String(n).length * 19 + 16;
+          ctx.save();
+          ctx.setLineDash([]);
+          ctx.fillStyle = C.white;
+          ctx.strokeStyle = 'rgba(34, 29, 43, 0.55)';
+          ctx.lineWidth = 2;
+          roundRectPath(ctx, x - wide / 2, m.y - m.ry - 43 - up, wide, 36, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          drawText(ctx, String(n), x, m.y - m.ry - 24 - up, {
+            size: 31,
             weight: 700,
             font: FONT_NUM,
             color: C.ink,

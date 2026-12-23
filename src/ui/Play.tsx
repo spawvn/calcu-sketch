@@ -321,6 +321,10 @@ export function Play({
           onClick={() => scene.askStip()}
         >
           <Stip size={stipSize} mood={scene.mood.value} />
+          {/* what makes him a button to the eye: he can be asked */}
+          <span class="stip-ask num" aria-hidden="true">
+            ?
+          </span>
         </button>
         <Bubble w={bubbleW} h={l.bubble.h - 6} text={line?.text ?? ''} testid="caption" />
       </div>

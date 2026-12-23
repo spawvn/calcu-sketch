@@ -237,11 +237,37 @@ button:disabled {
 }
 
 .stip-btn {
+  position: relative;
   flex: none;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
+}
+
+/* The question mark that says Stip can be asked. It fades while he is busy and cannot be. */
+.stip-ask {
+  position: absolute;
+  left: -4px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fff3b0;
+  box-shadow: 1.5px 2px 0 rgba(34, 29, 43, 0.3);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-8deg);
+  transition: opacity 0.2s;
+}
+
+.stip-btn:disabled .stip-ask {
+  opacity: 0.3;
 }
 
 .stip-btn:active:not(:disabled) {
@@ -626,6 +652,16 @@ button:disabled {
 
 .tile-open canvas {
   display: block;
+}
+
+/* The line above the drawings made for the adventure: across the whole wall. */
+.pages-head {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  color: var(--ink);
+  font-family: var(--font-talk);
+  font-size: 24px;
+  opacity: 0.8;
 }
 
 .tile-tools {

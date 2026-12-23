@@ -22,7 +22,7 @@ import {
 } from '../core/parent';
 import { TUNING } from '../core/tuning';
 import { isEmpty } from '../draw/model';
-import { type Key, lang, t } from '../i18n';
+import { type Key, keepSums, lang, t } from '../i18n';
 
 /** A fact's id as the sum a grown-up reads: `m:7:8` is 7 × 8, `d:56:7` is 56 : 7. */
 export function sumOf(id: string): string {
@@ -137,7 +137,7 @@ export function Progress() {
         <tbody>
           {skillStatuses(l).map((s) => (
             <tr key={s.skill} data-skill={s.skill} data-status={s.status}>
-              <th>{t(`parent.skill.${s.skill}` as Key)}</th>
+              <th>{keepSums(t(`parent.skill.${s.skill}` as Key))}</th>
               <td>
                 <span class={`chip ${s.status}`}>{t(`parent.status.${s.status}` as Key)}</span>
               </td>

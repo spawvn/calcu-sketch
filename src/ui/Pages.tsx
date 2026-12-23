@@ -1,11 +1,12 @@
 /** The player's own pages: a wall of pictures on the page, and Stip beside it. */
-import { useMemo } from 'preact/hooks';
+import { INTRO, PAGE_DRAWINGS } from '../app/flow';
 import { go } from '../app/nav';
-import { drawingsRev, freePages, newFreePage, removeDrawing } from '../app/services';
+import { drawingsRev, freePages, getDrawing, newFreePage, removeDrawing, settings } from '../app/services';
 import { layout } from '../app/state';
-import { type Drawing, isBlank, visibleMarks } from '../draw/model';
+import { standIn } from '../draw/doodles';
+import { type Drawing, type DrawingKind, isBlank, isEmpty, visibleMarks } from '../draw/model';
 import { renderPicture } from '../draw/render';
-import { t } from '../i18n';
+import { type Key, t } from '../i18n';
 import { canvasToFile, shareFile, stamp } from '../platform/share';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
@@ -32,11 +33,33 @@ async function sharePicture(d: Drawing): Promise<void> {
   if (file) await shareFile(file);
 }
 
+/** What the adventure asks the player to draw, in the order it asks. */
+const STORY: readonly { id: string; kind: DrawingKind; prompt: Key }[] = [
+  { id: 'helper', kind: 'helper', prompt: 'studio.helper' },
+  { id: 'hero', kind: 'hero', prompt: 'studio.hero' },
+  { id: 'name', kind: 'name', prompt: 'studio.name' },
+  ...Object.values(PAGE_DRAWINGS),
+];
+const FIRST = new Set(['helper', 'hero', 'name']);
+
+/**
+ * The drawings the adventure has asked for so far. Each was asked for once, on the way; from the wall any of
+ * them can be drawn again, and the whole book follows. One that was left blank shows what the game drew.
+ */
+function storyDrawings(): { id: string; kind: DrawingKind; prompt: Key; shown: Drawing }[] {
+  const introDone = settings.value.intro >= INTRO.cover;
+  return STORY.filter((s) => (FIRST.has(s.id) ? introDone : getDrawing(s.id) !== undefined)).map((s) => {
+    const d = getDrawing(s.id);
+    return { ...s, shown: d && !isEmpty(d) ? d : standIn(s.id, s.kind) };
+  });
+}
+
 export function Pages() {
   const l = layout.value;
   const p = l.panel;
   void drawingsRev.value;
   const pages = freePages().filter((d) => !isBlank(d));
+  const story = storyDrawings();
   const cols = l.page.w > 620 ? 3 : 2;
   const gap = 14;
   const padX = 26 * l.scale + 10;
@@ -45,7 +68,7 @@ export function Pages() {
   const open = (d: Drawing) =>
     go({ name: 'studio', id: d.id, kind: 'free', prompt: 'studio.free', back: { name: 'pages' } });
   const land = l.orientation === 'landscape';
-  const line = useMemo(() => (pages.length === 0 ? 'pages.empty' : 'pages.hello'), [pages.length === 0]);
+  const line: Key = pages.length > 0 ? 'pages.hello' : story.length > 0 ? 'pages.empty.story' : 'pages.empty';
   return (
     <>
       <div
@@ -99,8 +122,8 @@ export function Pages() {
             <div class="tile-tools">
               {!d.alive && (
                 <SkButton
-                  w={46}
-                  h={46}
+                  w={52}
+                  h={52}
                   seed={400 + i}
                   r={10}
                   fill="#fff3b0"
@@ -113,8 +136,8 @@ export function Pages() {
                 </SkButton>
               )}
               <SkButton
-                w={46}
-                h={46}
+                w={52}
+                h={52}
                 seed={200 + i}
                 r={10}
                 label={t('pages.share')}
@@ -125,8 +148,8 @@ export function Pages() {
                 <Icon name="share" size={28} />
               </SkButton>
               <SkButton
-                w={46}
-                h={46}
+                w={52}
+                h={52}
                 seed={300 + i}
                 r={10}
                 label={t('pages.delete')}
@@ -138,6 +161,31 @@ export function Pages() {
                 <Icon name="clear" size={28} />
               </SkButton>
             </div>
+          </div>
+        ))}
+        {story.length > 0 && <div class="pages-head">{t('pages.story')}</div>}
+        {story.map((d, i) => (
+          <div
+            key={d.id}
+            class="tile"
+            style={{
+              width: `${tileW}px`,
+              height: `${tileH}px`,
+              transform: `rotate(${((i * 23) % 5) - 2}deg)`,
+            }}
+          >
+            <button
+              type="button"
+              class="tile-open"
+              aria-label={t('pages.story.open', { what: t(d.prompt) })}
+              data-testid={`story-${d.id}`}
+              onClick={() =>
+                go({ name: 'studio', id: d.id, kind: d.kind, prompt: d.prompt, back: { name: 'pages' } })
+              }
+              ref={(el) => {
+                if (el) el.replaceChildren(thumb(d.shown, tileW - 12, tileH - 12));
+              }}
+            />
           </div>
         ))}
       </div>
