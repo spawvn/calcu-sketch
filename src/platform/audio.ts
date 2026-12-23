@@ -162,7 +162,7 @@ export function sfx(name: Sfx, n = 0): void {
         noise(c, 0.34, { gain: 0.14, from: 2400, to: 700, q: 0.6 });
         break;
       case 'win':
-        [0, 2, 3, 5].forEach((s, i) => tone(c, note(s, 523), 0.3, { gain: 0.24, at: i * 0.12 }));
+        for (const [i, s] of [0, 2, 3, 5].entries()) tone(c, note(s, 523), 0.3, { gain: 0.24, at: i * 0.12 });
         tone(c, note(5, 1046), 0.5, { gain: 0.1, at: 0.48, type: 'sine' });
         break;
       case 'pop':
@@ -173,9 +173,7 @@ export function sfx(name: Sfx, n = 0): void {
         tone(c, 880, 0.18, { type: 'sine', gain: 0.18, at: 0.1 });
         break;
       case 'wake':
-        [0, 1, 2, 3, 4, 5].forEach((s, i) =>
-          tone(c, note(s, 440), 0.16, { gain: 0.16, at: i * 0.05, type: 'sine' }),
-        );
+        for (let i = 0; i < 6; i++) tone(c, note(i, 440), 0.16, { gain: 0.16, at: i * 0.05, type: 'sine' });
         break;
     }
   } catch {
