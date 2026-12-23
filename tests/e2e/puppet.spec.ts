@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
   drawPuppet,
+  fastForward,
   marksOf,
   mouseStroke,
   open,
@@ -25,25 +26,39 @@ interface Posed {
 }
 
 /**
- * Lets game time run on, and says how far a leg and an arm swung on the way. The whole watch is one call into
- * the page: asked from outside after every step it costs a picture and two round trips each time, and WebKit on
- * the CI machine, which paints without a graphics card, then needs longer than the test is given.
+ * Lets game time run on until a leg and an arm have swung as far as `want` says, and tells how far they got; it
+ * gives up after twenty seconds of the machine's own time.
+ *
+ * The whole watch is one call into the page: asked from outside after every step it costs a picture and two round
+ * trips each time, and WebKit on the CI machine, which paints without a graphics card, then needs longer than the
+ * test is given. Between stretches of game time the page gets a moment for its own work: an answer is written to
+ * storage before anybody cheers, and on a slow machine that takes a while.
  */
-function watch(page: Page, who: 'sprite' | 'hero', ms: number): Promise<{ leg: number; arm: number }> {
+function watch(
+  page: Page,
+  who: 'sprite' | 'hero',
+  want: { leg?: number; arm?: number },
+): Promise<{ leg: number; arm: number }> {
   return page.evaluate(
-    async ({ who, ms }) => {
+    async ({ who, want }) => {
       let leg = 0;
       let arm = 0;
-      await window.__cs.stage.fastForward(ms, 33, () => {
+      const look = (): void => {
         const scene = window.__cs.showing.value?.scene as unknown as Record<string, Posed | null>;
         const pose = scene[who]?.pose;
         if (!pose) return;
         leg = Math.max(leg, Math.abs(pose.legL ?? 0), Math.abs(pose.legR ?? 0));
         arm = Math.max(arm, Math.abs(pose.armL ?? 0), Math.abs(pose.armR ?? 0));
-      });
+      };
+      const far = (): boolean => leg > (want.leg ?? -1) && arm > (want.arm ?? -1);
+      const t0 = performance.now();
+      while (!far() && performance.now() - t0 < 20_000) {
+        await window.__cs.stage.fastForward(200, 33, look);
+        await new Promise((r) => setTimeout(r, 20));
+      }
       return { leg, arm };
     },
-    { who, ms },
+    { who, want },
   );
 }
 
@@ -96,9 +111,10 @@ test.describe('the puppet workshop', () => {
     // closing the workshop: the puppet walks a little way on its own legs, waves, and walks back
     await page.getByTestId('tool-puppet').click();
     expect(await busy(page)).toBe(true);
-    const seen = await watch(page, 'sprite', 6000);
+    const seen = await watch(page, 'sprite', { leg: 0.3, arm: 1.5 });
     expect(seen.leg).toBeGreaterThan(0.3);
     expect(seen.arm).toBeGreaterThan(1.5);
+    await fastForward(page, 6000);
     await expect.poll(() => busy(page)).toBe(false);
     await expect(page.getByTestId('puppet-parts')).toHaveCount(0);
     await expect(page.getByTestId('move-hop')).toBeVisible();
@@ -139,7 +155,7 @@ test.describe('the puppet workshop', () => {
       }),
     ).toBe(true);
     await typeAnswer(page, st.expected as number);
-    const seen = await watch(page, 'hero', 2400);
+    const seen = await watch(page, 'hero', { arm: 1.5 });
     expect(seen.arm).toBeGreaterThan(1.5);
     await untilReady(page);
 

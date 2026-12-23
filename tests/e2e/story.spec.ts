@@ -451,12 +451,18 @@ test.describe('the story', () => {
         const s = window.__cs.showing.value?.scene as unknown as { parade: { x: number }[] };
         return s.parade.map((l) => l.x);
       });
-    const before = await parade();
-    expect(before.length).toBeGreaterThanOrEqual(2);
+    expect((await parade()).length).toBeGreaterThanOrEqual(2);
     await expect(page.getByTestId('caption')).toContainText('Grote Klodder');
-    await page.waitForTimeout(400);
-    const after = await parade();
-    expect(after[0] as number).toBeLessThan(before[0] as number);
+    // Everybody walks to the left, and whoever leaves on the left comes round again on the right. Measured over a
+    // stretch of game time in one go: between two looks from outside a slow machine lets seconds pass, and the
+    // first in the row may be round the back by then.
+    const walked = await page.evaluate(async () => {
+      const s = window.__cs.showing.value?.scene as unknown as { parade: { x: number }[] };
+      const from = s.parade.map((l) => l.x);
+      await window.__cs.stage.fastForward(300);
+      return s.parade.map((l, i) => l.x - (from[i] as number));
+    });
+    expect(walked.filter((d) => d < 0).length).toBeGreaterThanOrEqual(walked.length - 1);
     for (let n = 0; n < 8 && (await screenName(page)) === 'scene'; n++) {
       await page.getByTestId('scene-next').click();
       await page.waitForTimeout(150);
