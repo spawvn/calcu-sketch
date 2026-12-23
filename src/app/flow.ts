@@ -165,6 +165,25 @@ export const PAGE_DRAWINGS: Record<string, { id: string; kind: DrawingKind; prom
   c5boss: { id: 'c5.crown', kind: 'prop', prompt: 'studio.c5boss' },
 };
 
+/**
+ * What the adventure has asked the player to draw so far, in the order it asks: the helper, the hero and the
+ * name once the way in is done, and a page's drawing once the page was finished or its drawing begun. From
+ * the wall of pages each can be drawn again.
+ */
+export function askedDrawings(): { id: string; kind: DrawingKind; prompt: Key }[] {
+  const asked: { id: string; kind: DrawingKind; prompt: Key }[] = [];
+  if (settings.peek().intro >= INTRO.cover)
+    asked.push(
+      { id: 'helper', kind: 'helper', prompt: 'studio.helper' },
+      { id: 'hero', kind: 'hero', prompt: 'studio.hero' },
+      { id: 'name', kind: 'name', prompt: 'studio.name' },
+    );
+  const done = new Set(story.peek().done);
+  for (const [page, ask] of Object.entries(PAGE_DRAWINGS))
+    if (done.has(page) || getDrawing(ask.id)) asked.push(ask);
+  return asked;
+}
+
 /** Pages that stamp a drawing made on an earlier page. */
 export const PAGE_STAMPS: Record<string, string> = {
   c3p2: 'c3.snack',

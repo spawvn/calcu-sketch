@@ -33,6 +33,34 @@ const ROW = 5;
 /** The width of that row, from its first chunk to its last. */
 const ROW_WIDTH = 396;
 
+/** The size the number above a dotted line is written at, and the smallest it is ever squeezed to. */
+const LABEL = 31;
+const LABEL_MIN = 22;
+
+/** How wide the slip of paper behind a number is, at a text size. */
+export const slipWidth = (n: number, size: number): number => String(n).length * size * 0.613 + size * 0.52;
+
+/**
+ * Where the numbers above the dotted lines go. Lines can lie closer together than a number is wide, so each
+ * number takes the lowest of three rows in which it is clear of the number before it, and where even three
+ * rows are not enough the numbers are written a little smaller. `xs` are the lines from left to right.
+ */
+export function labelRows(xs: readonly number[], ns: readonly number[]): { size: number; rows: number[] } {
+  let gap = Number.POSITIVE_INFINITY;
+  for (let i = 1; i < xs.length; i++) gap = Math.min(gap, (xs[i] as number) - (xs[i - 1] as number));
+  const widest = Math.max(1, ...ns.map((n) => String(n).length));
+  const size = Math.max(LABEL_MIN, Math.min(LABEL, (3 * gap - 6) / (widest * 0.613 + 0.52)));
+  const ends = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  const rows = xs.map((x, i) => {
+    const half = slipWidth(ns[i] ?? 0, size) / 2;
+    let row = ends.findIndex((end) => end + 5 <= x - half);
+    if (row < 0) row = i % 3;
+    ends[row] = x + half;
+    return row;
+  });
+  return { size, rows };
+}
+
 /**
  * How far along the row chunk `i` lies when the row has `places` places. Five lie 99 apart; a monster cut into
  * more keeps the same row, and its chunks lie closer together instead of on top of each other.
@@ -780,7 +808,9 @@ export class CutView {
         ctx.lineWidth = 3;
         ctx.setLineDash([7, 6]);
         const block = m instanceof Eraser;
-        s.notches.forEach((n, i) => {
+        /** Where each line leaves the top of the monster. */
+        const tops: number[] = [];
+        s.notches.forEach((n) => {
           const x = m.x - m.rx + (n / left) * 2 * m.rx;
           // a blot is round and a cut across it is shorter near its ends; a block of rubber is cut straight through
           const h = block ? m.ry : m.ry * Math.sqrt(Math.max(0.05, 1 - ((x - m.x) / m.rx) ** 2));
@@ -806,27 +836,46 @@ export class CutView {
             ctx.lineTo(x, m.y + h);
             ctx.stroke();
           }
-          // The number is what the line is for, so it is written large, on a slip of paper that reads on any
-          // page and over the horns of the one in the castle. Neighbours step up and down to keep apart.
-          const up = s.notches.length > 3 && i % 2 ? 38 : 0;
-          const wide = String(n).length * 19 + 16;
-          ctx.save();
-          ctx.setLineDash([]);
-          ctx.fillStyle = C.white;
-          ctx.strokeStyle = 'rgba(34, 29, 43, 0.55)';
-          ctx.lineWidth = 2;
-          roundRectPath(ctx, x - wide / 2, m.y - m.ry - 43 - up, wide, 36, 10);
+          tops.push(m.y - h);
+        });
+        ctx.restore();
+        // The number is what the line is for, so it is written large, on a slip of paper that reads on any
+        // page and over the horns of the one in the castle. Lines can lie closer together than a number is
+        // wide: the numbers then stand in rows, each with a thread down to its own line.
+        const xs = s.notches.map((n) => m.x - m.rx + (n / left) * 2 * m.rx);
+        const { size, rows } = labelRows(xs, s.notches);
+        const k = size / LABEL;
+        const slipY = (i: number) => m.y - m.ry - 7 - 36 * k - (rows[i] ?? 0) * 40 * k;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(34, 29, 43, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        xs.forEach((x, i) => {
+          const from = slipY(i) + 36 * k;
+          const to = (tops[i] ?? from) - 3;
+          if (to - from > 6) {
+            ctx.moveTo(x, from);
+            ctx.lineTo(x, to);
+          }
+        });
+        ctx.stroke();
+        ctx.fillStyle = C.white;
+        ctx.strokeStyle = 'rgba(34, 29, 43, 0.55)';
+        xs.forEach((x, i) => {
+          const wide = slipWidth(s.notches[i] ?? 0, size);
+          roundRectPath(ctx, x - wide / 2, slipY(i), wide, 36 * k, 10 * k);
           ctx.fill();
           ctx.stroke();
-          ctx.restore();
-          drawText(ctx, String(n), x, m.y - m.ry - 24 - up, {
-            size: 31,
+        });
+        ctx.restore();
+        xs.forEach((x, i) => {
+          drawText(ctx, String(s.notches[i]), x, slipY(i) + 19 * k, {
+            size,
             weight: 700,
             font: FONT_NUM,
             color: C.ink,
           });
         });
-        ctx.restore();
       }
     }
     for (const p of this.pieces) {

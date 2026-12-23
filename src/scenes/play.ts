@@ -17,7 +17,7 @@ import {
   view,
 } from '../app/game';
 import { saveDrawing, settings } from '../app/services';
-import { newPage as newTalkPage, readingMs, say, sayFresh, sayText, sayWith } from '../app/talk';
+import { addToLine, newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
 import { firstSplitSize, opensAtCeiling } from '../core/builder';
 import type { ErrorType } from '../core/errors';
 import { ladderRungs } from '../core/generate';
@@ -37,7 +37,7 @@ import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
-import { type Key, type Params, t, tableOf } from '../i18n';
+import { type Key, t, tableOf } from '../i18n';
 import { type CutHooks, CutView } from '../mechanics/cut';
 import { LadderView } from '../mechanics/ladder';
 import { drawStrip } from '../mechanics/props';
@@ -791,17 +791,6 @@ export class PlayScene implements Scene {
   }
 
   /**
-   * Says what was wrong with a number. The first time since the game was opened, Stip adds that he can be
-   * asked for a tip: the question mark beside him is all that says so otherwise. Not in the tower, where
-   * a line is short, and not once the player has found him.
-   */
-  private sayWrong(key: Key, params: Params): string {
-    if (tipOffered || this.towerClimb) return say(key, params);
-    tipOffered = true;
-    return sayWith(key, 'play.hint.offer', params);
-  }
-
-  /**
    * The line for a way of working the player meets for the first time: a monster without dotted lines, working
    * out what is left, the paper alone. Null when it is not new, or was said on this page already. What is new
    * is read from the divisions the player has finished, so it holds on any page and when a level rises in the
@@ -952,6 +941,16 @@ export class PlayScene implements Scene {
       this.nextStep();
     }
     this.ready();
+    // Now that Stip can be asked again: the first wrong number since the game was opened is where he says
+    // so, behind whatever he has just said about it. The question mark beside him is all that says it
+    // otherwise. Not where he is helping already, and not in the tower, where a line has to be short.
+    const helping = events.some(
+      (e) => e.type === 'hint' || e.type === 'smallSteps' || e.type === 'smallShown' || e.type === 'shown',
+    );
+    if (!tipOffered && !this.towerClimb && !helping && events.some((e) => e.type === 'wrong')) {
+      tipOffered = true;
+      addToLine('play.hint.offer');
+    }
   }
 
   private async act(e: PlayEvent, scope: Scope): Promise<void> {
@@ -1067,7 +1066,7 @@ export class PlayScene implements Scene {
                 ? 'play.wrong.rest.rule'
                 : 'play.wrong.rest.balance'
               : null;
-          const text = this.sayWrong(restKey ?? (SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key), {
+          const text = say(restKey ?? (SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key), {
             typed: e.typed,
             x: restKey && rest ? rest.size : (d?.monster.left ?? 0),
             y,
@@ -1097,7 +1096,7 @@ export class PlayScene implements Scene {
             ? 'play.wrong.lostZero.stacks'
             : WRONG[e.error]
           : (UNSEEN[e.error] ?? WRONG[e.error]);
-        const text = this.sayWrong(seen ?? named ?? 'play.wrong.other', {
+        const text = say(seen ?? named ?? 'play.wrong.other', {
           typed: e.typed,
           x: v?.x ?? 0,
           y: v?.y ?? 0,

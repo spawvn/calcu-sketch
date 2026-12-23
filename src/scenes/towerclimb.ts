@@ -207,7 +207,8 @@ export class TowerClimb {
     }
 
     // every floor in sight: a ledge, its number, a lit window
-    const lowest = Math.max(1, Math.ceil(at - (PAGE_H - FEET) / FLOOR_H));
+    // one floor below the edge of the page as well: its number and its window still reach up into sight
+    const lowest = Math.max(1, Math.ceil(at - (PAGE_H - FEET) / FLOOR_H) - 1);
     for (let n = lowest; n <= Math.floor(at) + 3; n++) {
       const y = FEET + (at - n) * FLOOR_H;
       if (y < -20 || y > PAGE_H + FLOOR_H) continue;

@@ -1,7 +1,7 @@
 /** The player's own pages: a wall of pictures on the page, and Stip beside it. */
-import { INTRO, PAGE_DRAWINGS } from '../app/flow';
+import { askedDrawings } from '../app/flow';
 import { go } from '../app/nav';
-import { drawingsRev, freePages, getDrawing, newFreePage, removeDrawing, settings } from '../app/services';
+import { drawingsRev, freePages, getDrawing, newFreePage, removeDrawing } from '../app/services';
 import { layout } from '../app/state';
 import { standIn } from '../draw/doodles';
 import { type Drawing, type DrawingKind, isBlank, isEmpty, visibleMarks } from '../draw/model';
@@ -15,7 +15,8 @@ import { Bubble, Stip } from './Stip';
 const thumbs = new Map<string, HTMLCanvasElement>();
 
 function thumb(d: Drawing, w: number, h: number): HTMLCanvasElement {
-  const key = `${d.id}|${d.rev}|${w}x${h}`;
+  // the number of marks too: a backup put back can hold another drawing under the same name and count
+  const key = `${d.id}|${d.rev}|${d.marks.length}|${w}x${h}`;
   let c = thumbs.get(key);
   if (!c) {
     for (const k of thumbs.keys()) if (k.startsWith(`${d.id}|`)) thumbs.delete(k);
@@ -33,22 +34,12 @@ async function sharePicture(d: Drawing): Promise<void> {
   if (file) await shareFile(file);
 }
 
-/** What the adventure asks the player to draw, in the order it asks. */
-const STORY: readonly { id: string; kind: DrawingKind; prompt: Key }[] = [
-  { id: 'helper', kind: 'helper', prompt: 'studio.helper' },
-  { id: 'hero', kind: 'hero', prompt: 'studio.hero' },
-  { id: 'name', kind: 'name', prompt: 'studio.name' },
-  ...Object.values(PAGE_DRAWINGS),
-];
-const FIRST = new Set(['helper', 'hero', 'name']);
-
 /**
  * The drawings the adventure has asked for so far. Each was asked for once, on the way; from the wall any of
  * them can be drawn again, and the whole book follows. One that was left blank shows what the game drew.
  */
 function storyDrawings(): { id: string; kind: DrawingKind; prompt: Key; shown: Drawing }[] {
-  const introDone = settings.value.intro >= INTRO.cover;
-  return STORY.filter((s) => (FIRST.has(s.id) ? introDone : getDrawing(s.id) !== undefined)).map((s) => {
+  return askedDrawings().map((s) => {
     const d = getDrawing(s.id);
     return { ...s, shown: d && !isEmpty(d) ? d : standIn(s.id, s.kind) };
   });
