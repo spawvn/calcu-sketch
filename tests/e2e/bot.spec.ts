@@ -183,8 +183,21 @@ async function playHomework(
   return done;
 }
 
+/**
+ * WebKit on the CI machine paints without a graphics card and is about five times slower than a desk machine:
+ * a bot that needs four minutes here needed more than twelve there.
+ */
+const CI = !!process.env.CI;
+
 test.describe('a bot plays the released story', () => {
-  test.setTimeout(720_000);
+  test.setTimeout(CI ? 1_800_000 : 720_000);
+  // The bots are about pages that can be finished, not about pixels. On the CI machine WebKit plays them at 1×,
+  // with a quarter of the pixels to paint. BOT_SCALE=1 tries that out on any machine.
+  test.use({
+    deviceScaleFactor: async ({ browserName }, use) => {
+      await use(Number(process.env.BOT_SCALE) || (CI && browserName === 'webkit' ? 1 : 2));
+    },
+  });
   const story = (played: string[]) => played.filter((p) => !p.endsWith('detour'));
   const closed = firstClosedChapter();
 

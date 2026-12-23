@@ -1,6 +1,6 @@
 # Handover
 
-The game of [PLAN.md](PLAN.md) is built, from the prologue to the ending, with the back pages and the page for grown-ups. It is on the build branch `claude/build-v1`, in a draft pull request that nobody has merged, and live at <https://spawvn.github.io/calcu-sketch/>.
+The game of [PLAN.md](PLAN.md) is built, from the prologue to the ending, with the back pages, the page for grown-ups and all six extras of the plan's last milestone. It is on the build branch `claude/build-v1`, in a draft pull request that nobody has merged, and live at <https://spawvn.github.io/calcu-sketch/>.
 
 This note starts with what only a real iPad and a real player can show, because that is the work that is left. After it: what was built, what was not, what is known to be imperfect, the numbers from the acceptance checks, and a picture tour.
 
@@ -40,7 +40,6 @@ None of these blocked the build. Each has a default in place.
 | A fluent Dutch reader | Not done. The Dutch was written and re-read by the builder only. |
 | An open-source licence | None. |
 | Music | Built, and off until someone has listened to it (section 1, row 5). |
-| Music | None was made (see section 4). |
 | How strict the gates between places are | As the plan wrote them. In the simulations a typical learner meets a detour page after the Polder or the Canals more often than not ([DECISIONS.md](DECISIONS.md), 42). If real play shows that this drags, the thresholds are in `src/core/tuning.ts`. |
 
 ## 3. What was built
@@ -62,7 +61,7 @@ None of these blocked the build. Each has a default in place.
 - **The page for grown-ups**: this week, the ladder of six skills, the times-table grid with each fact's history, where slips happen in the division method, the trickiest facts; settings for language, sound, voice, left-handed layout, calm mode, school notation, known tables, tables to practise first; backups and kept copies; the speed test and the device report; chapter unlock and start over.
 - **Offline**: 20 files, 661 KB. Nothing is fetched while playing.
 
-How it was built, and why where the plan was silent: [DECISIONS.md](DECISIONS.md), 165 entries.
+How it was built, and why where the plan was silent: [DECISIONS.md](DECISIONS.md), 166 entries.
 
 ## 4. What was not built, and why
 
@@ -88,8 +87,8 @@ The acceptance checks of [PLAN.md §7.5](PLAN.md), run on the build of 23 Decemb
 |---|---|---|
 | 1 | Type-check, lint, unit tests | Clean. 445 unit tests in 27 files pass. |
 | 1 | End-to-end tests, Chromium and WebKit, against the production build | 59 scenarios in each browser, 118 runs: 113 passed, 5 skipped by design (the picture tour is made on request; the speed test is Chromium's; the test of a place that is not released has nothing to refuse now that the whole story is). |
-| 1 | Build check on the offline list | 20 files, 625 KB, none over 2 MB |
-| 1 | CI, the live site and its version | Green. The end-to-end tests run as one job per browser, 45 minutes each at most; on the CI machine Chromium takes about 5 minutes and WebKit about 28. The run for the Ink Tower's commit passed in all four jobs (check and build, both browsers, deploy). Before that split the end-to-end job ran into its 30-minute limit and ended as cancelled, and one run failed a single test in Chromium on the CI machine only (the scratch paper was read in the instant after it opened; the test now waits). GitHub runs the newest commit of the branch and skips the ones pushed while a run was going, so not every commit has a run of its own; the run for the last push had not ended when this was written. The live site reports the commit it was built from. |
+| 1 | Build check on the offline list | 20 files, 661 KB, none over 2 MB |
+| 1 | CI, the live site and its version | The end-to-end tests run as one job per browser, an hour each at most; on the CI machine Chromium takes about 6 minutes and WebKit about half an hour, because it paints without a graphics card there. Check, build, Chromium and deploy passed for every commit that had a run. WebKit passed for the Ink Tower's and the puppet workshop's commits, the second only because a bot that ran out of its twelve minutes was tried again. For the music commit two WebKit tests ran out of time twice (that bot, and a test that watches a puppet walk): nothing was wrong in the game, and both pass on a desk machine in a fraction of their time. They now ask less of the machine and are given more time on it ([DECISIONS.md](DECISIONS.md), 166). GitHub runs the newest commit of the branch and skips the ones pushed while a run was going, so not every commit has a run of its own. The live site reports the commit it was built from, and was opened in the simulated iPad's Safari on the music commit's build: the page that shows how to install it, then the first launch. |
 | 2 | A bot plays the whole story, then the Leftovers, the page of the day, three monsters of its own drawing in the Monster Workshop, one of every size, the Ink Tower (thirty floors up, through every kind of sum, and down by parachute) and three sheets of Stip's homework (four for the bot that is often wrong: taps on lines that are right, wrong numbers, numbers shown) | In Chromium and WebKit; in Dutch and in English answering always right; in Dutch answering wrong about one time in three, with hints. The English bot first draws its hero as a puppet in the workshop and plays everything with it; the Dutch bot plays everything with the music on, and ends with all six instruments. No page could not be finished. |
 | 3 | Simulated learners play the whole story through the core | Seven scripted learners (one who knows everything, a typical one, a struggler, a guesser, one who repeats the last answer, one who copies the picture, one who swaps digits), 2,000 whole stories each. All eight checks pass: every story ends, nobody is ever stuck, the typical and the struggling learner stay in the planned band of first-try answers, guessing and copying never count as mastery, at least 60% of adventure time is maths. |
 | 4 | Cold start offline, reload in the middle of a page, saves of earlier milestones, an update with a save in place | Tests in both browsers: a save from the release comes in as a backup, survives a cold start and its open page plays out; a page survives a reload in the middle; a new version waits while a page is played and is put in on the map without losing an answer, at once on the cover, and never in the studio. Unit tests load the saves of the first milestone and of the release and play them on. By hand on the simulated iPad: the next row. |

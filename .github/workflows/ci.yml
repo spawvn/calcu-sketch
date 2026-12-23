@@ -29,11 +29,12 @@ jobs:
           path: dist
 
   # One job per browser: the bots that play the whole story take most of the time, and on this machine both
-  # browsers one after the other no longer fit in half an hour.
+  # browsers one after the other no longer fit in half an hour. WebKit paints without a graphics card here and
+  # needs about half an hour by itself; the limit leaves room for a test that is tried a second time.
   e2e:
     name: End-to-end (${{ matrix.browser }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

@@ -21,7 +21,7 @@ interface Hooks {
       page: { x: number; y: number; w: number; h: number };
       panel: { x: number; y: number; w: number; h: number };
     };
-    fastForward(ms: number, stepMs?: number): Promise<void>;
+    fastForward(ms: number, stepMs?: number, each?: () => void): Promise<void>;
   };
   go(screen: unknown): void;
   skipIntro(lang?: 'nl' | 'en'): void;

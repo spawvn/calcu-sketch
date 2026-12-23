@@ -6,7 +6,8 @@ const URL = `http://localhost:${PORT}/calcu-sketch/`;
 /** End-to-end tests run against the production build, so the offline copy is tested too. */
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 90_000,
+  // the CI machine is several times slower than a desk machine, WebKit most of all
+  timeout: process.env.CI ? 180_000 : 90_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

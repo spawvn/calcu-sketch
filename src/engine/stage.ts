@@ -278,14 +278,16 @@ export class Stage {
 
   /**
    * Runs game time forward by `ms`, in order, as fast as the machine allows. For tests and the bot.
-   * A bot that only wants things to finish can take bigger steps than a frame.
+   * A bot that only wants things to finish can take bigger steps than a frame. `each` is called after every
+   * step, so a test can watch something move without asking for a picture of every step.
    */
-  async fastForward(ms: number, stepMs = 33): Promise<void> {
+  async fastForward(ms: number, stepMs = 33, each?: () => void): Promise<void> {
     let left = ms;
     while (left > 0) {
       const d = Math.min(stepMs, left);
       left -= d;
       this.step(d);
+      each?.();
       await flushMicrotasks();
     }
     this.draw();

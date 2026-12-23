@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
   drawPuppet,
-  fastForward,
   marksOf,
   mouseStroke,
   open,
@@ -25,21 +24,27 @@ interface Posed {
   pose: { armL?: number; armR?: number; legL?: number; legR?: number };
 }
 
-/** Lets time run until the page is no longer busy, and says how far a leg and an arm swung on the way. */
-async function watch(page: Page, who: 'sprite' | 'hero', ms: number): Promise<{ leg: number; arm: number }> {
-  let leg = 0;
-  let arm = 0;
-  for (let t = 0; t < ms; t += 40) {
-    await fastForward(page, 40);
-    const pose = await page.evaluate((who) => {
-      const scene = window.__cs.showing.value?.scene as unknown as Record<string, Posed | null>;
-      return scene[who]?.pose ?? null;
-    }, who);
-    if (!pose) continue;
-    leg = Math.max(leg, Math.abs(pose.legL ?? 0), Math.abs(pose.legR ?? 0));
-    arm = Math.max(arm, Math.abs(pose.armL ?? 0), Math.abs(pose.armR ?? 0));
-  }
-  return { leg, arm };
+/**
+ * Lets game time run on, and says how far a leg and an arm swung on the way. The whole watch is one call into
+ * the page: asked from outside after every step it costs a picture and two round trips each time, and WebKit on
+ * the CI machine, which paints without a graphics card, then needs longer than the test is given.
+ */
+function watch(page: Page, who: 'sprite' | 'hero', ms: number): Promise<{ leg: number; arm: number }> {
+  return page.evaluate(
+    async ({ who, ms }) => {
+      let leg = 0;
+      let arm = 0;
+      await window.__cs.stage.fastForward(ms, 33, () => {
+        const scene = window.__cs.showing.value?.scene as unknown as Record<string, Posed | null>;
+        const pose = scene[who]?.pose;
+        if (!pose) return;
+        leg = Math.max(leg, Math.abs(pose.legL ?? 0), Math.abs(pose.legR ?? 0));
+        arm = Math.max(arm, Math.abs(pose.armL ?? 0), Math.abs(pose.armR ?? 0));
+      });
+      return { leg, arm };
+    },
+    { who, ms },
+  );
 }
 
 const busy = (page: Page): Promise<boolean> =>
