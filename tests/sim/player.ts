@@ -93,7 +93,8 @@ export class Player {
     if (known) {
       ms = this.seconds(p.knownSeconds);
       if (this.rng.chance(p.slip)) typed = this.slipFrom(expected, step);
-      else if (tens && this.rng.chance(p.zeroSlip)) typed = this.rng.chance(0.7) ? expected / 10 : expected * 10;
+      else if (tens && this.rng.chance(p.zeroSlip))
+        typed = this.rng.chance(0.7) ? expected / 10 : expected * 10;
     } else {
       ms = this.seconds(p.workedSeconds);
       const chance = support === 'see' ? p.rightAtSee : support === 'half' ? p.rightAtHalf : p.rightAtBare;

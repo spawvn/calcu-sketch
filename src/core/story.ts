@@ -123,7 +123,13 @@ export interface StoryResult {
 
 const chapterOf = (id: string): number => Number(/^c(\d)/.exec(id)?.[1] ?? 0);
 
-function openChapter(story: StoryState, l: Learner, chapter: number, moreSupport: boolean, events: StoryEvent[]): void {
+function openChapter(
+  story: StoryState,
+  l: Learner,
+  chapter: number,
+  moreSupport: boolean,
+  events: StoryEvent[],
+): void {
   story.next = pageId(chapter, 1);
   if (moreSupport && !story.moreSupport.includes(chapter)) story.moreSupport.push(chapter);
   l.moreSupport = moreSupport;
@@ -138,7 +144,8 @@ export function finishStoryPage(story: StoryState, learner: Learner, id: string)
   if (CHAPTER_6_PAGES.includes(id)) {
     if (story.chapter6Done.includes(id)) return { story, learner, events: [] };
     const chapter6Done = [...story.chapter6Done, id];
-    const events: StoryEvent[] = chapter6Done.length === CHAPTER_6_PAGES.length ? [{ type: 'chapter6Finished' }] : [];
+    const events: StoryEvent[] =
+      chapter6Done.length === CHAPTER_6_PAGES.length ? [{ type: 'chapter6Finished' }] : [];
     return { story: { ...story, chapter6Done }, learner, events };
   }
   if (id !== story.next) return { story, learner, events: [] };
@@ -213,7 +220,8 @@ export function openChapter6Early(story: StoryState): StoryState {
  * Maths progress is left alone; the pages in between are not marked as finished.
  */
 export function unlockChapter(story: StoryState, learner: Learner, chapter: number): StoryResult {
-  if (!Number.isInteger(chapter) || chapter < 1 || chapter > STORY_CHAPTERS) return { story, learner, events: [] };
+  if (!Number.isInteger(chapter) || chapter < 1 || chapter > STORY_CHAPTERS)
+    return { story, learner, events: [] };
   const s: StoryState = { ...story, ended: false, moreSupport: story.moreSupport.slice() };
   const l = draftLearner(learner);
   const events: StoryEvent[] = [];

@@ -16,7 +16,9 @@ export type PageKind =
   | 'daily'
   /** Three sums that bring a drawing to life. */
   | 'mini'
-  | 'workshop';
+  | 'workshop'
+  /** The Ink Tower: one problem a floor, each a little harder, with no end of its own. */
+  | 'tower';
 
 /** One strand of a page's own step. */
 export type Strand =
@@ -31,7 +33,9 @@ export type Strand =
   | { type: 'tens'; op: 'mul' | 'div'; zeros: 1 | 2; examples: string[] }
   | { type: 'splitMul'; range: 'teens' | 'any'; examples: string[] }
   /** Filling in Stip's ladder for a divisor, at most `max` times a page. */
-  | { type: 'ladder'; hundreds: boolean; max: number };
+  | { type: 'ladder'; hundreds: boolean; max: number }
+  /** Whole divisions among the sums of a mixed page (the daily page), at most `max` a page. */
+  | { type: 'division'; kind: DivisionKind; max: number };
 
 /** One planned place in a page. */
 export type Slot =
@@ -91,7 +95,9 @@ export interface PageDef {
 }
 
 /** A page definition with everything unremarkable filled in. */
-export function pageDef(part: Pick<PageDef, 'id' | 'chapter' | 'kind' | 'theme'> & Partial<PageDef>): PageDef {
+export function pageDef(
+  part: Pick<PageDef, 'id' | 'chapter' | 'kind' | 'theme'> & Partial<PageDef>,
+): PageDef {
   return {
     counts: true,
     own: [],

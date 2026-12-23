@@ -9,8 +9,11 @@ import type { MethodLevel, SplitSize, Support } from './items';
 import type { BoxChange, LevelChange } from './learner';
 import type { ProblemSpec, Role, StepKind } from './problems';
 
-/** How a page ended: its dabs are full, the time stop came, or it eased off after three shown answers. */
-export type PageEnd = 'painted' | 'timeStop' | 'easedOff';
+/**
+ * How a page ended: its dabs are full, the time stop came, or it eased off after three shown answers.
+ * 'fell' is the end of an Ink Tower climb: the spare drops were used up.
+ */
+export type PageEnd = 'painted' | 'timeStop' | 'easedOff' | 'fell';
 
 /** One confirmed answer, as it goes into the append-only log. */
 export interface AnswerLog {

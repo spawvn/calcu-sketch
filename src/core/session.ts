@@ -22,6 +22,7 @@ import {
   recordHint,
   recordMethodStep,
   recordMissAgainst,
+  recordPace,
   recordProbe,
   recordRemainder,
   recordSplitMul,
@@ -45,6 +46,7 @@ import {
   type Tool,
 } from './problems';
 import { createRng, type Rng, type RngSnapshot, restoreRng } from './rng';
+import { assumedAnswerMs, TIMING } from './timing';
 import { TUNING } from './tuning';
 
 export interface Pending {
@@ -87,7 +89,8 @@ export interface PageStats {
   repairs: number;
   /** Hints taken: asked for, or given at the second miss. */
   hints: number;
-  /** Sums shown with a picture (See or Half-see). */
+  /** Single sums asked, and how many of them were shown with a picture (See or Half-see). */
+  sums: number;
   pictures: number;
   /** Steps finished. */
   steps: number;
@@ -244,6 +247,7 @@ function activate(s: PageSession, spec: ProblemSpec, events: SessionEvent[]): vo
   };
   s.asked[spec.item] = (s.asked[spec.item] ?? 0) + 1;
   if (spec.role === 'repair') s.stats.repairs++;
+  if (spec.kind === 'fact') s.stats.sums++;
   if (spec.kind === 'fact' && spec.support !== 'bare') s.stats.pictures++;
   events.push({ type: 'next', problem: spec.item, role: spec.role });
 }
@@ -262,7 +266,12 @@ function nextProblem(s: PageSession, l: Learner, rng: Rng, day: number, events: 
  * Starts a page. `seed` decides every choice the page makes, so the same learner, page, day and seed give
  * the same page. The learner comes back changed: the page counts for due dates, and probes may move on.
  */
-export function startPage(learner: Learner, page: PageDef, clock: Clock, seed: number | string): SessionResult {
+export function startPage(
+  learner: Learner,
+  page: PageDef,
+  clock: Clock,
+  seed: number | string,
+): SessionResult {
   const l = draftLearner(learner);
   if (page.counts) l.pageNo++;
   if (l.reviews.day !== clock.day) l.reviews = { day: clock.day, offered: 0 };
@@ -302,7 +311,7 @@ export function startPage(learner: Learner, page: PageDef, clock: Clock, seed: n
     lastItem: null,
     finished: false,
     end: null,
-    stats: { firstTries: 0, firstRight: 0, repairs: 0, hints: 0, pictures: 0, steps: 0 },
+    stats: { firstTries: 0, firstRight: 0, repairs: 0, hints: 0, sums: 0, pictures: 0, steps: 0 },
   };
   const events: SessionEvent[] = [];
   nextProblem(s, l, rng, clock.day, events);
@@ -353,8 +362,16 @@ export function currentView(session: PageSession): StepView | null {
 }
 
 /** True when the page's work is done. `cutShort` is true when it ended before its dabs were full. */
-export function pageStatus(session: PageSession): { finished: boolean; cutShort: boolean; end: PageEnd | null } {
-  return { finished: session.finished, cutShort: session.finished && session.end !== 'painted', end: session.end };
+export function pageStatus(session: PageSession): {
+  finished: boolean;
+  cutShort: boolean;
+  end: PageEnd | null;
+} {
+  return {
+    finished: session.finished,
+    cutShort: session.finished && session.end !== 'painted',
+    end: session.end,
+  };
 }
 
 /**
@@ -391,7 +408,8 @@ interface Turn {
 function logAnswer(
   t: Turn,
   step: Step,
-  fields: Pick<AnswerLog, 'typed' | 'right' | 'ms' | 'try' | 'error'> & Partial<Pick<AnswerLog, 'step' | 'expected' | 'item'>>,
+  fields: Pick<AnswerLog, 'typed' | 'right' | 'ms' | 'try' | 'error'> &
+    Partial<Pick<AnswerLog, 'step' | 'expected' | 'item'>>,
 ): void {
   const { s, a, clock } = t;
   const { spec } = a.problem;
@@ -424,7 +442,13 @@ const methodStepOf = (kind: StepKind): MethodStep | null =>
   kind === 'cut' || kind === 'left' || kind === 'share' || kind === 'total' ? kind : null;
 
 /** Books a confirmed answer to the step in hand into the learner model. */
-function credit(t: Turn, step: Step, right: boolean, ms: number, attempt: 'first' | 'retry' | 'repair'): void {
+function credit(
+  t: Turn,
+  step: Step,
+  right: boolean,
+  ms: number,
+  attempt: 'first' | 'retry' | 'repair',
+): void {
   const { s, l, a, clock, events } = t;
   const { spec } = a.problem;
   if (spec.kind === 'fact' && (spec.taught || spec.role === 'tutorial')) return;
@@ -434,6 +458,14 @@ function credit(t: Turn, step: Step, right: boolean, ms: number, attempt: 'first
     recordFirstTry(l, right);
     s.stats.firstTries++;
     if (right) s.stats.firstRight++;
+    const plan = TIMING.plan;
+    const assumed =
+      spec.kind === 'fact'
+        ? assumedAnswerMs(spec.support)
+        : spec.kind === 'ladder'
+          ? plan.answerRungMs
+          : plan.answerStepMs;
+    recordPace(l, ms, assumed);
   }
   if (step.item) {
     const item = parseItem(step.item);
@@ -452,7 +484,8 @@ function credit(t: Turn, step: Step, right: boolean, ms: number, attempt: 'first
         if (table !== null) events.push({ type: 'tablePlaced', op: item.kind, table });
       }
     } else if (item.kind === 'tensMul' || item.kind === 'tensDiv') {
-      if (first) recordTens(l, item.kind === 'tensMul' ? 'mul' : 'div', right);
+      const picture = spec.kind === 'fact' && spec.picture !== 'none';
+      if (first) recordTens(l, item.kind === 'tensMul' ? 'mul' : 'div', right, picture);
     }
   }
   if (spec.kind === 'division' && first) {
@@ -526,7 +559,23 @@ function climbLadder(t: Turn, step: Step, key: string, requested: boolean): void
   }
 }
 
-function finishPage(t: Turn, end: PageEnd): void {
+/**
+ * Ends a page from outside, with its entry for the log. Only the Ink Tower needs this: its climb ends when the
+ * spare drops are used up, not when dabs are full. A page that is already finished is returned as it is.
+ */
+export function closePage(
+  session: PageSession,
+  clock: Clock,
+  end: PageEnd,
+): { session: PageSession; events: SessionEvent[] } {
+  if (session.finished) return { session, events: [] };
+  const s = draftSession(session);
+  const events: SessionEvent[] = [];
+  finishPage({ s, clock, events }, end);
+  return { session: s, events };
+}
+
+function finishPage(t: Pick<Turn, 's' | 'clock' | 'events'>, end: PageEnd): void {
   const { s, clock, events } = t;
   s.finished = true;
   s.end = end;
@@ -623,7 +672,13 @@ const end = (t: Turn, rng: Rng): SessionResult => {
  * the confirm key. It decides quick, slow and guess, and it is added to page time up to the idle cap of
  * 20 seconds; act-out time is added by the caller through addPageTime().
  */
-export function answer(session: PageSession, learner: Learner, typed: number, ms: number, clock: Clock): SessionResult {
+export function answer(
+  session: PageSession,
+  learner: Learner,
+  typed: number,
+  ms: number,
+  clock: Clock,
+): SessionResult {
   const started = begin(session, learner, clock);
   if (!started) return { session, learner, events: [] };
   const { t, rng } = started;
@@ -651,7 +706,16 @@ export function answer(session: PageSession, learner: Learner, typed: number, ms
     const small = a.small.steps[a.small.at];
     if (small) {
       const right = typed === small.expected;
-      logAnswer(t, step, { typed, right, ms, try: 'small', error: null, step: 'small', expected: small.expected, item: null });
+      logAnswer(t, step, {
+        typed,
+        right,
+        ms,
+        try: 'small',
+        error: null,
+        step: 'small',
+        expected: small.expected,
+        item: null,
+      });
       if (right) events.push({ type: 'smallRight', index: a.small.at, typed });
       else {
         events.push({ type: 'smallShown', index: a.small.at, expected: small.expected, typed });
@@ -759,7 +823,10 @@ export function answer(session: PageSession, learner: Learner, typed: number, ms
     events.push({ type: 'backToAnswer' });
   }
   // Wildly off: a quick tumble, then straight to a hint.
-  if (verdict.actOut === 'wild' && (s.misses[key] ?? 0) + (s.hints[key] ?? 0) < TUNING.neverStuck.stepsAtMiss) {
+  if (
+    verdict.actOut === 'wild' &&
+    (s.misses[key] ?? 0) + (s.hints[key] ?? 0) < TUNING.neverStuck.stepsAtMiss
+  ) {
     const hint = hintOf(problem);
     events.push({ type: 'hint', move: hint.move, steps: hint.steps, requested: false });
   }
@@ -783,7 +850,8 @@ export function requestHint(session: PageSession, learner: Learner, clock: Clock
   // During the small steps a tap on Stip shows the step in hand.
   if (a.small) {
     const small = a.small.steps[a.small.at];
-    if (small) events.push({ type: 'smallShown', index: a.small.at, expected: small.expected, typed: small.expected });
+    if (small)
+      events.push({ type: 'smallShown', index: a.small.at, expected: small.expected, typed: small.expected });
     a.small.at++;
     if (a.small.at >= a.small.steps.length) {
       a.small = null;

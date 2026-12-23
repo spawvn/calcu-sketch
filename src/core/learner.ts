@@ -92,8 +92,11 @@ export interface Learner {
   facts: Record<string, FactState>;
   tens: {
     mul: TensSkill;
-    div: TensSkill /** Both kinds together, newest last: the last 20. */;
+    div: TensSkill;
+    /** First tries of both kinds together, newest last: the last 20. What the gate after chapter 3 reads. */
     all: boolean[];
+    /** The same, counting only sums shown without a picture: what "secure" is measured on. */
+    bare: boolean[];
   };
   splitMul: { recent: boolean[]; played: number };
   method: Record<SplitSize, MethodSkill>;
@@ -113,6 +116,11 @@ export interface Learner {
   focusTables: number[];
   /** After three detours: fewer new items and slower fading. Set by the story for the chapter that follows. */
   moreSupport: boolean;
+  /**
+   * The player's own pace: a running average of their answer time over the time the timing table assumes.
+   * The builder plans page length with it, so a slow thinker gets a shorter page, not a longer sitting.
+   */
+  pace: number;
 }
 
 /** Time and date come from the caller: `now` in epoch milliseconds, `day` as a local day number. */
@@ -168,7 +176,7 @@ export function newLearner(): Learner {
   return {
     v: 1,
     facts: {},
-    tens: { mul: newTens(), div: newTens(), all: [] },
+    tens: { mul: newTens(), div: newTens(), all: [], bare: [] },
     splitMul: { recent: [], played: 0 },
     method: { small: newMethod(), big: newMethod() },
     rem: { recent: [], played: 0 },
@@ -180,6 +188,7 @@ export function newLearner(): Learner {
     placement: { mul: newPlacement(), div: newPlacement() },
     focusTables: [],
     moreSupport: false,
+    pace: 1,
   };
 }
 
@@ -205,7 +214,12 @@ export function draftLearner(l: Learner): Learner {
   return {
     ...l,
     facts: { ...l.facts },
-    tens: { mul: copyTens(l.tens.mul), div: copyTens(l.tens.div), all: l.tens.all.slice() },
+    tens: {
+      mul: copyTens(l.tens.mul),
+      div: copyTens(l.tens.div),
+      all: l.tens.all.slice(),
+      bare: l.tens.bare.slice(),
+    },
     splitMul: { recent: l.splitMul.recent.slice(), played: l.splitMul.played },
     method: { small: copyMethod(l.method.small), big: copyMethod(l.method.big) },
     rem: { recent: l.rem.recent.slice(), played: l.rem.played },
@@ -422,12 +436,20 @@ export function recordFirstTry(l: Learner, right: boolean): void {
   pushCapped(l.recentFirst, right, TUNING.steering.window);
 }
 
+/** Folds one answer time into the player's pace. `assumedMs` is what the timing table assumes for that step. */
+export function recordPace(l: Learner, ms: number, assumedMs: number): void {
+  const P = TUNING.pace;
+  const ratio = Math.max(P.min, Math.min(P.max, ms / assumedMs));
+  l.pace = l.pace * (1 - P.weight) + ratio * P.weight;
+}
+
 /** A first try at a tens or hundreds sum. */
-export function recordTens(l: Learner, op: 'mul' | 'div', right: boolean): void {
+export function recordTens(l: Learner, op: 'mul' | 'div', right: boolean, picture = false): void {
   const skill = l.tens[op];
   skill.asked++;
   pushCapped(skill.recent, right, TUNING.secure.tensWindow);
   pushCapped(l.tens.all, right, TUNING.gates.tensWindow);
+  if (!picture) pushCapped(l.tens.bare, right, TUNING.secure.tensWindow);
   if (right) {
     skill.cleanRun++;
     if (skill.cleanRun >= fadeAfter(l) && skill.support !== 'bare') {

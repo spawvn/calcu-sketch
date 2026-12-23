@@ -7,6 +7,10 @@ export interface PageMean {
   plays: number;
   /** First tries right over first tries, summed over all plays of the page. */
   firstTryRate: number;
+  /** How many first tries that rate rests on. */
+  firstTries: number;
+  /** The standard error of that rate, taking each play of the page as one sample. */
+  standardError: number;
   medianMinutes: number;
   maxMinutes: number;
 }
@@ -35,17 +39,24 @@ export interface ProfileStats {
   /** Maths time over maths plus scene time, and the same with drawing time counted in. */
   mathsShare: number;
   mathsShareWithDrawing: number;
+  /** Of all single sums asked, the share shown with a picture (See or Half-see). */
+  pictureShare: number;
   /** Per page: sums shown with a picture, items that came back as repairs, problems finished, numbers confirmed. */
   picturesPerPage: number;
   repairsPerPage: number;
   problemsPerPage: number;
   answersPerPage: number;
   plannedPerPage: number;
-  /** The highest box any fact reached in any run, and secure facts at the end, at most. */
+  /** The highest box any fact reached in any run, and secure facts and skills at the end, at most. */
   topBox: number;
   maxSecureFacts: number;
-  /** Tables placed by the probes: the fewest in any run. */
+  maxSecureSkills: number;
+  /** Tables placed by the probes: the fewest in any run, for × and for :. */
   minPlacedTables: number;
+  minPlacedDivTables: number;
+  /** The highest method level reached in any run, for small and for big splits. */
+  topSmallLevel: number;
+  topBigLevel: number;
   swapsTyped: number;
   swapsRecognised: number;
   /** Pages that ended on the time stop or by easing off, as a share of all pages. */
@@ -56,6 +67,13 @@ export interface ProfileStats {
 
 const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
 const mean = (values: number[]): number => (values.length ? sum(values) / values.length : 0);
+
+function standardError(values: number[]): number {
+  if (values.length < 2) return 1;
+  const m = mean(values);
+  const variance = sum(values.map((v) => (v - m) ** 2)) / (values.length - 1);
+  return Math.sqrt(variance / values.length);
+}
 
 export function summarise(profile: string, runs: StoryRun[]): ProfileStats {
   const pages: PageResult[] = runs.flatMap((r) => r.pages);
@@ -70,6 +88,8 @@ export function summarise(profile: string, runs: StoryRun[]): ProfileStats {
     id,
     plays: list.length,
     firstTryRate: sum(list.map((p) => p.firstRight)) / Math.max(1, sum(list.map((p) => p.firstTries))),
+    firstTries: sum(list.map((p) => p.firstTries)),
+    standardError: standardError(list.map((p) => p.firstRight / Math.max(1, p.firstTries))),
     medianMinutes: median(list.map((p) => minutes(p.mathsMs))),
     maxMinutes: Math.max(...list.map((p) => minutes(p.mathsMs))),
   }));
@@ -77,7 +97,8 @@ export function summarise(profile: string, runs: StoryRun[]): ProfileStats {
   const scenes = sum(pages.map((p) => p.sceneMs));
   const drawing = sum(pages.map((p) => p.drawingMs));
   const stopped = played.filter((p) => p.kind === 'fact' || p.kind === 'cutshare' || p.kind === 'detour');
-  const maxOf = (list: PageResult[]): number => (list.length ? Math.max(...list.map((p) => minutes(p.mathsMs))) : 0);
+  const maxOf = (list: PageResult[]): number =>
+    list.length ? Math.max(...list.map((p) => minutes(p.mathsMs))) : 0;
   return {
     profile,
     runs: runs.length,
@@ -96,6 +117,7 @@ export function summarise(profile: string, runs: StoryRun[]): ProfileStats {
     maxBossMinutes: maxOf(played.filter((p) => p.kind === 'boss')),
     mathsShare: maths / (maths + scenes),
     mathsShareWithDrawing: maths / (maths + scenes + drawing),
+    pictureShare: sum(played.map((p) => p.pictures)) / Math.max(1, sum(played.map((p) => p.sums))),
     picturesPerPage: mean(played.map((p) => p.pictures)),
     repairsPerPage: mean(played.map((p) => p.repairs)),
     problemsPerPage: mean(played.map((p) => p.problems)),
@@ -103,7 +125,11 @@ export function summarise(profile: string, runs: StoryRun[]): ProfileStats {
     plannedPerPage: mean(played.map((p) => p.planned)),
     topBox: Math.max(...runs.map((r) => r.topBox)),
     maxSecureFacts: Math.max(...runs.map((r) => r.secureFacts)),
+    maxSecureSkills: Math.max(...runs.map((r) => r.secureSkills)),
     minPlacedTables: Math.min(...runs.map((r) => r.placedTables)),
+    minPlacedDivTables: Math.min(...runs.map((r) => r.placedDivTables)),
+    topSmallLevel: Math.max(...runs.map((r) => r.learner.method.small.level)),
+    topBigLevel: Math.max(...runs.map((r) => r.learner.method.big.level)),
     swapsTyped: sum(pages.map((p) => p.swapsTyped)),
     swapsRecognised: sum(pages.map((p) => p.swapsRecognised)),
     timeStops: played.filter((p) => p.end === 'timeStop').length / Math.max(1, played.length),
@@ -130,7 +156,7 @@ export function table(all: ProfileStats[]): string {
     'max boss',
     'maths',
     'with drawing',
-    'pictures/page',
+    'pictures',
     'repairs/page',
     'problems/page',
     'answers/page',
@@ -150,7 +176,7 @@ export function table(all: ProfileStats[]): string {
     num(s.maxBossMinutes, 2),
     pct(s.mathsShare),
     pct(s.mathsShareWithDrawing),
-    num(s.picturesPerPage),
+    pct(s.pictureShare),
     num(s.repairsPerPage, 2),
     num(s.problemsPerPage),
     num(s.answersPerPage),

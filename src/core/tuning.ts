@@ -170,11 +170,22 @@ export const TUNING = {
     bigSplitLevel: 4,
   },
 
+  /** The player's own pace, used to plan page length (see Learner.pace). */
+  pace: {
+    /** How much one answer moves the running average. */
+    weight: 0.08,
+    /** One answer counts as at least this much, and at most this much, of the assumed time. */
+    min: 0.3,
+    max: 3,
+  },
+
   backPages: {
     /** Sums in a "bring to life" mini page. */
     bringToLifeSums: 3,
     /** Spare ink drops in the Ink Tower. */
     towerDrops: 3,
+    /** Floors of the Ink Tower before the next, harder kind of sum takes over. */
+    towerFloorsPerKind: 2,
   },
 } as const;
 

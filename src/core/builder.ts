@@ -127,7 +127,16 @@ export function factSpec(
     }
     case 'tensMul': {
       const picture = support === 'see' ? (item.zeros === 1 ? 'tenStacks' : 'hundredStacks') : 'none';
-      return { ...base, op: 'mul', x: item.a, y: item.round, answer: item.product, support, picture, ...extra };
+      return {
+        ...base,
+        op: 'mul',
+        x: item.a,
+        y: item.round,
+        answer: item.product,
+        support,
+        picture,
+        ...extra,
+      };
     }
     case 'tensDiv': {
       const picture = support === 'see' ? (item.zeros === 1 ? 'tenStacks' : 'hundredStacks') : 'none';
@@ -246,35 +255,44 @@ function ownSupply(page: PageDef, l: Learner): OwnSupply {
         const perNew = strand.pair === 'none' ? 2 : 3;
         const families = strand.pair === 'family' ? Math.min(3, familyCandidates(l, {}).length) * 3 : 0;
         available += learning + fresh * perNew + families;
-        total += estimateFactMs(lowerSupport(page.ceiling.support, 'see'));
+        total += estimateFactMs(lowerSupport(page.ceiling.support, 'see'), 5, l.pace);
         break;
       }
       case 'tens': {
         available += 100;
-        total += estimateFactMs(lowerSupport(page.ceiling.support, l.tens[strand.op].support));
+        total += estimateFactMs(lowerSupport(page.ceiling.support, l.tens[strand.op].support), 5, l.pace);
         break;
       }
       case 'splitMul':
         available += 100;
-        total += estimateMs({ kind: 'splitMul', item: 'sm:6:14', role: 'own', a: 6, b: 14 });
+        total += estimateMs({ kind: 'splitMul', item: 'sm:6:14', role: 'own', a: 6, b: 14 }, l.pace);
         break;
       case 'ladder':
         available += strand.max;
-        total += estimateMs({
-          kind: 'ladder',
-          item: 'ld:4',
-          role: 'own',
-          divisor: 4,
-          rungs: ladderRungs(strand.hundreds),
-        });
+        total += estimateMs(
+          { kind: 'ladder', item: 'ld:4', role: 'own', divisor: 4, rungs: ladderRungs(strand.hundreds) },
+          l.pace,
+        );
         break;
+      case 'division': {
+        const item = divisionPool(strand.kind)[0];
+        available += strand.max;
+        if (item) total += estimateMs(divisionSpec(l, page, item, 'own'), l.pace);
+        break;
+      }
     }
   }
   return { available, estimateMs: strands > 0 ? total / strands : 0 };
 }
 
 /** Spreads `count` slots of one kind over the middle of a page, between `from` and `to` (0 to 1). */
-function spread(slot: Slot, count: number, from: number, to: number, out: { key: number; slot: Slot }[]): void {
+function spread(
+  slot: Slot,
+  count: number,
+  from: number,
+  to: number,
+  out: { key: number; slot: Slot }[],
+): void {
   for (let i = 0; i < count; i++) out.push({ key: from + ((i + 0.5) / count) * (to - from), slot });
 }
 
@@ -284,12 +302,16 @@ function planFactPage(page: PageDef, l: Learner, day: number): Plan {
   const dueCount = Math.max(0, Math.min(due.length, reviewsLeftToday(l, day)));
   const reviewMs =
     due.length > 0
-      ? due.slice(0, 12).reduce((sum, id) => sum + estimateFactMs(shownSupport(l, id, page.ceiling.support)), 0) /
-        Math.min(due.length, 12)
-      : estimateFactMs('bare');
+      ? due
+          .slice(0, 12)
+          .reduce(
+            (sum, id) => sum + estimateFactMs(shownSupport(l, id, page.ceiling.support), 5, l.pace),
+            0,
+          ) / Math.min(due.length, 12)
+      : estimateFactMs('bare', 5, l.pace);
   const supply = ownSupply(page, l);
   const lean = leanOf(l);
-  const bareMs = estimateFactMs('bare');
+  const bareMs = estimateFactMs('bare', 5, l.pace);
   const probesWanted = page.probes ? probesAhead(l, page.probes) : 0;
 
   let n: number = T.maxActions;
@@ -326,11 +348,12 @@ function planCutShare(page: PageDef, l: Learner): Plan {
   const divisions = page.divisions.slice();
   const estimateOf = (d: { kind: DivisionKind; item?: string }): number => {
     const item = d.item ?? divisionPool(d.kind)[0];
-    return item ? estimateMs(divisionSpec(l, page, item, 'own')) : 0;
+    return item ? estimateMs(divisionSpec(l, page, item, 'own'), l.pace) : 0;
   };
   if (page.lastDivisionOptional && divisions.length > T.divisionsChapter5Min) {
     const facts = Math.min(T.reviewFactsOnCutShare, divisions.length + 1);
-    const estimate = divisions.reduce((sum, d) => sum + estimateOf(d), 0) + facts * estimateFactMs('bare');
+    const estimate =
+      divisions.reduce((sum, d) => sum + estimateOf(d), 0) + facts * estimateFactMs('bare', 5, l.pace);
     if (estimate > T.cutShareTargetMs) divisions.pop();
   }
   const slots: Slot[] = [];
@@ -343,8 +366,88 @@ function planCutShare(page: PageDef, l: Learner): Plan {
   return { slots, planned: slots.length };
 }
 
+/** The Ink Tower has no dabs to fill: its page never paints itself. */
+const TOWER_DABS = 1_000_000;
+
+/** What the floors of the Ink Tower ask, in order. Each kind lasts `TUNING.backPages.towerFloorsPerKind` floors. */
+const TOWER_KINDS = [
+  'mulEasy',
+  'mulHard',
+  'divEasy',
+  'divHard',
+  'tensMul',
+  'tensDiv',
+  'hundredsMul',
+  'hundredsDiv',
+  'splitTeens',
+  'splitAny',
+  'small',
+  'big',
+  'three',
+] as const;
+export type TowerKind = (typeof TOWER_KINDS)[number];
+
+/** What a floor of the Ink Tower asks. Above the last kind the top four take turns at random. */
+export function towerKind(floor: number, rng: Rng): TowerKind {
+  const index = Math.floor((Math.max(1, floor) - 1) / TUNING.backPages.towerFloorsPerKind);
+  const top = TOWER_KINDS.slice(-4);
+  return TOWER_KINDS[index] ?? rng.pick(top);
+}
+
+/** One floor of the Ink Tower: no pictures, the player's own method level. */
+function towerProblem(s: PageSession, l: Learner, rng: Rng): ProblemSpec {
+  const page = s.page;
+  const kind = towerKind(s.seq + 1, rng);
+  const avoid = asSet(s.asked);
+  const bare = (id: string): FactSpec => ({
+    ...factSpec(l, page, id, 'own', rng),
+    support: 'bare',
+    picture: 'none',
+  });
+  const fromFacts = (op: 'mul' | 'div', hard: boolean): FactSpec => {
+    const fits = allFacts(op).filter((id) => {
+      const parsed = parseItem(id);
+      const small = parsed.kind === 'mul' ? parsed.a : parsed.kind === 'div' ? parsed.divisor : 0;
+      return small >= 6 === hard;
+    });
+    const fresh = fits.filter((id) => !avoid.has(id) && id !== s.lastItem);
+    return bare(rng.pick(fresh.length > 0 ? fresh : fits));
+  };
+  const splitMul = (range: 'teens' | 'any'): ProblemSpec => {
+    const id = genSplitMul(range, rng, { avoid });
+    const parsed = parseItem(id);
+    if (parsed.kind !== 'splitMul') return fromFacts('mul', true);
+    return { kind: 'splitMul', item: id, role: 'own', a: parsed.a, b: parsed.b };
+  };
+  switch (kind) {
+    case 'mulEasy':
+      return fromFacts('mul', false);
+    case 'mulHard':
+      return fromFacts('mul', true);
+    case 'divEasy':
+      return fromFacts('div', false);
+    case 'divHard':
+      return fromFacts('div', true);
+    case 'tensMul':
+      return bare(genTens('mul', 1, rng, { avoid }));
+    case 'tensDiv':
+      return bare(genTens('div', 1, rng, { avoid }));
+    case 'hundredsMul':
+      return bare(genTens('mul', 2, rng, { avoid }));
+    case 'hundredsDiv':
+      return bare(genTens('div', 2, rng, { avoid }));
+    case 'splitTeens':
+      return splitMul('teens');
+    case 'splitAny':
+      return splitMul('any');
+    default:
+      return makeDivision(s, l, rng, kind, undefined, 'own');
+  }
+}
+
 /** Plans a page: how many dabs, and what kind of item sits where. */
 export function planPage(page: PageDef, l: Learner, day: number): Plan {
+  if (page.kind === 'tower') return { slots: [], planned: TOWER_DABS };
   if (page.script) return { slots: page.script.slice(), planned: page.script.length };
   if (page.divisions.length > 0) return planCutShare(page, l);
   return planFactPage(page, l, day);
@@ -363,7 +466,12 @@ function trivialWins(kinds: readonly ('mul' | 'div')[]): string[] {
 }
 
 /** An easy win: a fact in box 3 or higher, or ×1, ×2, ×10 (and their division twins once division is in play). */
-function easyWin(s: PageSession, l: Learner, rng: Rng, kinds: readonly ('mul' | 'div')[] = s.page.reviews): FactSpec {
+function easyWin(
+  s: PageSession,
+  l: Learner,
+  rng: Rng,
+  kinds: readonly ('mul' | 'div')[] = s.page.reviews,
+): FactSpec {
   const fresh = (id: string): boolean => id !== s.lastItem && s.asked[id] === undefined && !isPending(s, id);
   const strong: string[] = [];
   for (const op of kinds) {
@@ -437,7 +545,8 @@ function ownFromFacts(
 ): ProblemSpec[] | null {
   const page = s.page;
   const op = strand.type;
-  const unasked = (id: string): boolean => s.asked[id] === undefined && id !== s.lastItem && !isPending(s, id);
+  const unasked = (id: string): boolean =>
+    s.asked[id] === undefined && id !== s.lastItem && !isPending(s, id);
 
   if (strand.type === 'div' && strand.pair === 'family' && s.ownPicks % 2 === 0) {
     const mul = familyCandidates(l, s.asked).find(unasked);
@@ -445,7 +554,9 @@ function ownFromFacts(
       const parsed = parseItem(mul);
       if (parsed.kind === 'mul') {
         const first = factSpec(l, page, mul, 'review', rng, { x: parsed.a, y: parsed.b });
-        const rest = divsOfMul(mul).map((d) => factSpec(l, page, d, 'taught', rng, { taught: true, beside: mul }));
+        const rest = divsOfMul(mul).map((d) =>
+          factSpec(l, page, d, 'taught', rng, { taught: true, beside: mul }),
+        );
         return [first, ...rest];
       }
     }
@@ -463,7 +574,12 @@ function ownFromFacts(
   if (strand.type === 'mul' && parsed.kind === 'mul') {
     if (strand.pair === 'turn' && parsed.a !== parsed.b) {
       const first = factSpec(l, page, id, 'new', rng, { x: parsed.a, y: parsed.b });
-      const turned = factSpec(l, page, id, 'taught', rng, { x: parsed.b, y: parsed.a, taught: true, beside: id });
+      const turned = factSpec(l, page, id, 'taught', rng, {
+        x: parsed.b,
+        y: parsed.a,
+        taught: true,
+        beside: id,
+      });
       return [first, turned];
     }
     if (strand.pair === 'anchor') {
@@ -512,13 +628,28 @@ function ownFromStrand(s: PageSession, l: Learner, rng: Rng, index: number): Pro
       if (parsed.kind !== 'splitMul') return null;
       return [{ kind: 'splitMul', item: id, role: 'own', a: parsed.a, b: parsed.b }];
     }
+    case 'division': {
+      const key = `division:${index}`;
+      const made = s.exampleAt[key] ?? 0;
+      if (made >= strand.max) return null;
+      s.exampleAt[key] = made + 1;
+      return [makeDivision(s, l, rng, strand.kind, undefined, 'own')];
+    }
     case 'ladder': {
       if (s.ladders >= strand.max) return null;
       s.ladders++;
       const id = genLadder(strand.hundreds, rng, avoid);
       const parsed = parseItem(id);
       if (parsed.kind !== 'ladder') return null;
-      return [{ kind: 'ladder', item: id, role: 'own', divisor: parsed.divisor, rungs: ladderRungs(parsed.hundreds) }];
+      return [
+        {
+          kind: 'ladder',
+          item: id,
+          role: 'own',
+          divisor: parsed.divisor,
+          rungs: ladderRungs(parsed.hundreds),
+        },
+      ];
     }
   }
 }
@@ -540,7 +671,8 @@ function ownStep(s: PageSession, l: Learner, rng: Rng): ProblemSpec[] | null {
 
 /** A fact of one kind at the player's own level, for a boss: the weakest known ones first, never a new one. */
 function bossFact(s: PageSession, l: Learner, rng: Rng, op: 'mul' | 'div'): FactSpec {
-  const unasked = (id: string): boolean => s.asked[id] === undefined && id !== s.lastItem && !isPending(s, id);
+  const unasked = (id: string): boolean =>
+    s.asked[id] === undefined && id !== s.lastItem && !isPending(s, id);
   const known = allFacts(op)
     .filter((id) => isKnown(factOf(l, id)) && unasked(id))
     .sort((x, y) => factOf(l, x).box - factOf(l, y).box || factOf(l, x).last - factOf(l, y).last);
@@ -556,6 +688,8 @@ function fromSlot(s: PageSession, l: Learner, rng: Rng, slot: Slot, day: number)
     case 'probe': {
       const id = page.probes ? nextProbe(l, page.probes.op, page.probes.untilTable, day) : null;
       if (id && id !== s.lastItem) return [factSpec(l, page, id, 'probe', rng)];
+      // The probe would repeat the last sum: it waits one place.
+      if (id) s.plan.splice(s.planAt, 0, { r: 'probe' });
       return fromSlot(s, l, rng, { r: 'own' }, day);
     }
     case 'own': {
@@ -576,7 +710,10 @@ function fromSlot(s: PageSession, l: Learner, rng: Rng, slot: Slot, day: number)
     case 'fact':
       return [bossFact(s, l, rng, slot.op)];
     case 'tens': {
-      const id = genTens(slot.op, slot.zeros, rng, { avoid: asSet(s.asked), score: (x) => knownScore(l, [x]) });
+      const id = genTens(slot.op, slot.zeros, rng, {
+        avoid: asSet(s.asked),
+        score: (x) => knownScore(l, [x]),
+      });
       return [factSpec(l, page, id, 'own', rng)];
     }
     case 'splitMul': {
@@ -615,11 +752,15 @@ export function pickNext(s: PageSession, l: Learner, rng: Rng, day: number): Pro
   const page = s.page;
   const halvesLeft = s.dabs.planned * 2 - s.dabs.halves;
   if (s.ease) return [easyWin(s, l, rng)];
+  if (page.kind === 'tower') return [towerProblem(s, l, rng)];
 
   const slot = s.plan[s.planAt];
   const scripted = page.script !== null;
   if (scripted) {
     const finaleNext = slot?.r === 'division' && slot.finale === true;
+    const closing = finaleNext && halvesLeft <= 2;
+    const pending = closing ? null : readyPending(s, l, rng);
+    if (pending) return [pending];
     if (slot && !(finaleNext && halvesLeft > 2)) {
       s.planAt++;
       if (finaleNext) s.finale = s.seq + 1;
@@ -630,6 +771,17 @@ export function pickNext(s: PageSession, l: Learner, rng: Rng, day: number): Pro
     const extra = repeatable[s.extras % Math.max(1, repeatable.length)] ?? { r: 'easy' };
     s.extras++;
     return fromSlot(s, l, rng, extra, day);
+  }
+
+  // Probes are not crowded out: when the dabs left are only just enough for them, the next probe comes now.
+  // The margin is a fact family (three sums in a row) and the easy win that ends the page.
+  if (page.probes && halvesLeft > 2) {
+    const probeAt = s.plan.findIndex((x, i) => i >= s.planAt && x.r === 'probe');
+    const probesLeft = s.plan.filter((x, i) => i >= s.planAt && x.r === 'probe').length;
+    if (probeAt >= 0 && Math.ceil(halvesLeft / 2) <= probesLeft + 3) {
+      const [probe] = s.plan.splice(probeAt, 1);
+      if (probe) return fromSlot(s, l, rng, probe, day);
+    }
   }
 
   // The last item of a page is an easy win.

@@ -189,26 +189,32 @@ export function eventsMs(events: readonly SessionEvent[]): number {
   return total;
 }
 
-/** What the builder assumes a single sum takes at a support level, answer and act-out together. */
-export function estimateFactMs(support: Support, rows = 5): number {
-  const t = TIMING;
-  const answer =
-    support === 'see' ? t.plan.answerSeeMs : support === 'half' ? t.plan.answerHalfMs : t.plan.answerBareMs;
-  return answer + rightFactMs(support, rows) + t.nextSumMs;
+/** What the timing table assumes an answer to a single sum takes at a support level. */
+export function assumedAnswerMs(support: Support | null): number {
+  const t = TIMING.plan;
+  return support === 'see' ? t.answerSeeMs : support === 'half' ? t.answerHalfMs : t.answerBareMs;
+}
+
+/**
+ * What the builder assumes a single sum takes at a support level, answer and act-out together.
+ * `pace` is the player's own pace: 1 is the table's assumption, 2 a player who takes twice as long to answer.
+ */
+export function estimateFactMs(support: Support, rows = 5, pace = 1): number {
+  return assumedAnswerMs(support) * pace + rightFactMs(support, rows) + TIMING.nextSumMs;
 }
 
 /** What the builder assumes one problem takes, answer and act-out together, when it plans a page. */
-export function estimateMs(spec: ProblemSpec): number {
+export function estimateMs(spec: ProblemSpec, pace = 1): number {
   const t = TIMING;
   switch (spec.kind) {
     case 'fact':
-      return estimateFactMs(spec.support, spec.op === 'mul' ? spec.x : 5);
+      return estimateFactMs(spec.support, spec.op === 'mul' ? spec.x : 5, pace);
     case 'splitMul':
-      return 3 * t.plan.answerStepMs + 2 * t.right.partMs + t.right.totalMs + t.nextSumMs;
+      return 3 * t.plan.answerStepMs * pace + 2 * t.right.partMs + t.right.totalMs + t.nextSumMs;
     case 'ladder':
-      return spec.rungs.length * (t.plan.answerRungMs + t.right.rungMs) + t.nextSumMs;
+      return spec.rungs.length * (t.plan.answerRungMs * pace + t.right.rungMs) + t.nextSumMs;
     case 'division':
-      return plannedSteps(spec) * (t.plan.answerStepMs + t.plan.divisionStepActMs) + t.nextSumMs;
+      return plannedSteps(spec) * (t.plan.answerStepMs * pace + t.plan.divisionStepActMs) + t.nextSumMs;
   }
 }
 

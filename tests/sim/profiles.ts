@@ -5,13 +5,7 @@
  */
 
 export type ProfileName =
-  | 'knowsEverything'
-  | 'typical'
-  | 'struggler'
-  | 'guesser'
-  | 'echo'
-  | 'copier'
-  | 'digitSwapper';
+  'knowsEverything' | 'typical' | 'struggler' | 'guesser' | 'echo' | 'copier' | 'digitSwapper';
 
 export interface Profile {
   name: ProfileName;
@@ -89,18 +83,18 @@ const typical: Profile = model({
   learnRate: 0.5,
   knownSeconds: [3, 8],
   workedSeconds: [6, 14],
-  slip: 0.05,
+  slip: 0.1,
   rightAtSee: 0.92,
   rightAtHalf: 0.7,
   rightAtBare: 0.35,
   usesHand: 0.2,
   rightAfterActOut: 0.92,
   zeroSlip: 0.05,
-  cutError: 0.08,
-  leftError: 0.08,
-  totalError: 0.05,
+  cutError: 0.1,
+  leftError: 0.1,
+  totalError: 0.07,
   tidyCut: 0.85,
-  methodPractice: 0.93,
+  methodPractice: 0.97,
 });
 
 export const PROFILES: Record<ProfileName, Profile> = {
@@ -123,7 +117,7 @@ export const PROFILES: Record<ProfileName, Profile> = {
     learnRate: 0.25,
     knownSeconds: [6, 15],
     workedSeconds: [10, 22],
-    slip: 0.07,
+    slip: 0.12,
     rightAtSee: 0.9,
     rightAtHalf: 0.55,
     rightAtBare: 0.2,

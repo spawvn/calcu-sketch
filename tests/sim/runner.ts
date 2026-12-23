@@ -8,8 +8,16 @@ import type { LogEntry, PageEnd, SessionEvent } from '../../src/core/events';
 import { DIV_FACTS, MUL_FACTS } from '../../src/core/items';
 import { factIsSecure, type Learner, newLearner } from '../../src/core/learner';
 import { isCutShare, type PageDef } from '../../src/core/pages';
+import { skillStatuses } from '../../src/core/parent';
 import { createRng, type Rng } from '../../src/core/rng';
-import { addPageTime, answer, currentView, type PageSession, startPage, useTool } from '../../src/core/session';
+import {
+  addPageTime,
+  answer,
+  currentView,
+  type PageSession,
+  startPage,
+  useTool,
+} from '../../src/core/session';
 import { finishStoryPage, newStory, type StoryState } from '../../src/core/story';
 import { eventsMs, sceneMs } from '../../src/core/timing';
 import { Player } from './player';
@@ -27,6 +35,8 @@ export interface PageResult {
   firstTries: number;
   firstRight: number;
   repairs: number;
+  /** Single sums asked, and how many of them came with a picture. */
+  sums: number;
   pictures: number;
   hints: number;
   /** Page time, and the scene and drawing time around it, in milliseconds. */
@@ -66,7 +76,8 @@ export function playPage(ctx: PlayContext, page: PageDef, seed: number): PageRes
   session = addPageTime(session, eventsMs(events));
 
   for (let guard = 0; !session.finished; guard++) {
-    if (guard > STUCK_AFTER) throw new Error(`Stuck on page ${page.id} (${ctx.player.profile.name}, seed ${seed})`);
+    if (guard > STUCK_AFTER)
+      throw new Error(`Stuck on page ${page.id} (${ctx.player.profile.name}, seed ${seed})`);
     const view = currentView(session);
     if (!view) throw new Error(`No view on an unfinished page ${page.id}`);
     const move = ctx.player.decide(view);
@@ -100,6 +111,7 @@ export function playPage(ctx: PlayContext, page: PageDef, seed: number): PageRes
     firstTries: session.stats.firstTries,
     firstRight: session.stats.firstRight,
     repairs: session.stats.repairs,
+    sums: session.stats.sums,
     pictures: session.stats.pictures,
     hints: session.stats.hints,
     mathsMs: session.timeMs,
@@ -120,11 +132,13 @@ export interface StoryRun {
   detoursPerGate: number[];
   learner: Learner;
   story: StoryState;
-  /** The highest box any fact ever reached, and the facts that ended secure. */
+  /** The highest box any fact ever reached, and the facts and skills that ended secure. */
   topBox: number;
   secureFacts: number;
-  /** Tables placed by the probes. */
+  secureSkills: number;
+  /** Tables placed by the probes: multiplication, and division. */
   placedTables: number;
+  placedDivTables: number;
   log: LogEntry[];
 }
 
@@ -172,7 +186,9 @@ export function playStory(profile: Profile, seed: number, keepLog = false): Stor
       const f = ctx.learner.facts[id];
       return f ? factIsSecure(f) : false;
     }).length,
+    secureSkills: skillStatuses(ctx.learner).filter((x) => x.status === 'secure').length,
     placedTables: ctx.learner.placement.mul.placedTables.length,
+    placedDivTables: ctx.learner.placement.div.placedTables.length,
     log: ctx.log,
   };
 }
