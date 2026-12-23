@@ -8,11 +8,13 @@ import { PAGE_H, PAGE_W } from '../core/layout';
 import { isBlank } from '../draw/model';
 import type { Stage } from '../engine/stage';
 import { t } from '../i18n';
+import type { ClubScene } from '../scenes/club';
 import type { CutScene } from '../scenes/cutscene';
 import type { DemoScene } from '../scenes/demo';
 import type { MapScene } from '../scenes/map';
 import type { PlayScene } from '../scenes/play';
 import type { StudioScene } from '../scenes/studio';
+import { Back, Club } from './Back';
 import { Cover } from './Cover';
 import { DebugPanel } from './DebugPanel';
 import { DebugTools } from './DebugTools';
@@ -69,6 +71,8 @@ export function App({ stage }: { stage: Stage }) {
           nextLabel={s.page === 'mini' ? 'play.back' : 'play.next'}
         />
       )}
+      {s.name === 'back' && <Back news={s.news} />}
+      {s.name === 'club' && <Club scene={sh.scene as ClubScene} />}
       {s.name === 'lang' && <Lang />}
       {s.name === 'scene' && <Cutscene key={s.id} scene={sh.scene as CutScene} />}
       {s.name === 'map' && <MapPanel scene={sh.scene as MapScene} />}

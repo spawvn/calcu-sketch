@@ -11,5 +11,5 @@ export interface Release {
 
 export const RELEASED: Release = {
   chapters: [0, 1, 2, 3, 4, 5],
-  modes: ['pages'],
+  modes: ['pages', 'club', 'daily', 'leftovers'],
 };

@@ -1,5 +1,5 @@
 /** The panels of the story's own screens: the language choice, a piece of story, and the map. */
-import { firstScreen, startPage } from '../app/flow';
+import { firstScreen, modeReleased, startPage } from '../app/flow';
 import { go } from '../app/nav';
 import { updateSettings } from '../app/services';
 import { layout } from '../app/state';
@@ -170,6 +170,19 @@ export function MapPanel({ scene }: { scene: MapScene }) {
         >
           <span class="btn-small">{t('map.cover')}</span>
         </SkButton>
+        {modeReleased('club') && (
+          <SkButton
+            w={150}
+            h={60}
+            seed={17}
+            fill="#fff3b0"
+            label={t('cover.back')}
+            testid="map-back"
+            onPress={() => go({ name: 'back' })}
+          >
+            <span class="btn-small">{t('cover.back')}</span>
+          </SkButton>
+        )}
       </Talk>
     </>
   );

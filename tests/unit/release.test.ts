@@ -18,7 +18,7 @@ describe('the release list', () => {
   });
 
   it('opens only the modes that exist', () => {
-    const known = ['pages', 'daily', 'tower', 'workshop', 'homework', 'club'];
+    const known = ['pages', 'club', 'daily', 'leftovers', 'tower', 'workshop', 'homework'];
     for (const m of RELEASED.modes) expect(known).toContain(m);
   });
 });

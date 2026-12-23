@@ -5,6 +5,7 @@ import { C, type Pt, Sketcher } from '../../engine/sketch';
 import { CANAL_THEMES } from './canals';
 import { CASTLE_THEMES } from './castle';
 import { CHEESE_THEMES } from './cheese';
+import { BACK_THEMES } from './leftovers';
 import { Art } from './scenery';
 import { TULIP_THEMES } from './tulips';
 
@@ -187,6 +188,7 @@ const THEMES: Record<string, (art: Art) => void> = {
   ...CHEESE_THEMES,
   ...TULIP_THEMES,
   ...CASTLE_THEMES,
+  ...BACK_THEMES,
 };
 
 /** The picture for a page's theme. A theme without a picture of its own gets the meadow. */

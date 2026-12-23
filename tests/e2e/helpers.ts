@@ -22,9 +22,9 @@ interface Hooks {
   skipIntro(lang?: 'nl' | 'en'): void;
   fakeUpdate(): void;
   updateWaiting(): boolean;
-  settings: { value: { lang: string | null; intro: number } };
+  settings: { value: { lang: string | null; intro: number; tricks: number; dailyDay: number } };
   game: {
-    story: { value: { next: string | null; done: string[]; ended: boolean } };
+    story: { value: { next: string | null; done: string[]; ended: boolean; chapter6Done: string[] } };
     session: { value: unknown };
   };
   played: string[];

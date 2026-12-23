@@ -137,7 +137,15 @@ function SumLine({ v, box }: { v: StepView; box: preact.ComponentChildren }) {
   return (
     <span class="sum num" data-testid="sum" data-sum={v.tokens.join(' ')}>
       {v.tokens.map((tk, i) =>
-        tk === '?' ? <span key={`b${i}`}>{box}</span> : <span key={`t${i}`}>{tk} </span>,
+        tk === '?' ? (
+          <span key={`b${i}`}>{box}</span>
+        ) : tk === 'rest' ? (
+          <span key={`t${i}`} class="sum-word">
+            {t('word.rest')}{' '}
+          </span>
+        ) : (
+          <span key={`t${i}`}>{tk} </span>
+        ),
       )}
       {!asked && (
         <>

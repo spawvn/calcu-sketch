@@ -5,7 +5,7 @@
  */
 import { computed, signal } from '@preact/signals';
 import { pageById } from '../content/curriculum';
-import { miniPage } from '../core/backpages';
+import { dailyPage, dailySeed, miniPage } from '../core/backpages';
 import type { SessionEvent } from '../core/events';
 import { type Clock, type Learner, newLearner } from '../core/learner';
 import type { PageDef } from '../core/pages';
@@ -22,7 +22,14 @@ import {
   startPage,
   useTool,
 } from '../core/session';
-import { finishStoryPage, newStory, PROLOGUE, type StoryEvent, type StoryState } from '../core/story';
+import {
+  CHAPTER_6_PAGES,
+  finishStoryPage,
+  newStory,
+  PROLOGUE,
+  type StoryEvent,
+  type StoryState,
+} from '../core/story';
 import { getStore } from './services';
 
 export const learner = signal<Learner>(newLearner());
@@ -90,7 +97,9 @@ export async function loadGame(): Promise<boolean> {
 
 /** A finished page of the story moves the story on at once, in the same write as its last answer. */
 function settle(pageId: string, kv: Record<string, unknown>): void {
-  if (active !== 'session' || story.value.next !== pageId) return;
+  // the story's next page, or a page of the Leftovers, which is played from the back pages in any order of days
+  const counts = story.value.next === pageId || CHAPTER_6_PAGES.includes(pageId);
+  if (active !== 'session' || !counts) return;
   const res = finishStoryPage(story.value, learner.value, pageId);
   story.value = res.story;
   learner.value = res.learner;
@@ -114,6 +123,7 @@ function keep(res: SessionResult): SessionEvent[] {
 /** The page behind an id: a page of the story, or one of the pages that are made on the spot. */
 export function resolvePage(id: string): PageDef {
   if (id === 'mini') return miniPage();
+  if (id === 'daily') return dailyPage(story.value);
   return pageById(id);
 }
 
@@ -123,7 +133,10 @@ export function beginPage(page: PageDef): SessionEvent[] {
   const open = session.value;
   if (open && open.page.id === page.id && !open.finished) return [];
   const now = Date.now();
-  return keep(startPage(learner.value, page, clockNow(now), `${page.id}:${now}`));
+  const clock = clockNow(now);
+  // the daily page is the same page all day; every other page is new each time it is opened
+  const seed = page.id === 'daily' ? dailySeed(clock.day) : `${page.id}:${now}`;
+  return keep(startPage(learner.value, page, clock, seed));
 }
 
 export function giveAnswer(typed: number, ms: number): SessionEvent[] {

@@ -5,6 +5,7 @@ import { type Drawing, isEmpty } from '../draw/model';
 import type { Scene, Stage } from '../engine/stage';
 import { type Key, t } from '../i18n';
 import { sfx } from '../platform/audio';
+import { ClubScene } from '../scenes/club';
 import { CoverScene } from '../scenes/cover';
 import { CUTSCENES, CutScene, type CutsceneDef } from '../scenes/cutscene';
 import { DemoScene } from '../scenes/demo';
@@ -12,7 +13,7 @@ import { LabScene } from '../scenes/lab';
 import { MapScene } from '../scenes/map';
 import { PlayScene } from '../scenes/play';
 import { StudioScene } from '../scenes/studio';
-import { afterScene, isReleased, mapLine, PAGE_DRAWINGS, PAGE_STAMPS } from './flow';
+import { afterScene, clubMembers, isReleased, mapLine, PAGE_DRAWINGS, PAGE_STAMPS } from './flow';
 import { resolvePage, story } from './game';
 import { type Screen, screen } from './nav';
 import { allDrawings, ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
@@ -84,6 +85,14 @@ function makeScene(s: Screen): Scene {
       const line = mapLine(s.news, scene.canGo, story.peek().ended);
       say(line.key, line.place ? { place: t(`place.${line.place}` as Key) } : undefined);
       return scene;
+    }
+    case 'club': {
+      // open from day one: until something is brought to life, the hero and the first helper are the club
+      const members = clubMembers();
+      return new ClubScene(
+        members.length ? members : [own('hero', 'hero'), own('helper', 'helper')],
+        settings.peek().tricks,
+      );
     }
     case 'lab': {
       const helper = getDrawing('helper');

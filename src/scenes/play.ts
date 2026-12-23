@@ -23,7 +23,7 @@ import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
-import { type Key, tableOf } from '../i18n';
+import { type Key, t, tableOf } from '../i18n';
 import { type CutHooks, CutView } from '../mechanics/cut';
 import { LadderView } from '../mechanics/ladder';
 import { drawStrip } from '../mechanics/props';
@@ -64,6 +64,7 @@ const WRONG: Partial<Record<ErrorType, Key>> = {
   chunkWhole: 'play.wrong.chunkWhole',
   wrongLeft: 'play.wrong.wrongLeft',
   wrongTotal: 'play.wrong.wrongTotal',
+  restTooBig: 'play.wrong.restTooBig',
 };
 
 /** Slips with a line of their own, which says more than "too much" or "too little". */
@@ -242,7 +243,12 @@ export class PlayScene implements Scene {
     cut: () => sfx('flap'),
     lump: (n) => sfx('stamp', n),
     bloom: () => sfx('pop'),
+    // Stip is absurdly proud of his jar: he says so the first time on a page, and now and then after
+    jar: (n) => {
+      if (this.jarLines++ % 3 === 0) say('play.jar', { n, total: this.cut.jar });
+    },
   };
+  private jarLines = 0;
   /** A step of a division was completed: when its effects have been acted out, the next step is shown. */
   private pendingStep = false;
   private cutPrompts = 0;
@@ -315,6 +321,7 @@ export class PlayScene implements Scene {
     this.split = new SplitView(this.frames, drawings.stamp, AREA);
     this.cut = new CutView(this.frames, drawings.plant ?? drawings.stamp, AREA);
     this.cut.colour = CHAPTER_COLOUR[page.chapter] ?? C.red;
+    this.cut.restWord = t('word.rest');
     this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
     this.helper = new Living(drawings.helper, this.frames);
     if (this.hero) {
@@ -614,7 +621,12 @@ export class PlayScene implements Scene {
               : 'prompt.cut.first.own';
         say(key, { x: d.monster.left, y });
       } else if (v.step === 'left') say('prompt.left', { x: v.tokens[0] ?? '', y: v.tokens[2] ?? '' });
-      else if (v.step === 'share') say('prompt.share', { x: v.tokens[0] ?? '', y });
+      else if (v.step === 'rest') say('prompt.rest', { x: v.tokens[0] ?? '', y, q: v.tokens[4] ?? '' });
+      else if (v.step === 'share')
+        say(Number(v.tokens[0]) % y === 0 ? 'prompt.share' : 'prompt.share.rest', {
+          x: v.tokens[0] ?? '',
+          y,
+        });
       else if (v.step === 'total') say('prompt.total');
       else if (v.step === 'answer') say('prompt.answer', { x: d.whole, y });
       return;
@@ -849,7 +861,11 @@ export class PlayScene implements Scene {
         sfx('wrong');
         const v = this.card.peek();
         if (this.mech === 'cut') {
-          await this.cut.playWrong(scope, e.actOut, e.typed, this.cutHooks);
+          const rest =
+            v?.step === 'rest'
+              ? { size: Number(v.tokens[0]) || 0, share: Number(v.tokens[4]) || 0 }
+              : undefined;
+          await this.cut.playWrong(scope, e.actOut, e.typed, this.cutHooks, rest);
           const key = WRONG[e.actOut as ErrorType] ?? WRONG[e.error] ?? 'play.wrong.other';
           const text = say(SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key, {
             typed: e.typed,

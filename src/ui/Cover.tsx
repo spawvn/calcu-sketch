@@ -1,6 +1,6 @@
 /** The cover's panel: Stip says hello. The two doors are on the page; invisible buttons sit over them. */
 import { useState } from 'preact/hooks';
-import { INTRO, isReleased, openAdventure } from '../app/flow';
+import { INTRO, isReleased, modeReleased, openAdventure } from '../app/flow';
 import { go } from '../app/nav';
 import { settings } from '../app/services';
 import { layout } from '../app/state';
@@ -76,6 +76,19 @@ export function Cover() {
           text={t(line)}
           testid="cover-line"
         />
+        {modeReleased('club') && settings.value.intro >= INTRO.cover && (
+          <SkButton
+            w={land ? Math.min(p.w - 40, 240) : 170}
+            h={64}
+            seed={16}
+            fill="#fff3b0"
+            label={t('cover.back')}
+            testid="door-back"
+            onPress={() => go({ name: 'back' })}
+          >
+            <span class="btn-small">{t('cover.back')}</span>
+          </SkButton>
+        )}
       </div>
     </>
   );

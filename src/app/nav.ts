@@ -18,8 +18,21 @@ export type Screen =
   /** A page of the adventure, by its id (`p0`, `c1p1` …). */
   /** `wake` is the free-page drawing that three sums bring to life (the mini page). */
   | { name: 'play'; page: string; wake?: string }
+  /** The back of the sketchbook: the Creature Club, the daily page, the Leftovers. */
+  | { name: 'back'; news?: BackNews }
+  | { name: 'club' }
   | { name: 'lab' }
   | { name: 'demo' };
+
+/** What just happened in the back pages, for Stip to tell. */
+export interface BackNews {
+  /** The daily page was finished just now. */
+  daily?: boolean;
+  /** The creatures learned a new trick. */
+  trick?: boolean;
+  /** A page of the Leftovers was finished. */
+  leftovers?: boolean;
+}
 
 export interface MapNews {
   /** The page that was just finished. */

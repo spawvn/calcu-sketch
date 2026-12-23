@@ -4,11 +4,13 @@
  */
 import { pageById } from '../content/curriculum';
 import { RELEASED } from '../content/release';
-import type { DrawingKind } from '../draw/model';
+import { CHAPTER_6_PAGES, chapter6Open, nextChapter6Page } from '../core/story';
+import { type Drawing, type DrawingKind, isEmpty } from '../draw/model';
 import type { Key } from '../i18n';
+import { TRICKS } from '../scenes/club';
 import { clockNow, endPage, skipPrologue, story } from './game';
 import { go, type MapNews, type Screen } from './nav';
-import { getDrawing, settings, updateSettings } from './services';
+import { allDrawings, getDrawing, settings, updateSettings } from './services';
 import { debugOn } from './state';
 
 /** The steps of the first ten minutes, in order. */
@@ -32,6 +34,38 @@ export const INTRO = {
 
 /** A chapter the live game opens. Behind `?debug` everything is open. */
 export const isReleased = (chapter: number): boolean => debugOn || RELEASED.chapters.includes(chapter);
+/** True when a back-page mode is open in this build. */
+export const modeReleased = (mode: string): boolean => debugOn || RELEASED.modes.includes(mode);
+
+/** The creatures learn one more trick, if there is one left. True when they did. */
+function learnTrick(): boolean {
+  const known = settings.peek().tricks;
+  if (known >= TRICKS.length) return false;
+  updateSettings({ tricks: known + 1 });
+  return true;
+}
+
+/** How many jokes Stip knows: `joke.1` to `joke.<n>` in the language files. */
+export const JOKES = 14;
+/** Stip's joke of a day: the same all day, another tomorrow. */
+export const jokeOf = (day: number): Key => `joke.${(((day % JOKES) + JOKES) % JOKES) + 1}` as Key;
+
+/** Who is in the Creature Club: the hero, the helper, what was drawn for a finished page, and every free page brought to life. */
+export function clubMembers(): Drawing[] {
+  const done = new Set(story.peek().done);
+  const ids = new Set<string>(['hero', 'helper']);
+  for (const [page, ask] of Object.entries(PAGE_DRAWINGS)) if (done.has(page)) ids.add(ask.id);
+  return allDrawings().filter((d) => d.kind !== 'name' && (d.alive || ids.has(d.id)) && !isEmpty(d));
+}
+
+/** The page of the Leftovers to play now: the next one, or the last again when all four are done. */
+export const leftoversPage = (): string => nextChapter6Page(story.peek()) ?? 'c6p4';
+/** True when the Leftovers can be played: after the story, or when the grown-ups page opened them sooner. */
+export const leftoversOpen = (): boolean => debugOn || chapter6Open(story.peek());
+/** The daily page comes with the back pages, after the story. */
+export const dailyOpen = (): boolean => debugOn || story.peek().ended;
+/** True when today's daily page is finished. */
+export const dailyDoneToday = (): boolean => settings.peek().dailyDay === clockNow().day;
 
 function introScreen(step: number): Screen {
   const cover: Screen = { name: 'cover' };
@@ -160,6 +194,22 @@ export function afterPage(id: string): void {
     advanceIntro();
     return;
   }
+  if (id === 'daily') {
+    // one fresh page a day: the first time it is finished, the creatures learn a trick
+    const day = clockNow().day;
+    const first = settings.peek().dailyDay !== day;
+    if (first) updateSettings({ dailyDay: day });
+    countPage();
+    go({ name: 'back', news: { daily: true, trick: first && learnTrick() } });
+    return;
+  }
+  if (CHAPTER_6_PAGES.includes(id)) {
+    countPage();
+    go({ name: 'back', news: { leftovers: true } });
+    return;
+  }
+  // a boss cut down to size teaches the creatures a trick
+  if (/^c\dboss$/.test(id)) learnTrick();
   if (id === 'c5boss') {
     // the story is over: the ending, with everything the player drew
     countPage();
@@ -179,6 +229,7 @@ export function afterPage(id: string): void {
 /** Leaving a page halfway: it waits on the map. */
 export function leaveToMap(from?: string): void {
   if (from === 'mini') go({ name: 'pages' });
+  else if (from === 'daily' || (from && CHAPTER_6_PAGES.includes(from))) go({ name: 'back' });
   else go(settings.peek().intro < INTRO.done ? { name: 'cover' } : { name: 'map' });
 }
 

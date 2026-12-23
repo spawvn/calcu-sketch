@@ -23,6 +23,8 @@ export interface CutHooks {
   lump?(n: number): void;
   bloom?(): void;
   oops?(): void;
+  /** Leftovers went into the jar: how many. */
+  jar?(n: number): void;
 }
 
 interface Piece {
@@ -57,6 +59,13 @@ interface Lump {
   r: number;
 }
 
+/** A leftover drop: too small to share, with a face of its own. */
+interface Drop {
+  x: number;
+  y: number;
+  k: number;
+}
+
 const INK = '#3b2a8c';
 const SOIL = '#a9744a';
 /** How wide the part with the monster is; the written layout has the rest. */
@@ -82,6 +91,15 @@ export class CutView {
   ink: string = INK;
   private away = 0;
   private key = '';
+  /** The word between the answer and what is left over, in the player's language. */
+  restWord = 'rest';
+  /** Stip's jar: how many leftovers have gone into it on this page. */
+  jar = 0;
+  private jarPop = 0;
+  /** Leftovers nobody can share, waiting beside the jar. */
+  private drops: Drop[] = [];
+  /** True for a sum that may leave something over: the jar stands ready. */
+  private hasRest = false;
 
   constructor(
     private frames: FrameCache,
@@ -106,6 +124,8 @@ export class CutView {
     this.key = '';
     this.away = 0;
     this.ink = INK;
+    this.drops = [];
+    this.hasRest = false;
   }
 
   // ---------- where things are ----------
@@ -123,6 +143,20 @@ export class CutView {
 
   private slot(i: number): { x: number; y: number } {
     return { x: this.area.x + 62 + Math.min(i, 4) * 99, y: this.area.y + 268 };
+  }
+
+  /** Where Stip's jar stands: under the ladder's corner. */
+  private get jarAt(): { x: number; y: number } {
+    return { x: this.area.x + 46, y: this.area.y + 152 };
+  }
+
+  /** Leftovers waiting beside the jar, three in a row. */
+  private loose(n: number, k = 1): Drop[] {
+    return Array.from({ length: Math.min(n, 12) }, (_, i) => ({
+      x: this.area.x + 106 + (i % 3) * 25,
+      y: this.area.y + 126 + Math.floor(i / 3) * 25,
+      k,
+    }));
   }
 
   private radius(size: number, whole: number): number {
@@ -203,9 +237,19 @@ export class CutView {
       (l) =>
         l.type === 'head' &&
         l.sub === 0 &&
-        l.cells.length === 5 &&
-        !['?', '_'].includes(l.cells[4] as string),
+        l.cells.includes('=') &&
+        !l.cells.includes('?') &&
+        !l.cells.includes('_'),
     );
+    this.hasRest = scene.layout.some((l) => 'cells' in l && (l.cells as string[]).includes('rest'));
+    // leftovers in sight: what the cuts left that is too small to share, and what a shared chunk could not share
+    let over = 0;
+    if (!done && scene.depth === 0) {
+      const cut = mon.chunks.reduce((n, c) => n + c.size, 0);
+      if (mon.left === 0 && pending === 0) over += mon.whole - cut;
+      for (const c of mon.chunks) if (c.share !== null) over += c.size - c.share * scene.divisor;
+    }
+    this.drops = this.loose(Math.max(0, over));
     for (const b of this.beds) {
       b.shake = 0;
       if (done && scene.depth === 0) continue;
@@ -281,6 +325,28 @@ export class CutView {
         // what is left of the monster is the last chunk
         const rest = e.chunks[e.chunks.length - 1] ?? 0;
         const slot = e.chunks.length - 1;
+        if (this.pieces.some((p) => p.slot === slot) && m.alpha > 0 && e.rest > 0) {
+          // what is left is too small to share: the monster falls apart into leftovers
+          const drops = this.loose(e.rest, 0);
+          const from = { x: m.x, y: m.y };
+          const to = drops.map((d) => ({ x: d.x, y: d.y }));
+          this.drops = drops;
+          m.belly = '';
+          await scope.run(
+            420,
+            (k) => {
+              m.alpha = 1 - k;
+              drops.forEach((d, i) => {
+                const t = to[i] as { x: number; y: number };
+                d.k = k;
+                d.x = from.x + (t.x - from.x) * k;
+                d.y = from.y + (t.y - from.y) * k - Math.sin(k * Math.PI) * 40;
+              });
+            },
+            ease.inOutQuad,
+          );
+          break;
+        }
         if (this.pieces.some((p) => p.slot === slot) || m.alpha === 0) break;
         const piece: Piece = { slot, size: rest, x: m.x, y: m.y, k: 1, rot: 0 };
         const to = this.slot(slot);
@@ -314,6 +380,24 @@ export class CutView {
             }),
           ),
         );
+        if (e.rest > 0 && e.depth === 0) {
+          // a few drops are left that nobody can share
+          const drops = this.loose(e.rest, 0);
+          const to = drops.map((d) => ({ x: d.x, y: d.y }));
+          this.drops = drops;
+          await scope.run(
+            380,
+            (k) => {
+              drops.forEach((d, i) => {
+                const t = to[i] as { x: number; y: number };
+                d.k = k;
+                d.x = piece.x + (t.x - piece.x) * k;
+                d.y = piece.y + (t.y - piece.y) * k - Math.sin(k * Math.PI) * 40;
+              });
+            },
+            ease.inOutQuad,
+          );
+        }
         await scope.wait(160);
         break;
       }
@@ -333,14 +417,53 @@ export class CutView {
                 scope.wait(i * 60).then(() => this.fly(scope, m.x, m.y, b.x, b.y - 30, 15)),
               ),
             );
+            if (e.rest > 0 && !this.drops.length) {
+              this.drops = this.loose(e.rest, 0);
+              const drops = this.drops;
+              await scope.run(
+                260,
+                (k) => {
+                  for (const d of drops) d.k = k;
+                },
+                ease.outBack,
+              );
+            }
             await scope.run(200, (k) => (m.alpha = 1 - k));
           }
           await this.bloom(scope, e.quotient, hooks);
         }
+        if (this.drops.length) await this.collect(scope, hooks);
         break;
       default:
         break;
     }
+  }
+
+  /** The leftovers hop into Stip's jar, one after the other. */
+  private async collect(scope: Scope, hooks: CutHooks): Promise<void> {
+    const jar = this.jarAt;
+    const drops = this.drops.slice();
+    await Promise.all(
+      drops.map((d, i) =>
+        scope.wait(i * 110).then(async () => {
+          const from = { x: d.x, y: d.y };
+          await scope.run(
+            320,
+            (k) => {
+              d.x = from.x + (jar.x - from.x) * k;
+              d.y = from.y + (jar.y - 34 - from.y) * k - Math.sin(k * Math.PI) * 46;
+            },
+            ease.inOutQuad,
+          );
+          this.drops = this.drops.filter((x) => x !== d);
+          this.jar++;
+          hooks.lump?.(i + 1);
+        }),
+      ),
+    );
+    await scope.run(260, (k) => (this.jarPop = Math.sin(k * Math.PI)));
+    this.jarPop = 0;
+    hooks.jar?.(drops.length);
   }
 
   /** The shares become one number on every bed, and the beds flower. */
@@ -389,7 +512,14 @@ export class CutView {
 
   // ---------- a wrong number, acted out ----------
 
-  async playWrong(scope: Scope, actOut: ActOut, typed: number, hooks: CutHooks = {}): Promise<void> {
+  async playWrong(
+    scope: Scope,
+    actOut: ActOut,
+    typed: number,
+    hooks: CutHooks = {},
+    /** When the number typed was a rest: the number that was shared and what every bed got. */
+    rest?: { size: number; share: number },
+  ): Promise<void> {
     const s = this.scene;
     if (!s || this.empty) return;
     const m = this.monster;
@@ -479,13 +609,52 @@ export class CutView {
         for (const b of this.beds) b.tags = b.tags.filter((t) => !temp.includes(t));
         break;
       }
+      case 'restTooBig': {
+        // that many could still be shared: one more drop hops onto every bed, and the beds shake for more
+        const drops = this.loose(typed, 0);
+        this.drops = drops;
+        await scope.run(
+          240,
+          (k) => {
+            for (const d of drops) d.k = k;
+          },
+          ease.outBack,
+        );
+        await Promise.all(
+          this.beds.map((b, i) => {
+            const d = drops[i];
+            if (!d) return Promise.resolve();
+            const from = { x: d.x, y: d.y };
+            return scope.wait(i * 80).then(() =>
+              scope.run(
+                320,
+                (k) => {
+                  d.x = from.x + (b.x - from.x) * k;
+                  d.y = from.y + (b.y - 14 - from.y) * k - Math.sin(k * Math.PI) * 50;
+                },
+                ease.inOutQuad,
+              ),
+            );
+          }),
+        );
+        await scope.run(500, (k) => {
+          for (const b of this.beds) b.shake = Math.sin(k * Math.PI * 5) * 5 * (1 - k);
+        });
+        await scope.wait(500);
+        this.drops = [];
+        break;
+      }
       case 'wrongLeft': {
         // the chunk and the number typed for what is left, against the monster as it was: it tips
         const last = this.pieces[this.pieces.length - 1];
-        const chunk = last?.size ?? 0;
-        const whole = mon.left;
-        m.belly = String(typed);
-        const balance = { left: `${chunk} + ${typed}`, right: String(whole), tilt: 0 };
+        const chunk = rest ? rest.share * s.divisor : (last?.size ?? 0);
+        const whole = rest ? rest.size : mon.left;
+        if (!rest) m.belly = String(typed);
+        const balance = {
+          left: rest ? `${rest.share} × ${s.divisor} + ${typed}` : `${chunk} + ${typed}`,
+          right: String(whole),
+          tilt: 0,
+        };
         this.balance = balance;
         const way = chunk + typed > whole ? -1 : 1;
         await scope.run(700, (k) => (balance.tilt = way * 0.16 * Math.sin((k * Math.PI) / 2)), ease.outBack);
@@ -620,6 +789,7 @@ export class CutView {
     if (this.pencil) this.drawPencil(ctx, this.pencil.x, this.pencil.y, this.pencil.alpha);
     if (this.balance) this.drawBalance(ctx);
     if (s.ladder.length) this.drawLadder(ctx, s);
+    this.drawJar(ctx);
     this.drawLayout(ctx, s.layout, a.x + SCENE_W + 14, a.y + 6, a.w - SCENE_W - 14);
     ctx.restore();
   }
@@ -697,6 +867,54 @@ export class CutView {
     this.tag(ctx, x + 150, y + dy - 24, b.right, 1, 0.9);
   }
 
+  /** Stip's jar of leftovers, and the ones still waiting beside it. */
+  private drawJar(ctx: CanvasRenderingContext2D): void {
+    if (!this.hasRest && this.jar === 0 && !this.drops.length) return;
+    const j = this.jarAt;
+    const pop = 1 + this.jarPop * 0.12;
+    ctx.save();
+    ctx.translate(j.x, j.y);
+    ctx.scale(pop, pop);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = C.ink;
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.72)';
+    roundRectPath(ctx, -30, -26, 60, 70, 14);
+    ctx.fill();
+    ctx.stroke();
+    // what is in it: a heap of drops, as many as fit
+    ctx.fillStyle = this.ink;
+    const shown = Math.min(this.jar, 18);
+    for (let i = 0; i < shown; i++) {
+      const row = Math.floor(i / 4);
+      ctx.beginPath();
+      ctx.arc(-18 + (i % 4) * 12 + (row % 2) * 4, 34 - row * 11, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = C.yellow;
+    roundRectPath(ctx, -34, -38, 68, 14, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    if (this.jar > 0)
+      drawText(ctx, String(this.jar), j.x, j.y + 62, { size: 24, weight: 700, font: FONT_NUM, color: C.ink });
+    for (const d of this.drops) {
+      if (d.k <= 0) continue;
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.scale(d.k, d.k);
+      ctx.fillStyle = this.ink;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-3.5, -2, 2.6, 0, Math.PI * 2);
+      ctx.arc(3.5, -2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   /** Stip's ladder: a button in the corner, and the rungs when it is open. */
   private drawLadder(ctx: CanvasRenderingContext2D, s: DivisionScene): void {
     const a = this.area;
@@ -753,29 +971,68 @@ export class CutView {
     w: number,
   ): void {
     if (!lines.length) return;
+    // a monster that needs no cut: the sum and its one share are the same line, so it is written once
+    const [head, only] = lines;
+    if (
+      lines.length === 2 &&
+      head?.type === 'head' &&
+      only?.type === 'share' &&
+      head.cells.slice(0, 3).join(' ') === only.cells.slice(0, 3).join(' ')
+    )
+      lines = [only];
     const lh = Math.min(46, 500 / Math.max(lines.length, 6));
-    const size = Math.min(31, lh * 0.7);
+    let size = Math.min(31, lh * 0.7);
     const h = lines.length * lh + 44;
     ctx.save();
     ctx.translate(x + w / 2, y + h / 2 + 8);
     drawCard(ctx, w, h);
     ctx.restore();
     ctx.save();
-    ctx.font = `700 ${size}px ${FONT_NUM}`;
-    const gap = size * 0.34;
-    // the '=' column: at three fifths of the card, or further right when a long line needs the room
-    const width = (t: string): number => (t === '?' || t === '_' ? size * 1.5 : ctx.measureText(t).width);
-    let before = 0;
-    for (const line of lines) {
-      if (line.type !== 'head' && line.type !== 'share' && line.type !== 'total') continue;
-      const at = line.cells.indexOf('=');
-      const cells = at < 0 ? line.cells : line.cells.slice(0, at);
-      before = Math.max(before, cells.reduce((sum, c) => sum + width(c) + gap, 0) + line.sub * 12);
+    const word = (t: string): string => (t === 'rest' ? this.restWord : t);
+    const width = (t: string): number =>
+      t === '?' || t === '_' ? size * 1.5 : ctx.measureText(word(t)).width;
+    /** How far the lines reach to the left and to the right of the '=' column, at the size in hand. */
+    const sides = (): { left: number; after: number; gap: number } => {
+      ctx.font = `700 ${size}px ${FONT_NUM}`;
+      const gap = size * 0.34;
+      let left = 0;
+      let after = 0;
+      let headBefore = 0;
+      let first = 0;
+      let part = 0;
+      for (const line of lines) {
+        if (line.type === 'parts' && line.depth === 0) part = Math.max(part, width(line.cells[0]));
+        if (line.type !== 'head' && line.type !== 'share' && line.type !== 'total') continue;
+        const at = line.cells.indexOf('=');
+        const before = at < 0 ? line.cells : line.cells.slice(0, at);
+        const right = at < 0 ? [] : line.cells.slice(at + 1);
+        const reach = before.reduce((sum, c) => sum + width(c) + gap, 0) + line.sub * 12;
+        if (line.type === 'head') {
+          headBefore = reach;
+          first = width(before[0] ?? '');
+        }
+        left = Math.max(left, reach + gap * 2);
+        after = Math.max(
+          after,
+          right.reduce((sum, c) => sum + width(c) + gap, 0),
+        );
+      }
+      // the first roof hangs under the sum's first number: its left number must stay on the card too
+      if (part > 0) left = Math.max(left, gap * 2 + headBefore - first / 2 + size * 1.5 + part / 2);
+      return { left, after, gap };
+    };
+    // a line too long for the card is written smaller, all lines with it
+    let m = sides();
+    const need = m.left + m.after + m.gap * 2 + 30;
+    if (need > w) {
+      size *= w / need;
+      m = sides();
     }
-    const eq = Math.min(Math.max(x + w * 0.6, x + 16 + before + gap * 2), x + w - 20 - size * 2.4);
+    const gap = m.gap;
+    // the '=' column: at three fifths of the card, or wherever the longest line needs it
+    const eq = Math.min(Math.max(x + w * 0.6, x + 14 + m.left), x + w - 15 - m.after - gap * 2);
     const cell = (text: string, cx: number, cy: number, align: 'left' | 'right' | 'center'): number => {
-      const blank = text === '?' || text === '_';
-      const tw = blank ? size * 1.5 : ctx.measureText(text).width;
+      const tw = width(text);
       const left = align === 'left' ? cx : align === 'right' ? cx - tw : cx - tw / 2;
       if (text === '?') {
         ctx.strokeStyle = C.coral;
@@ -789,7 +1046,15 @@ export class CutView {
         ctx.moveTo(left + 3, cy + size * 0.5);
         ctx.lineTo(left + tw - 3, cy + size * 0.5);
         ctx.stroke();
-      } else drawText(ctx, text, left + tw / 2, cy + 1, { size, weight: 700, font: FONT_NUM, color: C.ink });
+      } else {
+        const rest = text === 'rest';
+        drawText(ctx, word(text), left + tw / 2, cy + 1, {
+          size,
+          weight: 700,
+          font: FONT_NUM,
+          color: rest ? C.pencil : C.ink,
+        });
+      }
       return tw;
     };
     /** An equation with its '=' on the shared column. Returns the middle of its first number. */

@@ -23,6 +23,10 @@ export interface Settings {
   yawnAfter: number;
   /** Pages finished on the day with this number. */
   today: { day: number; pages: number };
+  /** How many tricks the player's creatures know. Bosses and daily pages teach one more. */
+  tricks: number;
+  /** The day (its number) whose daily page was finished last. */
+  dailyDay: number;
 }
 
 const DEFAULTS: Settings = {
@@ -36,6 +40,8 @@ const DEFAULTS: Settings = {
   intro: 0,
   yawnAfter: 3,
   today: { day: 0, pages: 0 },
+  tricks: 1,
+  dailyDay: 0,
 };
 
 export const settings = signal<Settings>(DEFAULTS);
@@ -85,6 +91,8 @@ export function readSettings(saved: unknown): Settings {
     intro: count(s.intro, DEFAULTS.intro),
     yawnAfter: count(s.yawnAfter, DEFAULTS.yawnAfter),
     today: { day: count(today.day, 0), pages: count(today.pages, 0) },
+    tricks: Math.max(1, count(s.tricks, DEFAULTS.tricks)),
+    dailyDay: count(s.dailyDay, 0),
   };
 }
 
