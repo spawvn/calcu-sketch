@@ -94,7 +94,7 @@ export class Blot {
     ctx.stroke();
     // the face
     const e = Math.min(this.rx, this.ry) * 0.2;
-    const ey = -this.ry * 0.28;
+    const ey = -this.ry * (this.belly ? 0.46 : 0.28);
     const gap = Math.min(this.rx * 0.3, e * 1.9);
     ctx.lineWidth = Math.max(3, e * 0.2);
     ctx.strokeStyle = C.white;

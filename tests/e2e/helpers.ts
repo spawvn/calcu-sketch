@@ -18,6 +18,14 @@ interface Hooks {
     fastForward(ms: number): Promise<void>;
   };
   go(screen: unknown): void;
+  skipIntro(lang?: 'nl' | 'en'): void;
+  settings: { value: { lang: string | null; intro: number } };
+  game: {
+    story: { value: { next: string | null; done: string[] } };
+    session: { value: unknown };
+  };
+  played: string[];
+  setAnswerMs(ms: number | null): void;
   showing: { value: { screen: { name: string }; scene: Record<string, unknown> } | null };
 }
 
@@ -30,17 +38,24 @@ declare global {
 /**
  * Opens the game and waits until it has read its saved data.
  * A browser that looks like an iPad in a Safari tab gets the install page first: step past it, as a visitor would.
+ * A new game starts with the language choice and the first ten minutes; unless `intro` is asked for, the test
+ * begins after them, on the cover.
  */
-export async function open(page: Page, path = './'): Promise<void> {
+export async function open(page: Page, path = './', o: { intro?: boolean } = {}): Promise<void> {
   await page.goto(path);
-  await settle(page);
+  await settle(page, o);
 }
 
 /** Waits for the game to be up after a load or a reload, and steps past the install page. */
-export async function settle(page: Page): Promise<void> {
+export async function settle(page: Page, o: { intro?: boolean } = {}): Promise<void> {
   await page.waitForFunction(() => window.__cs?.ready === true && window.__cs.showing.value !== null);
   if ((await screenName(page)) === 'install') {
     await page.getByTestId('install-look').click();
+    await expect.poll(() => screenName(page)).not.toBe('install');
+  }
+  const first = await screenName(page);
+  if (!o.intro && (first === 'lang' || first === 'scene')) {
+    await page.evaluate(() => window.__cs.skipIntro());
     await expect.poll(() => screenName(page)).toBe('cover');
   }
 }
@@ -184,3 +199,66 @@ export const marksOf = (page: Page): Promise<Record<string, unknown>[]> =>
     };
     return scene.drawing.marks;
   });
+
+/** What the play screen shows right now. */
+export const playState = (page: Page) =>
+  page.evaluate(() => {
+    const s = window.__cs.showing.value?.scene as unknown as {
+      done: { value: unknown };
+      busy: { value: boolean };
+      typed: { value: string };
+      dabs: { value: { planned: number; filled: number } };
+      card: { value: { expected: number; tokens: string[]; step: string; shown: boolean } | null };
+    };
+    const v = s.card.value;
+    return {
+      done: !!s.done.value,
+      busy: s.busy.value,
+      typed: s.typed.value,
+      dabs: s.dabs.value,
+      expected: v ? v.expected : null,
+      sum: v ? v.tokens.join(' ') : '',
+      step: v ? v.step : '',
+    };
+  });
+
+/** Lets whatever is being acted out on a page run to its end, skipping the pauses a tap would skip. */
+export async function untilReady(page: Page): Promise<Awaited<ReturnType<typeof playState>>> {
+  for (let i = 0; i < 400; i++) {
+    const st = await playState(page);
+    if (st.done || (!st.busy && st.expected !== null)) return st;
+    await page.evaluate(() => {
+      const scene = window.__cs.showing.value?.scene as unknown as
+        | { tap(x: number, y: number): void }
+        | undefined;
+      scene?.tap(500, 500);
+    });
+    await fastForward(page, 500);
+  }
+  throw new Error('the page never became ready for an answer');
+}
+
+/** Types a number on the page's numpad and confirms it, the way the keys do. */
+export async function typeAnswer(page: Page, n: number): Promise<void> {
+  await page.evaluate((text) => {
+    const s = window.__cs.showing.value?.scene as unknown as { digit(d: number): void; ok(): void };
+    for (const d of text) s.digit(Number(d));
+    s.ok();
+  }, String(n));
+}
+
+/**
+ * Plays the page in hand to its end. `answer` decides what is typed for each step: by default the right number.
+ * Returns how many numbers were confirmed.
+ */
+export async function playPage(
+  page: Page,
+  answer: (expected: number, n: number) => number = (e) => e,
+): Promise<number> {
+  for (let n = 0; n < 500; n++) {
+    const st = await untilReady(page);
+    if (st.done) return n;
+    await typeAnswer(page, answer(st.expected as number, n));
+  }
+  throw new Error('the page did not end');
+}

@@ -17,6 +17,12 @@ export interface Settings {
   leftHanded: boolean;
   /** True once a pen has shown real pressure on this device. */
   penHasPressure: boolean;
+  /** How far the first ten minutes have come: a step of INTRO in src/app/flow.ts. */
+  intro: number;
+  /** Stip suggests stopping after this many pages in a day. 0: never. */
+  yawnAfter: number;
+  /** Pages finished on the day with this number. */
+  today: { day: number; pages: number };
 }
 
 const DEFAULTS: Settings = {
@@ -27,6 +33,9 @@ const DEFAULTS: Settings = {
   music: false,
   leftHanded: false,
   penHasPressure: false,
+  intro: 0,
+  yawnAfter: 3,
+  today: { day: 0, pages: 0 },
 };
 
 export const settings = signal<Settings>(DEFAULTS);

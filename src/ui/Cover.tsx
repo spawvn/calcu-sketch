@@ -1,8 +1,9 @@
 /** The cover's panel: Stip says hello. The two doors are on the page; invisible buttons sit over them. */
 import { useState } from 'preact/hooks';
+import { INTRO, isReleased, openAdventure } from '../app/flow';
 import { go } from '../app/nav';
+import { settings } from '../app/services';
 import { layout } from '../app/state';
-import { RELEASED } from '../content/release';
 import type { Rect } from '../core/layout';
 import { type Key, t } from '../i18n';
 import { DOORS } from '../scenes/cover';
@@ -13,7 +14,9 @@ import { Bubble, Stip } from './Stip';
 export function Cover() {
   const l = layout.value;
   const p = l.panel;
-  const [line, setLine] = useState<Key>('cover.hello');
+  const [said, setLine] = useState<Key | null>(null);
+  const line: Key =
+    said ?? (settings.value.intro === INTRO.cover && isReleased(0) ? 'cover.yours' : 'cover.hello');
   const onPage = (r: Rect) => ({
     left: `${l.page.x + r.x * l.scale}px`,
     top: `${l.page.y + r.y * l.scale}px`,
@@ -31,7 +34,7 @@ export function Cover() {
         aria-label={t('cover.adventure')}
         data-testid="door-adventure"
         onClick={() => {
-          if (RELEASED.chapters.length === 0) setLine('cover.soon');
+          if (!openAdventure()) setLine('cover.soon');
         }}
       />
       <button

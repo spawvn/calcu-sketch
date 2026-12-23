@@ -197,10 +197,11 @@ test.describe('the cover and the free pages', () => {
     const errors = watchErrors(page);
     await open(page);
     await expect(page.getByTestId('cover-line')).toContainText('Stip');
-    // the adventure is not open yet: Stip says so, and nothing else happens
+    // the adventure door leads to the map, and the map leads back
     await page.getByTestId('door-adventure').click();
-    await expect(page.getByTestId('cover-line')).toContainText('geverfd');
-    expect(await screenName(page)).toBe('cover');
+    await expect.poll(() => screenName(page)).toBe('map');
+    await page.getByTestId('map-cover').click();
+    await expect.poll(() => screenName(page)).toBe('cover');
 
     await page.getByTestId('door-pages').click();
     await expect(page.getByTestId('pages')).toBeVisible();
@@ -266,9 +267,10 @@ test.describe('in a Safari tab on an iPad', () => {
     await expect(page.getByTestId('install')).toContainText('beginscherm');
     await page.getByTestId('install-lang-en').click();
     await expect(page.getByTestId('install')).toContainText('Home Screen');
+    // looking around starts the game as it starts for everyone: with the language choice
     await page.getByTestId('install-look').click();
     await expect(page.getByTestId('ribbon')).toBeVisible();
-    expect(await screenName(page)).toBe('cover');
+    expect(await screenName(page)).toBe('lang');
   });
 
   test('from the Home Screen icon it starts straight away', async ({ page }) => {
@@ -277,7 +279,11 @@ test.describe('in a Safari tab on an iPad', () => {
     });
     await page.goto('./');
     await page.waitForFunction(() => window.__cs?.ready === true && window.__cs.showing.value !== null);
-    expect(await screenName(page)).toBe('cover');
+    // a new game asks one thing first: which language. A backup can be put back from here too.
+    expect(await screenName(page)).toBe('lang');
+    await expect(page.getByTestId('first-nl')).toBeVisible();
+    await expect(page.getByTestId('first-en')).toBeVisible();
+    await expect(page.getByTestId('first-backup')).toBeVisible();
     await expect(page.getByTestId('ribbon')).toHaveCount(0);
   });
 });

@@ -1,13 +1,15 @@
+import { firstScreen, INTRO } from './app/flow';
 import * as game from './app/game';
 import { loadGame } from './app/game';
 import { played } from './platform/audio';
+import { PlayScene } from './scenes/play';
 import '@fontsource-variable/fredoka';
 import '@fontsource/patrick-hand';
 import './ui/styles.css';
 import { render } from 'preact';
 import { go, screen } from './app/nav';
 import { runScreens, showing } from './app/screens';
-import { boot, getStore, settings } from './app/services';
+import { boot, getStore, settings, updateSettings } from './app/services';
 import { debugOn, layout, param } from './app/state';
 import { watchForUpdate } from './app/update';
 import { Stage } from './engine/stage';
@@ -53,6 +55,7 @@ async function start(): Promise<void> {
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
   else if (needsInstall() && !debugOn) go({ name: 'install' });
+  else go(firstScreen());
   runScreens(stage);
   watchForUpdate();
   render(<App stage={stage} />, ui);
@@ -62,6 +65,15 @@ async function start(): Promise<void> {
       store: getStore(),
       game,
       played,
+      settings,
+      setAnswerMs: (ms: number | null) => {
+        PlayScene.answerMs = ms;
+      },
+      /** For tests and the debug panel: a game that has its language and its first ten minutes behind it. */
+      skipIntro: (lang: 'nl' | 'en' = 'nl') => {
+        updateSettings({ lang: settings.peek().lang ?? lang, intro: INTRO.done });
+        go({ name: 'cover' });
+      },
     });
   }
 }

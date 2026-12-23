@@ -97,13 +97,17 @@ export function sumText(tokens: readonly string[], answer: number | string): str
 }
 
 export interface PlayDrawings {
-  hero: Drawing;
+  /** Null before the hero has been drawn (the prologue's first stamp). */
+  hero: Drawing | null;
   helper: Drawing;
   /** What is stamped on this page: the helper, or something drawn for the page. */
   stamp: Drawing;
 }
 
 export class PlayScene implements Scene {
+  /** For tests and the bot: the time every answer is said to have taken, instead of the real one. */
+  static answerMs: number | null = null;
+
   // ---- what the panel beside the page reads ----
   /** The digits typed so far. */
   readonly typed = signal('');
@@ -128,7 +132,7 @@ export class PlayScene implements Scene {
   private frames = new FrameCache();
   private scope: Scope | null = null;
   private layers: RevealLayers | null = null;
-  private hero: Living;
+  private hero: Living | null;
   private helper: Living;
   private boss: Blot | null = null;
   private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
@@ -149,11 +153,13 @@ export class PlayScene implements Scene {
     this.page = pageById(pageId);
     this.stamp = new StampView(this.frames, drawings.stamp, AREA);
     this.stamp.clear();
-    this.hero = new Living(drawings.hero, this.frames);
+    this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
     this.helper = new Living(drawings.helper, this.frames);
-    this.hero.size = 124;
-    this.hero.x = 92;
-    this.hero.y = 1004;
+    if (this.hero) {
+      this.hero.size = 124;
+      this.hero.x = 92;
+      this.hero.y = 1004;
+    }
     this.helper.size = 96;
     this.helper.x = 912;
     this.helper.y = 1006;
@@ -320,7 +326,7 @@ export class PlayScene implements Scene {
     if (text === '' && !v.shown) return;
     const typed = text === '' ? v.expected : Number(text);
     this.pulse.value = false;
-    void this.play(giveAnswer(typed, performance.now() - this.shownAt));
+    void this.play(giveAnswer(typed, PlayScene.answerMs ?? performance.now() - this.shownAt));
   }
 
   /** A tap on Stip: a hint, at any time. */
@@ -346,7 +352,7 @@ export class PlayScene implements Scene {
       return;
     }
     for (const s of [this.hero, this.helper]) {
-      if (Math.abs(x - s.x) < s.width * 0.6 && y < s.y + 10 && y > s.y - s.height - 10) {
+      if (s && Math.abs(x - s.x) < s.width * 0.6 && y < s.y + 10 && y > s.y - s.height - 10) {
         void s.react(scope, 'cheer');
         return;
       }
@@ -383,7 +389,7 @@ export class PlayScene implements Scene {
         this.rights++;
         if (this.rights % 3 === 1) sayFresh(YES);
         if (this.rights % 2 === 0) void this.helper.react(scope, 'cheer');
-        else void this.hero.react(scope, 'cheer');
+        else void (this.hero ?? this.helper).react(scope, 'cheer');
         if (pictured) await this.stamp.runOff(scope);
         else await scope.wait(450);
         this.mood.value = 'happy';
@@ -508,8 +514,9 @@ export class PlayScene implements Scene {
     this.mood.value = 'wow';
     if (this.boss) await this.bossWakes(scope);
     sfx('win');
-    say(this.boss ? 'play.done.boss' : 'play.done');
-    void this.hero.react(scope, 'cheer');
+    const own = `page.${this.page.id}.done`;
+    say(this.boss ? 'play.done.boss' : own in tableOf('en') ? (own as Key) : 'play.done');
+    void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
     await this.layers?.revealAll(scope, 1500);
     this.done.value = { cutShort };
@@ -562,7 +569,7 @@ export class PlayScene implements Scene {
 
   update(dt: number): void {
     this.stamp.update(dt);
-    this.hero.update(dt);
+    this.hero?.update(dt);
     this.helper.update(dt);
     this.boss?.update(dt);
   }
@@ -585,6 +592,6 @@ export class PlayScene implements Scene {
     }
     this.stamp.draw(ctx, stage.pagePixelScale);
     this.helper.draw(ctx, stage.pagePixelScale);
-    this.hero.draw(ctx, stage.pagePixelScale);
+    this.hero?.draw(ctx, stage.pagePixelScale);
   }
 }

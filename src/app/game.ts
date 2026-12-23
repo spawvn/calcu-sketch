@@ -19,7 +19,7 @@ import {
   startPage,
   useTool,
 } from '../core/session';
-import { finishStoryPage, newStory, type StoryEvent, type StoryState } from '../core/story';
+import { finishStoryPage, newStory, PROLOGUE, type StoryEvent, type StoryState } from '../core/story';
 import { getStore } from './services';
 
 export const learner = signal<Learner>(newLearner());
@@ -108,6 +108,20 @@ export function endPage(): StoryEvent[] {
   void store?.set('story', res.story);
   void store?.set('learner', res.learner);
   return res.events;
+}
+
+/**
+ * Marks the prologue's page as played without playing it. For a game whose first ten minutes are behind it
+ * while its story still stands at the start: a test, the debug panel, or data put together from parts.
+ */
+export function skipPrologue(): void {
+  if (story.value.next !== PROLOGUE) return;
+  const res = finishStoryPage(story.value, learner.value, PROLOGUE);
+  story.value = res.story;
+  learner.value = res.learner;
+  const store = getStore();
+  void store?.set('story', res.story);
+  void store?.set('learner', res.learner);
 }
 
 /** Leaves a page without finishing it. It can be picked up again from the map. */

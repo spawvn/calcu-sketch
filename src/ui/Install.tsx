@@ -1,4 +1,5 @@
 /** Shown in a Safari tab on an iPad: how to add the game to the Home Screen, where drawings are kept. */
+import { firstScreen } from '../app/flow';
 import { go } from '../app/nav';
 import { lookingAround } from '../app/services';
 import { layout } from '../app/state';
@@ -83,7 +84,7 @@ export function Install() {
           testid="install-look"
           onPress={() => {
             lookingAround.value = true;
-            go({ name: 'cover' });
+            go(firstScreen());
           }}
         >
           <span class="btn-text">{t('install.look')}</span>

@@ -3,14 +3,19 @@ import { effect, signal, untracked } from '@preact/signals';
 import { standIn } from '../draw/doodles';
 import { type Drawing, isEmpty } from '../draw/model';
 import type { Scene, Stage } from '../engine/stage';
-import { t } from '../i18n';
+import { type Key, t } from '../i18n';
 import { CoverScene } from '../scenes/cover';
+import { CUTSCENES, CutScene, type CutsceneDef } from '../scenes/cutscene';
 import { DemoScene } from '../scenes/demo';
 import { LabScene } from '../scenes/lab';
+import { MapScene } from '../scenes/map';
 import { PlayScene } from '../scenes/play';
 import { StudioScene } from '../scenes/studio';
+import { afterScene, isReleased, mapLine, PAGE_DRAWINGS } from './flow';
+import { story } from './game';
 import { type Screen, screen } from './nav';
 import { ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
+import { say } from './talk';
 
 export interface Showing {
   screen: Screen;
@@ -19,6 +24,12 @@ export interface Showing {
 
 /** What is on the page right now. Set after the scene has been put on the stage. */
 export const showing = signal<Showing | null>(null);
+
+/** The player's drawing for a prompt, or the ready-made one while there is none. */
+function own(id: string, kind: Drawing['kind']): Drawing {
+  const d = getDrawing(id);
+  return d && !isEmpty(d) ? d : standIn(id, kind);
+}
 
 /** A page with nothing drawn on it: what is shown comes from the menus over it. */
 const blank = (): Scene => ({ draw() {} });
@@ -38,12 +49,31 @@ function makeScene(s: Screen): Scene {
     case 'demo':
       return new DemoScene();
     case 'play': {
-      const own = (id: string, kind: Drawing['kind']): Drawing => {
-        const d = getDrawing(id);
-        return d && !isEmpty(d) ? d : standIn(id, kind);
-      };
       const helper = own('helper', 'helper');
-      return new PlayScene(s.page, { hero: own('hero', 'hero'), helper, stamp: helper });
+      const ask = PAGE_DRAWINGS[s.page];
+      return new PlayScene(s.page, {
+        hero: getDrawing('hero') ? own('hero', 'hero') : null,
+        helper,
+        stamp: ask ? own(ask.id, ask.kind) : helper,
+      });
+    }
+    case 'scene': {
+      const def = CUTSCENES[s.id] ?? (CUTSCENES.arrive as CutsceneDef);
+      return new CutScene(def, { hero: own('hero', 'hero'), helper: own('helper', 'helper') }, () =>
+        afterScene(s.id),
+      );
+    }
+    case 'map': {
+      const scene = new MapScene(
+        story.peek(),
+        own('hero', 'hero'),
+        isReleased,
+        (c) => t(`place.${c}` as Key),
+        s.news,
+      );
+      const line = mapLine(s.news, scene.canGo, story.peek().ended);
+      say(line.key, line.place ? { place: t(`place.${line.place}` as Key) } : undefined);
+      return scene;
     }
     case 'lab': {
       const helper = getDrawing('helper');

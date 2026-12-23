@@ -10,6 +10,6 @@ export interface Release {
 }
 
 export const RELEASED: Release = {
-  chapters: [],
+  chapters: [0, 1],
   modes: ['pages'],
 };

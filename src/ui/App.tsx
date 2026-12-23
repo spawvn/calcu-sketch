@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
-import { endPage, leavePage } from '../app/game';
-import { go } from '../app/nav';
+import { afterPage, afterStudio, leaveToMap } from '../app/flow';
+import { leavePage } from '../app/game';
 import { showing } from '../app/screens';
 import { lookingAround, removeDrawing } from '../app/services';
 import { debugOn, layout } from '../app/state';
@@ -8,7 +8,9 @@ import { PAGE_H, PAGE_W } from '../core/layout';
 import { isEmpty } from '../draw/model';
 import type { Stage } from '../engine/stage';
 import { t } from '../i18n';
+import type { CutScene } from '../scenes/cutscene';
 import type { DemoScene } from '../scenes/demo';
+import type { MapScene } from '../scenes/map';
 import type { PlayScene } from '../scenes/play';
 import type { StudioScene } from '../scenes/studio';
 import { Cover } from './Cover';
@@ -20,6 +22,7 @@ import { Pages } from './Pages';
 import { Parent } from './Parent';
 import { Play } from './Play';
 import { SketchBox } from './Sketchy';
+import { Cutscene, Lang, MapPanel } from './Story';
 import { Studio } from './Studio';
 
 /** Whatever belongs to the screen that is showing, plus the debug panel when it is asked for. */
@@ -48,7 +51,7 @@ export function App({ stage }: { stage: Stage }) {
             const d = (sh.scene as StudioScene).drawing;
             // a free page that was left empty is not kept
             if (d.kind === 'free' && isEmpty(d)) removeDrawing(d.id);
-            go(s.back);
+            afterStudio(s);
           }}
         />
       )}
@@ -58,14 +61,14 @@ export function App({ stage }: { stage: Stage }) {
           scene={sh.scene as PlayScene}
           onLeave={() => {
             leavePage();
-            go({ name: 'cover' });
+            leaveToMap();
           }}
-          onDone={() => {
-            endPage();
-            go({ name: 'cover' });
-          }}
+          onDone={() => afterPage(s.page)}
         />
       )}
+      {s.name === 'lang' && <Lang />}
+      {s.name === 'scene' && <Cutscene key={s.id} scene={sh.scene as CutScene} />}
+      {s.name === 'map' && <MapPanel scene={sh.scene as MapScene} />}
       {s.name === 'demo' && <Shell scene={sh.scene as DemoScene} />}
       {lookingAround.value && s.name !== 'install' && <Ribbon />}
       {debugOn && <DebugPanel stage={stage} extra={<DebugTools />} />}

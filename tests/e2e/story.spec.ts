@@ -1,0 +1,166 @@
+import { expect, test } from '@playwright/test';
+import {
+  at,
+  fastForward,
+  lineOf,
+  mouseStroke,
+  open,
+  playPage,
+  playState,
+  screenName,
+  settle,
+  typeAnswer,
+  untilReady,
+  watchErrors,
+} from './helpers';
+
+const story = (page: import('@playwright/test').Page) => page.evaluate(() => window.__cs.game.story.value);
+
+test.describe('the story', () => {
+  test('a new game goes from the language choice through the first ten minutes to the map', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page, './', { intro: true });
+    await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    expect(await screenName(page)).toBe('lang');
+    await page.getByTestId('first-en').click();
+
+    // Dot arrives and asks for a helper
+    await expect.poll(() => screenName(page)).toBe('scene');
+    await fastForward(page, 3000);
+    await expect(page.getByTestId('caption')).toContainText('Dot');
+    for (let i = 0; i < 4; i++) await page.getByTestId('scene-next').click();
+    await expect.poll(() => screenName(page)).toBe('studio');
+    await expect(page.getByTestId('studio-prompt')).toContainText('helper');
+    await mouseStroke(page, lineOf(300, 300, 600, 600));
+    await page.getByTestId('done').click();
+
+    // straight away, the first stamp: 2 × 3, the first row by hand, with the helper just drawn
+    await expect.poll(() => screenName(page)).toBe('play');
+    await untilReady(page);
+    await expect(page.getByTestId('sum')).toHaveAttribute('data-sum', '2 × 3');
+    await expect(page.getByTestId('numpad')).not.toHaveClass(/pulse/);
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = await at(page, 500, 520);
+      await page.mouse.click(x, y);
+    }
+    await expect(page.getByTestId('numpad')).toHaveClass(/pulse/);
+    await expect(page.getByTestId('caption')).toContainText('How many');
+    // the keys are breathing, so the click does not wait for them to hold still
+    await page.getByTestId('numpad').locator('[data-key="6"]').click({ force: true });
+    await expect(page.getByTestId('answer')).toHaveText('6');
+    await page.getByTestId('numpad').locator('[data-key="ok"]').click();
+    const st = await untilReady(page);
+    expect(st.done).toBe(true);
+    expect(st.dabs).toEqual({ planned: 1, filled: 1 });
+    await page.getByTestId('play-next').click();
+
+    // the hero, the name, and the cover as the payoff
+    await expect(page.getByTestId('studio-prompt')).toContainText('hero');
+    await mouseStroke(page, lineOf(400, 200, 500, 700));
+    await page.getByTestId('done').click();
+    await expect(page.getByTestId('studio-prompt')).toContainText('name');
+    await page.getByTestId('done').click();
+    await expect.poll(() => screenName(page)).toBe('cover');
+    await expect(page.getByTestId('cover-line')).toContainText('sketchbook');
+
+    // the adventure door: the Great Blot, then the map with the first page of the Polder waiting
+    await page.getByTestId('door-adventure').click();
+    await expect.poll(() => screenName(page)).toBe('scene');
+    await fastForward(page, 1000);
+    await expect(page.getByTestId('caption')).toContainText('Great Blot');
+    for (let i = 0; i < 4; i++) await page.getByTestId('scene-next').click();
+    await expect.poll(() => screenName(page)).toBe('map');
+    expect((await story(page)).next).toBe('c1p1');
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-page', 'c1p1');
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'true');
+
+    // it is all kept: after a reload the game opens on the cover, in English, with the story where it was
+    await page.reload();
+    await settle(page, { intro: true });
+    expect(await screenName(page)).toBe('cover');
+    await expect(page.getByTestId('cover-line')).toContainText('Dot');
+    expect((await story(page)).next).toBe('c1p1');
+    expect(errors).toEqual([]);
+  });
+
+  test('a page of the Polder: a wrong number is acted out and asked again, the page survives a reload, and painting it moves the story on', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    await page.getByTestId('door-adventure').click();
+    await page.getByTestId('map-next').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    const first = await untilReady(page);
+    expect(first.dabs.filled).toBe(0);
+    expect(first.dabs.planned).toBeGreaterThanOrEqual(6);
+    expect(first.dabs.planned).toBeLessThanOrEqual(18);
+
+    // three too many: the same sum comes back with an empty box, and nothing is painted
+    await typeAnswer(page, (first.expected as number) + 3);
+    await expect(page.getByTestId('caption')).toContainText('geen plek');
+    const again = await untilReady(page);
+    expect(again.sum).toBe(first.sum);
+    expect(again.typed).toBe('');
+    expect(again.dabs.filled).toBe(0);
+
+    // the right number paints: half a dab, because it was not a first try
+    await typeAnswer(page, first.expected as number);
+    const second = await untilReady(page);
+    expect(second.dabs.filled).toBe(0.5);
+    await typeAnswer(page, second.expected as number);
+    const third = await untilReady(page);
+    expect(third.dabs.filled).toBe(1.5);
+
+    // closing the game in the middle of a page loses nothing
+    await page.reload();
+    await settle(page);
+    await page.evaluate(() => window.__cs.setAnswerMs(2500));
+    await page.getByTestId('door-adventure').click();
+    await page.getByTestId('map-next').click();
+    const back = await untilReady(page);
+    expect(back.dabs.filled).toBe(1.5);
+    expect(back.sum).toBe(third.sum);
+
+    const answers = await playPage(page);
+    expect(answers).toBeGreaterThan(4);
+    expect((await playState(page)).done).toBe(true);
+    await page.getByTestId('play-next').click();
+    await expect.poll(() => screenName(page)).toBe('map');
+    const s = await story(page);
+    expect(s.done).toContain('c1p1');
+    expect(s.next).toBe('c1p2');
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-page', 'c1p2');
+    expect(errors).toEqual([]);
+  });
+
+  test('the release list: a place that is not released cannot be entered, except behind ?debug', async ({
+    page,
+  }) => {
+    const toChapterTwo = () =>
+      page.evaluate(() => {
+        const g = window.__cs.game;
+        g.story.value = {
+          ...g.story.value,
+          next: 'c2p1',
+          done: ['p0', 'c1p1', 'c1p2', 'c1p3', 'c1p4', 'c1boss'],
+        };
+        window.__cs.go({ name: 'map' });
+      });
+    await open(page);
+    await toChapterTwo();
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-page', 'c2p1');
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'false');
+    await expect(page.getByTestId('caption')).toContainText('getekend');
+    await page.getByTestId('map-next').click();
+    expect(await screenName(page)).toBe('map');
+
+    await open(page, './?debug');
+    await toChapterTwo();
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'true');
+  });
+});

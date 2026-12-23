@@ -8,11 +8,28 @@ export type Screen =
   | { name: 'pages' }
   | { name: 'studio'; id: string; kind: DrawingKind; prompt: Key; back: Screen }
   | { name: 'install' }
+  /** The very first screen: which language? */
+  | { name: 'lang' }
+  /** A short piece of story: Stip talks, the player taps on. */
+  | { name: 'scene'; id: string }
+  /** The map of Scribbleland. `news`: what the page just finished has changed. */
+  | { name: 'map'; news?: MapNews }
   | { name: 'parent' }
   /** A page of the adventure, by its id (`p0`, `c1p1` …). */
   | { name: 'play'; page: string }
   | { name: 'lab' }
   | { name: 'demo' };
+
+export interface MapNews {
+  /** The page that was just finished. */
+  from: string;
+  /** A detour page appeared before the next place. */
+  detour: boolean;
+  /** The chapter that just opened, or 0. */
+  opened: number;
+  /** Stip suggests saving the rest for tomorrow. */
+  yawn: boolean;
+}
 
 export const screen = signal<Screen>({ name: 'cover' });
 
