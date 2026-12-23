@@ -1,0 +1,1393 @@
+:root {
+  --desk: #2f4b57;
+  --desk-dark: #1f333c;
+  --desk-edge: #223942;
+  --paper: #fbf5e6;
+  --white: #fffdf6;
+  --ink: #221d2b;
+  --pencil: #85817b;
+  --coral: #ff6a3d;
+  --green: #6fc24c;
+  --ok: #8fdc78;
+  --del: #ffe0d4;
+  --note: #ffe873;
+  --font-num: "Fredoka Variable", "Fredoka", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-talk: "Patrick Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  /* An installed app on an iPad leaves a band along the bottom that only this colour reaches: the desk's edge. */
+  background: var(--desk-edge);
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: none;
+}
+
+#stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: block;
+  touch-action: none;
+}
+
+/* The menus float over the canvas. Only things marked .hit take touches; the rest falls through to the page. */
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+  font-family: var(--font-talk);
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.hit {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.abs {
+  position: absolute;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.num {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- sketchy boxes ---------- */
+.sk {
+  position: relative;
+  display: block;
+}
+
+.sk > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sk.shadow > svg {
+  filter: drop-shadow(0 3px 3px rgba(11, 26, 32, 0.28));
+}
+
+.sk > .sk-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- numpad ---------- */
+.key {
+  transition: transform 70ms ease-out;
+}
+
+.key .off .sk-in {
+  opacity: 0.3;
+}
+
+.key:active:not(:disabled),
+.key.down {
+  transform: translateY(3px) scale(0.96);
+}
+
+.key .num {
+  font-size: 44px;
+  line-height: 1;
+}
+
+/* ---------- sum card ---------- */
+.sum {
+  font-size: 46px;
+  white-space: nowrap;
+}
+
+.answer-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9em;
+  height: 1.5em;
+  margin-left: 0.2em;
+  padding: 0 0.2em;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 3.5px var(--coral);
+}
+
+.tile-alive {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  color: var(--coral, #ff6b4a);
+  pointer-events: none;
+  animation: alive-bob 1.6s ease-in-out infinite;
+}
+@keyframes alive-bob {
+  50% {
+    transform: translateY(-3px) rotate(8deg);
+  }
+}
+
+.pselect {
+  font: inherit;
+  margin-left: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  max-width: 100%;
+}
+
+/* ---------- a page being played ---------- */
+.dabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.dab {
+  flex: none;
+  border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 2.5px rgba(34, 29, 43, 0.5);
+  transition:
+    background 0.4s,
+    transform 0.4s;
+}
+
+.dab:nth-child(even) {
+  border-radius: 54% 46% 45% 55% / 46% 56% 44% 54%;
+}
+
+.dab.full {
+  background: var(--dab);
+  box-shadow: inset 0 0 0 2.5px rgba(34, 29, 43, 0.75);
+  transform: scale(1.08);
+}
+
+.dab.half {
+  background: linear-gradient(90deg, var(--dab) 50%, rgba(255, 255, 255, 0.75) 50%);
+}
+
+.play-talk {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stip-btn {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.stip-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.sk > .sk-in.sum-card,
+.sum-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.sum-card.long .sum {
+  font-size: 34px;
+}
+
+.sum-card.wordy .sum {
+  font-size: 28px;
+}
+
+.sum-parent {
+  font-size: 22px;
+  opacity: 0.55;
+}
+
+/* the word between an answer and what is left over: smaller than the numbers, so the sum still fits its card */
+.sum-word {
+  font-size: 0.5em;
+  opacity: 0.7;
+  margin: 0 0.15em;
+}
+
+.hint-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 23px;
+  line-height: 1.25;
+  color: var(--blue-dark, #2a6f97);
+}
+
+.answer-box.right {
+  box-shadow: inset 0 0 0 3.5px #4caf50;
+  background: #eaf8e4;
+}
+
+.answer-box.shook {
+  animation: shake 0.35s;
+}
+
+.answer-box .ghost {
+  opacity: 0.35;
+}
+
+@keyframes shake {
+  20% {
+    transform: translateX(-7px);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+  80% {
+    transform: translateX(-3px);
+  }
+}
+
+.pulse .key:not(:disabled) {
+  animation: keypulse 1.3s ease-in-out infinite;
+}
+
+@keyframes keypulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.play-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.next-label {
+  font-family: var(--font-num);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+/* ---------- the story's own screens ---------- */
+.first {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.first-title {
+  font-size: min(84px, 12vw);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.first-lang {
+  font-family: var(--font-num);
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.first-backup,
+.btn-small {
+  font-size: 19px;
+}
+
+.story-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.story-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+/* ---------- debug panel ---------- */
+.debug {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(70vh, 640px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 253, 246, 0.96);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  font:
+    14px / 1.35 ui-monospace,
+    Menlo,
+    monospace;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.debug h2 {
+  margin: 0 0 8px;
+  font: 600 16px / 1.2 var(--font-num);
+}
+
+.debug pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.debug .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.debug button {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--desk);
+  color: #fff;
+  font: 600 14px / 1 var(--font-num);
+  min-height: 40px;
+}
+
+.debug-toggle {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 253, 246, 0.9);
+  font: 600 13px / 1 var(--font-num);
+}
+
+/* ---------- buttons ---------- */
+.skb {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.skb.on {
+  transform: translateY(2px);
+}
+
+.skb .off .sk-in {
+  opacity: 0.3;
+}
+
+.skb .hold-fill {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--coral);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.skb.holding .hold-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold) linear;
+}
+
+.btn-text {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: 24px;
+  white-space: nowrap;
+}
+
+/* ---------- Stip and what he says ---------- */
+.stip {
+  flex: none;
+  overflow: visible;
+}
+
+.bubble {
+  flex: none;
+}
+
+.sk > .sk-in.bubble-text {
+  padding: 8px 14px 8px 30px;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 23px;
+  line-height: 1.15;
+}
+
+.cover-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.hotspot {
+  border-radius: 28px;
+}
+
+/* ---------- the studio ---------- */
+.studio {
+  display: flex;
+  gap: 8px;
+}
+
+.studio.land {
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.studio.port {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.st-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.st-last {
+  justify-content: flex-end;
+}
+
+.st-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.st-head {
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.dot {
+  display: block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(34, 29, 43, 0.55);
+}
+
+.pick {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.wobble {
+  animation: wobble 0.5s ease-in-out;
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-9deg) scale(1.08);
+  }
+  50% {
+    transform: rotate(8deg) scale(1.08);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+
+/* ---------- my pages ---------- */
+.scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.pages {
+  display: grid;
+  align-content: start;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.tile {
+  position: relative;
+  background: var(--white);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2.5px var(--ink),
+    0 4px 6px rgba(11, 26, 32, 0.25);
+}
+
+.tile.new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff3b8;
+}
+
+.tile-open {
+  position: absolute;
+  inset: 6px;
+  display: block;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.tile-open canvas {
+  display: block;
+}
+
+.tile-tools {
+  position: absolute;
+  right: -6px;
+  bottom: -8px;
+  display: flex;
+  gap: 6px;
+}
+
+/* ---------- installing ---------- */
+.install {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  font-size: 26px;
+}
+
+.install h1 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+.install ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.install li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.install .step {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--coral);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.install p {
+  margin: 0;
+  color: #4a4654;
+}
+
+.install-lang {
+  display: flex;
+  gap: 10px;
+}
+
+.install-lang button {
+  padding: 8px 16px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px var(--pencil);
+  font-size: 22px;
+  min-height: 48px;
+}
+
+.install-lang button.on {
+  background: #fff3b8;
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.ribbon {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  max-width: 96vw;
+  padding: 4px 18px 6px;
+  border-radius: 12px 12px 0 0;
+  background: var(--note);
+  box-shadow: 0 -2px 6px rgba(11, 26, 32, 0.3);
+  font-size: 18px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- for grown-ups ---------- */
+.parent {
+  font-family: system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--ink);
+  border-radius: 12px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.parent h1 {
+  margin: 0 0 6px;
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.parent h2 {
+  margin: 22px 0 6px;
+  font-size: 24px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(34, 29, 43, 0.25);
+}
+
+.parent h3 {
+  margin: 16px 0 4px;
+  font-size: 18px;
+}
+
+.parent p {
+  margin: 0 0 8px;
+}
+
+.parent pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(34, 29, 43, 0.06);
+  font:
+    13px / 1.4 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.parent .warn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ffe0d4;
+  font-weight: 600;
+}
+
+.parent .pnote {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #e3f4d9;
+  font-weight: 600;
+}
+
+.prow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.pbtn {
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow:
+    inset 0 0 0 2.5px var(--ink),
+    0 2px 3px rgba(11, 26, 32, 0.2);
+  font: 600 17px / 1.15 var(--font-num);
+  flex: none;
+}
+
+.pbtn:active {
+  transform: translateY(2px);
+}
+
+.pbtn.on {
+  background: #fff3b8;
+}
+
+.pbtn.danger {
+  background: #ffe0d4;
+}
+
+.pbtn.quiet {
+  box-shadow: inset 0 0 0 2px var(--pencil);
+}
+
+/* a group of controls that can be greyed together; it looks like nothing */
+.pfield {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.pbox {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 232, 115, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(34, 29, 43, 0.3);
+}
+
+.pchoice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.pchoice span {
+  flex: 1;
+}
+
+.pbtn:disabled {
+  opacity: 0.45;
+}
+
+.pbtn.small {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+
+.pbtn.round {
+  min-width: 48px;
+  padding: 10px 0;
+}
+
+.pjump .pbtn {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+
+.plabel {
+  align-self: center;
+}
+
+.plist {
+  margin: 4px 0 10px;
+  padding-left: 22px;
+}
+
+.plist li {
+  margin: 3px 0;
+}
+
+.pkept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin-left: -22px;
+}
+
+.pkept span {
+  flex: 1;
+  min-width: 200px;
+}
+
+.ptable {
+  border-collapse: collapse;
+  margin: 6px 0 10px;
+}
+
+.ptable th {
+  text-align: left;
+  font-weight: 600;
+  padding: 5px 14px 5px 0;
+}
+
+.ptable td {
+  padding: 5px 14px 5px 0;
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(34, 29, 43, 0.1);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.chip.learning {
+  background: #ffe873;
+}
+
+.chip.secure {
+  background: #9ad98a;
+}
+
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 3px;
+  max-width: 560px;
+  margin: 8px 0;
+}
+
+.gh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.gc {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px rgba(34, 29, 43, 0.25);
+}
+
+.gc.on {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.gc.gu {
+  background: rgba(34, 29, 43, 0.08);
+  color: rgba(34, 29, 43, 0.45);
+}
+
+.gc.gn {
+  background: var(--white);
+}
+
+.gc.g0 {
+  background: #ffc2b0;
+}
+
+.gc.g1 {
+  background: #ffd6a0;
+}
+
+.gc.g2 {
+  background: #ffe873;
+}
+
+.gc.g3 {
+  background: #dcec8a;
+}
+
+.gc.g4 {
+  background: #b5e08f;
+}
+
+.gc.g5 {
+  background: #86d283;
+}
+
+.plegend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.plegend .gc {
+  display: inline-block;
+  width: 20px;
+  flex: none;
+}
+
+.parent-door {
+  opacity: 0.6;
+}
+
+.parent-door.due::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--coral, #ff6b4a);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Shown instead of the game when what is kept on the device cannot be used as it is. */
+.trouble {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--desk, #23404a);
+  pointer-events: auto;
+}
+.trouble-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 560px;
+  padding: 26px 30px 30px;
+  border-radius: 18px;
+  background: #fbf5e6;
+  box-shadow: 0 6px 18px rgba(11, 26, 32, 0.35);
+  font-size: 21px;
+  line-height: 1.35;
+}
+.trouble-card h1 {
+  margin: 0;
+  font-size: 30px;
+}
+.trouble-card p {
+  margin: 0;
+}
+.trouble-note {
+  font-size: 18px;
+}
+
+.cut-mark {
+  vertical-align: middle;
+  color: var(--ink);
+}
+
+.scratch {
+  z-index: 5;
+  /* the menus' layer lets touches fall through to the page: this sheet is written on, so it takes them */
+  pointer-events: auto;
+  background: rgba(255, 253, 242, 0.93);
+  border-radius: 10px;
+  box-shadow: 0 6px 22px rgba(34, 29, 43, 0.28);
+  background-image: linear-gradient(rgba(63, 143, 224, 0.16) 1px, transparent 1px);
+  background-size: 100% 34px;
+}
+
+.scratch canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+
+.scratch-tools {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  gap: 10px;
+}
+
+.next-label.small {
+  font-size: 20px;
+}
+
+/* ---------- the back pages ---------- */
+.back-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.workshop-keys {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.workshop-sizes {
+  display: flex;
+}
+
+.workshop-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.back-head {
+  margin: 0 0 4px;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 30px;
+  color: var(--ink);
+}
+
+.back-tile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 0 26px;
+  text-align: left;
+}
+
+.back-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.back-title {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 28px;
+}
+
+.back-sub {
+  font-size: 21px;
+  opacity: 0.75;
+}
+
+/* ---------- Stip's homework ---------- */
+.hw-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.hw-title {
+  font-size: 0.8em;
+  opacity: 0.7;
+}
+
+.hw-sum {
+  font-size: 1.55em;
+  font-weight: 700;
+}
+
+/* the mark of a red pen in the corner of the sheet; green once the sheet is right */
+.hw-note {
+  padding: 0.25em 0.7em;
+  border: 0.09em solid #e0393e;
+  border-radius: 50%;
+  color: #e0393e;
+  transform: rotate(-7deg);
+  white-space: nowrap;
+}
+
+.hw-note.right {
+  border-color: #2e9a45;
+  color: #2e9a45;
+}
+
+.hw-line {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0 0.4em;
+  border: 0;
+  border-radius: 0.3em;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* written line after line (the keyframes are with the other little movements) */
+html:not(.calm) .hw-in {
+  animation: hw-write 0.3s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+.hw-line:disabled {
+  cursor: default;
+}
+
+.hw-line:not(:disabled):active {
+  background: rgba(255, 222, 89, 0.4);
+}
+
+.hw-line.picked {
+  background: rgba(255, 222, 89, 0.5);
+}
+
+.hw-line.ticked {
+  opacity: 0.62;
+}
+
+.hw-tick {
+  display: inline-flex;
+  margin-left: 0.5em;
+}
+
+.hw-slip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+.hw-slip s {
+  color: #e0393e;
+  text-decoration-thickness: 0.09em;
+}
+
+.hw-ask {
+  color: #e0393e;
+  font-weight: 700;
+}
+
+/* what was written again after the slip was found, in another pen */
+.hw-line.fixed {
+  color: #23803a;
+}
+
+.hw-put-right {
+  padding: 0 0.22em;
+  border-radius: 0.3em;
+  box-shadow: inset 0 0 0 0.07em #2e9a45;
+  background: #eaf8e4;
+}
+
+.hw-star {
+  pointer-events: none;
+  transform: rotate(12deg);
+}
+
+html:not(.calm) .hw-star {
+  animation: hw-stuck 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes hw-stuck {
+  from {
+    transform: rotate(-20deg) scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* ---------- little movements: none of them in calm mode (the root gets the class from src/engine/calm.ts) ---------- */
+.stip {
+  overflow: visible;
+}
+
+.stip-body,
+.stip-eye {
+  transform-box: fill-box;
+}
+
+.stip-body {
+  transform-origin: 50% 100%;
+}
+
+.stip-eye {
+  transform-origin: 50% 50%;
+}
+
+/* Stip breathes and blinks; a right answer makes him hop, a wrong one makes him droop */
+html:not(.calm) .stip-body {
+  animation: stip-bob 2.9s ease-in-out infinite;
+}
+
+html:not(.calm) .stip-eye {
+  animation: stip-blink 5.3s infinite;
+}
+
+html:not(.calm) .stip.wow .stip-body {
+  animation:
+    stip-hop 0.5s ease-out,
+    stip-bob 2.9s ease-in-out 0.5s infinite;
+}
+
+html:not(.calm) .stip.oops .stip-body {
+  animation:
+    stip-droop 0.55s ease-out,
+    stip-bob 2.9s ease-in-out 0.55s infinite;
+}
+
+@keyframes stip-bob {
+  50% {
+    transform: translateY(-2px) scale(0.985, 1.025);
+  }
+}
+
+@keyframes stip-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes stip-hop {
+  0% {
+    transform: scale(1.08, 0.9);
+  }
+  35% {
+    transform: translateY(-9px) scale(0.94, 1.1);
+  }
+  70% {
+    transform: scale(1.06, 0.93);
+  }
+}
+
+@keyframes stip-droop {
+  30% {
+    transform: translateY(2px) scale(1.06, 0.92) rotate(-4deg);
+  }
+  60% {
+    transform: scale(1.02, 0.97) rotate(3deg);
+  }
+}
+
+/* what Stip says comes in with a little rise */
+html:not(.calm) .bubble-text {
+  animation: say-in 0.24s ease-out;
+}
+
+@keyframes say-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+/* a new sum lands on the desk; a right answer pops in its box; a dab of paint plops into place */
+html:not(.calm) .card-in {
+  animation: card-in 0.26s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0.2;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+html:not(.calm) .answer-box.right {
+  animation: box-pop 0.34s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+@keyframes box-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+
+html:not(.calm) .dab.full {
+  animation: dab-pop 0.45s ease-out;
+}
+
+@keyframes dab-pop {
+  40% {
+    transform: scale(1.5) rotate(-8deg);
+  }
+}
+
+/* the back pages' tiles come up one after the other */
+.back-pages > .skb:nth-child(3) {
+  --i: 1;
+}
+.back-pages > .skb:nth-child(4) {
+  --i: 2;
+}
+.back-pages > .skb:nth-child(5) {
+  --i: 3;
+}
+.back-pages > .skb:nth-child(6) {
+  --i: 4;
+}
+.back-pages > .skb:nth-child(7) {
+  --i: 5;
+}
+
+html:not(.calm) .back-pages > .skb {
+  animation: tile-in 0.32s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* Stip's homework is written line after line, and written again under a slip that was found */
+@keyframes hw-write {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}

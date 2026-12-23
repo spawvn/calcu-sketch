@@ -1,0 +1,1500 @@
+/**
+ * A page of the adventure being played. The picture starts grey; every finished sum paints a dab of it back.
+ * This scene is the director: it takes what the maths core says happened (src/core/events.ts) and acts it out
+ * in order, one thing at a time, while the panel beside the page shows the sum, the numpad and Stip.
+ */
+import { signal } from '@preact/signals';
+import {
+  addMathsTime,
+  askHint,
+  beginPage,
+  giveAnswer,
+  markTool,
+  type PlayEvent,
+  session,
+  tower,
+  view,
+} from '../app/game';
+import { saveDrawing, settings } from '../app/services';
+import { newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
+import type { ErrorType } from '../core/errors';
+import { ladderRungs } from '../core/generate';
+import type { HintMove } from '../core/hints';
+import { PAGE_H, PAGE_W, type Rect } from '../core/layout';
+import type { PageDef } from '../core/pages';
+import { createRng } from '../core/rng';
+import type { StepView } from '../core/session';
+import { TUNING } from '../core/tuning';
+import { FrameCache, Living } from '../draw/living';
+import { type Drawing, mainColour, PALETTE } from '../draw/model';
+import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
+import { Particles } from '../engine/particles';
+import { RevealLayers } from '../engine/reveal';
+import { C } from '../engine/sketch';
+import type { Scene, Stage } from '../engine/stage';
+import { ease, type Scope } from '../engine/tween';
+import { type Key, t, tableOf } from '../i18n';
+import { type CutHooks, CutView } from '../mechanics/cut';
+import { LadderView } from '../mechanics/ladder';
+import { drawStrip } from '../mechanics/props';
+import { type ShareHooks, ShareView } from '../mechanics/share';
+import { SplitView } from '../mechanics/split';
+import { type StampHooks, StampView } from '../mechanics/stamp';
+import { sfx } from '../platform/audio';
+import { Blot } from './art/blot';
+import { CHAPTER_COLOUR, pageArt } from './art/polder';
+import { TowerClimb } from './towerclimb';
+
+const AREA: Rect = { x: 70, y: 286, w: 860, h: 560 };
+const YES: readonly Key[] = [
+  'play.yes1',
+  'play.yes2',
+  'play.yes3',
+  'play.yes4',
+  'play.yes5',
+  'play.yes6',
+  'play.yes7',
+  'play.yes8',
+];
+
+const WRONG: Partial<Record<ErrorType, Key>> = {
+  tooFew: 'play.wrong.tooFew',
+  tooMany: 'play.wrong.tooMany',
+  wild: 'play.wrong.wild',
+  swapped: 'play.wrong.swapped',
+  lostZero: 'play.wrong.lostZero',
+  extraZero: 'play.wrong.extraZero',
+  added: 'play.wrong.added',
+  nextDoor: 'play.wrong.nextDoor',
+  offByFew: 'play.wrong.offByFew',
+  shareTooSmall: 'play.wrong.shareTooSmall',
+  shareTooBig: 'play.wrong.shareTooBig',
+  chunkTooBig: 'play.wrong.chunkTooBig',
+  chunkNotFair: 'play.wrong.chunkNotFair',
+  chunkZero: 'play.wrong.chunkZero',
+  chunkWhole: 'play.wrong.chunkWhole',
+  wrongLeft: 'play.wrong.wrongLeft',
+  wrongTotal: 'play.wrong.wrongTotal',
+  restTooBig: 'play.wrong.restTooBig',
+};
+
+/** Slips with a line of their own, which says more than "too much" or "too little". */
+const SLIPS: ReadonlySet<ErrorType> = new Set(['swapped', 'lostZero', 'extraZero']);
+
+/** The times sum whose picture stays beside a division of the same family: `m:6:7`. */
+function familyOf(item: string | null | undefined): { rows: number; perRow: number } | null {
+  const m = item ? /^m:(\d+):(\d+)$/.exec(item) : null;
+  return m ? { rows: Number(m[1]), perRow: Number(m[2]) } : null;
+}
+
+/** The boss of each chapter: what he looks like while the page is played, and what is said when he gives in. */
+const BOSSES: Record<
+  number,
+  {
+    color: string;
+    snores: boolean;
+    wakes: Key;
+    done: Key;
+    rx: number;
+    ry: number;
+    tower?: boolean;
+    twins?: boolean;
+  }
+> = {
+  1: {
+    color: C.violetDark,
+    snores: true,
+    wakes: 'boss.snurk.wakes',
+    done: 'play.done.boss',
+    rx: 250,
+    ry: 78,
+  },
+  2: {
+    color: C.blueDark,
+    snores: false,
+    wakes: 'boss.plons.wakes',
+    done: 'boss.plons.done',
+    rx: 170,
+    ry: 74,
+  },
+  // De Kaasbaas sits on a tower of cheeses: every sum rolls one wheel down to the market
+  3: {
+    color: '#f0a400',
+    snores: false,
+    wakes: 'boss.kaasbaas.wakes',
+    done: 'boss.kaasbaas.done',
+    rx: 104,
+    ry: 50,
+    tower: true,
+  },
+};
+
+// Mijn & Dijn: two of them and one hat, which changes heads with every sum
+BOSSES[4] = {
+  color: '#c2334a',
+  snores: false,
+  wakes: 'boss.twins.wakes',
+  done: 'boss.twins.done',
+  rx: 84,
+  ry: 62,
+  twins: true,
+};
+
+// De Grote Klodder: muddy from all the colours at once, 936 on his belly. The last sum of his page is him.
+const MUD = '#4a3728';
+BOSSES[5] = {
+  color: MUD,
+  snores: false,
+  wakes: 'boss.blot.wakes',
+  done: 'boss.blot.done',
+  rx: 214,
+  ry: 84,
+};
+
+/** The way up to the Great Blot: this many sums before the cut, the first of them stairs, the rest locks. */
+const CLIMB = 7;
+const STAIRS = 4;
+
+/** Where the Kaasbaas's tower stands. */
+const TOWER_BASE = 252;
+
+interface Spot {
+  x: number;
+  y: number;
+  r: number;
+}
+
+/** Where the dabs of colour land: spread over the whole page, in an order that jumps about. */
+function planSpots(n: number, seed: string): Spot[] {
+  const rng = createRng(seed);
+  const count = Math.max(1, n);
+  const cols = Math.max(1, Math.round(Math.sqrt(count)));
+  const rows = Math.ceil(count / cols);
+  const spots: Spot[] = [];
+  const r = 0.66 * Math.hypot(PAGE_W / cols, PAGE_H / rows);
+  for (let i = 0; i < cols * rows; i++) {
+    spots.push({
+      x: (((i % cols) + 0.3 + rng.next() * 0.4) / cols) * PAGE_W,
+      y: ((Math.floor(i / cols) + 0.3 + rng.next() * 0.4) / rows) * PAGE_H,
+      r,
+    });
+  }
+  for (let i = spots.length - 1; i > 0; i--) {
+    const j = Math.floor(rng.next() * (i + 1));
+    const a = spots[i] as Spot;
+    spots[i] = spots[j] as Spot;
+    spots[j] = a;
+  }
+  return spots;
+}
+
+/** For Stip's hint: how many of the rows belong to the fact the player already knows. */
+function anchorRows(move: HintMove, rows: number): number {
+  if (move === 'oneMore') return rows - 1;
+  if (move === 'twoMore') return rows - 2;
+  if (move === 'double' && rows % 2 === 0) return rows / 2;
+  return 0;
+}
+
+/** The sum of a step as text, with the given number where the answer goes. */
+export function sumText(tokens: readonly string[], answer: number | string): string {
+  return tokens.includes('?')
+    ? tokens.map((tk) => (tk === '?' ? String(answer) : tk)).join(' ')
+    : `${tokens.join(' ')} = ${answer}`;
+}
+
+const CONFETTI = [C.coral, C.yellow, C.green, C.blue, C.violet, C.pink] as const;
+
+export interface PlayDrawings {
+  /** Null before the hero has been drawn (the prologue's first stamp). */
+  hero: Drawing | null;
+  helper: Drawing;
+  /** What is stamped on this page: the helper, or something drawn for the page. */
+  stamp: Drawing;
+  /** A still picture from the player's own pages that this page brings to life. */
+  wake?: Drawing | null;
+  /** What the ink of a small monster is shared out to: the player's boat. Defaults to the stamp. */
+  boat?: Drawing;
+  /** What grows in the flowerbeds when a monster's ink is shared out. Defaults to the stamp. */
+  plant?: Drawing;
+  /** The monster the player drew for the Monster Workshop: the ink that is cut on this page is its own. */
+  foe?: Drawing | null;
+}
+
+/** Stip's praise on the way up the Ink Tower, where nothing is painted. */
+const UP: readonly Key[] = ['tower.yes1', 'tower.yes2', 'tower.yes3', 'tower.yes4'];
+
+/** What Stip says when these floors of the Ink Tower are reached. */
+const TOWER_LINES: Record<number, string> = {
+  5: 'tower.at.5',
+  10: 'tower.at.10',
+  20: 'tower.at.20',
+  30: 'tower.at.30',
+  50: 'tower.at.50',
+};
+
+/** The ink of a monster that has no colour of its own. */
+const INK_BLUE = '#3b2a8c';
+
+/** A colour made deep enough for white numbers to be read on it. */
+function deep(hex: string): string {
+  let [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  const light = () => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  for (let n = 0; n < 8 && light() > 0.58; n++) {
+    r = Math.round(r * 0.9 + 0x22 * 0.1);
+    g = Math.round(g * 0.9 + 0x1d * 0.1);
+    b = Math.round(b * 0.9 + 0x2b * 0.1);
+  }
+  return `#${[r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** How tall the player's monster stands on the workbench, by the size that was picked for it. */
+const FOE_SIZE: Record<string, number> = {
+  'workshop-small': 150,
+  'workshop-big': 185,
+  'workshop-giant': 220,
+};
+
+export class PlayScene implements Scene {
+  /** For tests and the bot: the time every answer is said to have taken, instead of the real one. */
+  static answerMs: number | null = null;
+
+  // ---- what the panel beside the page reads ----
+  /** The digits typed so far. */
+  readonly typed = signal('');
+  /** True while something is being acted out: the numpad waits. */
+  readonly busy = signal(true);
+  /** The step on screen. It changes only when the acting-out has caught up with the maths. */
+  readonly card = signal<StepView | null>(null);
+  readonly dabs = signal({ planned: 0, filled: 0 });
+  readonly mood = signal<'happy' | 'oops' | 'wow'>('happy');
+  /** Goes up by one for every shake of the answer box. */
+  readonly shake = signal(0);
+  readonly verdict = signal<'none' | 'right' | 'wrong'>('none');
+  /** Stip's hint, written under the sum: the way there through a fact the player knows. */
+  readonly hint = signal<string[] | null>(null);
+  /** Set when the page is painted: the panel offers to turn the page. */
+  readonly done = signal<{ cutShort: boolean } | null>(null);
+  /** The numpad draws attention to itself (the very first sum). */
+  readonly pulse = signal(false);
+
+  readonly page: PageDef;
+  readonly stamp: StampView;
+  /** Cut & Share for small monsters. */
+  share: ShareView;
+  /** Which verb the sum in hand uses. */
+  private mech: 'stamp' | 'share' | 'split' | 'ladder' | 'cut' = 'stamp';
+  /** Cut & Share in full: the monster, its chunks, the beds and the written layout. */
+  private cut: CutView;
+  /** The stage, for a thump the whole page feels. */
+  private stage: Stage | null = null;
+  private cutHooks: CutHooks = {
+    cut: () => {
+      sfx('flap');
+      this.stage?.thump(3);
+    },
+    lump: (n) => sfx('stamp', n),
+    bloom: () => sfx('pop'),
+    // Stip is absurdly proud of his jar: he says so the first time on a page, and now and then after
+    jar: (n) => {
+      if (this.jarLines++ % 3 === 0) say('play.jar', { n, total: this.cut.jar });
+    },
+  };
+  private jarLines = 0;
+  /** A step of a division was completed: when its effects have been acted out, the next step is shown. */
+  private pendingStep = false;
+  private cutPrompts = 0;
+  /** Split rows: 6 × 14 in two colours. */
+  private split: SplitView;
+  /** Stip's ladder, filled in rung by rung. */
+  private ladder = new LadderView(AREA);
+  /** The small sum of a tens sum at Half-see, taped to the page: 4 × 3 = 12. */
+  private strip: string[] | null = null;
+  private shareHooks: ShareHooks = {
+    lump: (n) => sfx('stamp', n),
+    boat: (n) => sfx('row', n - 1),
+    tumble: () => sfx('tumble'),
+  };
+  private frames = new FrameCache();
+  private scope: Scope | null = null;
+  private layers: RevealLayers | null = null;
+  private hero: Living | null;
+  private helper: Living;
+  private boss: Blot | null = null;
+  /** The colour this page's dabs splash with. */
+  private get paintColour(): string {
+    return CHAPTER_COLOUR[this.page.chapter] ?? C.coral;
+  }
+
+  private bossLook: (typeof BOSSES)[number] | undefined;
+  /** The player's monster on a page of the Monster Workshop, how tall it stood at first, and how much is left of it. */
+  private foe: Living | null = null;
+  private foeSize = 0;
+  private foeK: number | null = null;
+  private foeInk: string = INK_BLUE;
+  /** The Ink Tower: the wall, the climber and the spare drops; and the best height before this visit. */
+  private towerClimb: TowerClimb | null = null;
+  private towerBest = 0;
+  /** The drawing a mini page wakes up. */
+  private sleeper: Living | null = null;
+  private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
+  /** The Kaasbaas's tower: the wheels still in it, how high one is, and the one rolling away. */
+  private wheels = 0;
+  private wheelH = 10;
+  private rolling: { x: number; y: number; rot: number } | null = null;
+  /** Mijn & Dijn: the second twin, and where their one hat is (0 on the first twin, 1 on the second). */
+  private twin: Blot | null = null;
+  private hat = 0;
+  /** The Great Blot after his sum: every colour, one after the other. */
+  private rainbow = false;
+  private clock = 0;
+  /** The way up to him: four stairs and three locks, one for every sum done before the cut. */
+  private climb = 0;
+  private climbPop = 0;
+  private spots: Spot[] = [];
+  private bits = new Particles(17);
+  private spotPlan: Spot[] = [];
+  private shownAt = 0;
+  private rights = 0;
+  private prompts = 0;
+  private skip: (() => void) | null = null;
+  private hooks: StampHooks = {
+    stamp: (n) => sfx('stamp', n),
+    row: (count) => {
+      sfx('row', Math.round(count / Math.max(1, this.stamp.setupNow.perRow)) - 1);
+      this.stage?.thump(2);
+    },
+    flap: () => sfx('flap'),
+    tumble: () => {
+      sfx('tumble');
+      this.stage?.thump(3.5);
+    },
+  };
+
+  constructor(page: PageDef, drawings: PlayDrawings) {
+    this.page = page;
+    if (drawings.foe) {
+      const f = new Living(drawings.foe, this.frames);
+      f.alive = true;
+      this.foeSize = FOE_SIZE[page.id] ?? 185;
+      f.size = this.foeSize;
+      f.x = 500;
+      f.y = 232;
+      this.foe = f;
+      const c = mainColour(drawings.foe);
+      this.foeInk = c === null ? INK_BLUE : deep(PALETTE[c] ?? INK_BLUE);
+    }
+    if (drawings.wake) {
+      const w = new Living(drawings.wake, this.frames);
+      w.alive = drawings.wake.alive;
+      w.size = 212;
+      w.x = 500;
+      w.y = 262;
+      this.sleeper = w;
+    }
+    this.stamp = new StampView(this.frames, drawings.stamp, AREA);
+    this.stamp.clear();
+    this.share = new ShareView(this.frames, drawings.boat ?? drawings.stamp, AREA);
+    this.split = new SplitView(this.frames, drawings.stamp, AREA);
+    this.cut = new CutView(this.frames, drawings.plant ?? drawings.stamp, AREA);
+    this.cut.colour = CHAPTER_COLOUR[page.chapter] ?? C.red;
+    this.cut.restWord = t('word.rest');
+    this.cut.showLayout = settings.peek().notation;
+    this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
+    this.helper = new Living(drawings.helper, this.frames);
+    if (page.kind === 'tower') {
+      // the hero is the one who climbs: on the ladder, not in the corner of the page
+      this.towerClimb = new TowerClimb(
+        new Living(drawings.hero ?? drawings.helper, this.frames),
+        TUNING.backPages.towerDrops,
+      );
+      this.hero = null;
+    }
+    if (this.hero) {
+      this.hero.size = 124;
+      this.hero.x = 92;
+      this.hero.y = 1004;
+    }
+    this.helper.size = 96;
+    this.helper.x = 912;
+    this.helper.y = 1006;
+    this.helper.facing = -1;
+    const bossLook = this.page.kind === 'boss' ? BOSSES[this.page.chapter] : undefined;
+    if (bossLook) {
+      const b = new Blot(11 * this.page.chapter);
+      b.x = 500;
+      b.y = 160;
+      b.rx = bossLook.rx;
+      b.ry = bossLook.ry;
+      b.color = bossLook.color;
+      b.mood = bossLook.snores ? 'asleep' : 'grumpy';
+      this.bossLook = bossLook;
+      this.boss = b;
+      if (bossLook.twins) {
+        b.x = 400;
+        const twin = new Blot(47);
+        twin.x = 600;
+        twin.y = b.y;
+        twin.rx = bossLook.rx;
+        twin.ry = bossLook.ry;
+        twin.color = '#e0586c';
+        twin.mood = 'grumpy';
+        this.twin = twin;
+      }
+      if (this.page.chapter === 5) b.belly = '936';
+      this.snore.x = b.x + b.rx * 0.7;
+      this.snore.y = b.y - 10;
+    }
+  }
+
+  // ---------- coming and going ----------
+
+  enter(stage: Stage): void {
+    const scope = stage.scope.child();
+    this.scope = scope;
+    this.stage = stage;
+    this.frames.pagePx = stage.pagePixelScale;
+    this.layers = new RevealLayers(stage, pageArt(this.page.theme).props, 3 + this.page.chapter);
+    const open = session.peek();
+    const resumed = !!open && open.page.id === this.page.id && !open.finished;
+    const events = beginPage(this.page);
+    const s = session.peek();
+    const filled = s ? s.dabs.halves / 2 : 0;
+    this.dabs.value = { planned: s?.dabs.planned ?? 0, filled };
+    this.spotPlan = planSpots(this.dabs.peek().planned, this.page.id);
+    if (this.bossLook?.tower && this.boss) {
+      const planned = Math.max(1, this.dabs.peek().planned);
+      this.wheels = Math.max(0, planned - Math.round(filled));
+      this.wheelH = Math.min(13, 132 / planned);
+      this.boss.y = TOWER_BASE - this.wheels * this.wheelH - this.boss.ry * 0.82;
+    }
+    for (let i = 0; i < Math.round(filled); i++)
+      this.spots.push(this.spotPlan[i % this.spotPlan.length] as Spot);
+    this.layers.restore(this.spots);
+    if (this.towerClimb) {
+      this.dabs.value = { planned: 0, filled: 0 };
+      // the tower is in colour from the start: there is nothing to paint, only to climb
+      const t = tower.peek();
+      this.towerClimb.restore(t?.height ?? 0, t?.drops ?? TUNING.backPages.towerDrops);
+      this.towerBest = settings.peek().towerBest;
+      void this.layers.revealAll(scope, 400);
+    }
+    newTalkPage();
+    void this.start(events, resumed);
+  }
+
+  private async start(events: PlayEvent[], resumed: boolean): Promise<void> {
+    if (this.boss) void this.snoring();
+    if (!resumed) {
+      const own = `page.${this.page.id}.intro`;
+      const text = say(own in tableOf('en') ? (own as Key) : 'play.intro');
+      await this.beat(readingMs(text));
+    } else say('play.resume');
+    if (events.length) await this.play(events);
+    else {
+      this.showSum();
+      this.ready();
+    }
+  }
+
+  exit(): void {
+    this.scope?.dispose();
+    this.scope = null;
+    this.stage = null;
+    this.skip = null;
+    this.layers = null;
+    this.frames.clear();
+  }
+
+  relayout(stage: Stage): void {
+    this.frames.pagePx = stage.pagePixelScale;
+    this.frames.clear();
+    this.layers?.rebuild(stage);
+  }
+
+  /** Time to take something in: it ends by itself, and a tap on the page ends it sooner. */
+  private beat(ms: number): Promise<void> {
+    const scope = this.scope;
+    if (!scope) return Promise.resolve();
+    return new Promise((resolve) => {
+      let over = false;
+      const end = () => {
+        if (over) return;
+        over = true;
+        if (this.skip === end) this.skip = null;
+        resolve();
+      };
+      this.skip = end;
+      void scope.wait(ms).then(end);
+    });
+  }
+
+  private ready(): void {
+    this.shownAt = performance.now();
+    this.busy.value = false;
+  }
+
+  // ---------- the sum on the page ----------
+
+  /** Puts the step in hand on the page: its picture, and for a new sum what Stip says about it. */
+  private showSum(): void {
+    const v = view.peek();
+    this.card.value = v;
+    if (v && this.page.id === 'c5boss') this.climb = Math.max(this.climb, Math.min(CLIMB, v.n - 1));
+    this.typed.value = '';
+    this.verdict.value = 'none';
+    this.hint.value = null;
+    this.strip = null;
+    this.pendingStep = false;
+    const kind = v?.problem.slice(0, v.problem.indexOf(':'));
+    if (v?.division) {
+      // a monster that needs cutting
+      this.stamp.clear();
+      this.share.clear();
+      this.split.clear();
+      this.ladder.clear();
+      this.mech = 'cut';
+      if (this.boss && this.page.chapter === 5 && this.boss.alpha > 0) {
+        // the Great Blot comes down from his castle: the monster to cut is him
+        this.boss.alpha = 0;
+        this.cut.ink = MUD;
+      }
+      this.syncCut(v);
+      this.promptStep(v);
+      return;
+    }
+    this.cut.clear();
+    if (v && kind === 'sm') {
+      // a split multiplication: both parts, then the total, on one picture
+      const [rows, each] = v.problem.split(':').slice(1).map(Number) as [number, number];
+      this.stamp.clear();
+      this.share.clear();
+      this.ladder.clear();
+      this.mech = 'split';
+      this.split.setup({ rows, each }, v.values);
+      this.promptStep(v);
+      return;
+    }
+    if (v && kind === 'ld') {
+      const parts = v.problem.split(':');
+      this.stamp.clear();
+      this.share.clear();
+      this.split.clear();
+      this.mech = 'ladder';
+      this.ladder.setup({ divisor: Number(parts[1]), rungs: ladderRungs(parts[2] === 'h') }, v.values);
+      this.promptStep(v);
+      return;
+    }
+    this.split.clear();
+    this.ladder.clear();
+    // A times sum always has its ground, even when no picture is shown before the answer: the typed number
+    // is acted out on it afterwards.
+    if (v?.kind === 'fact' && v.x !== null && v.y !== null && (kind === 'd' || kind === 'td')) {
+      // a division fact is a small monster: x shared by y. With tens or hundreds its ink comes in stacks.
+      this.stamp.clear();
+      this.mech = 'share';
+      const answer = v.x / v.y;
+      const unit = kind === 'td' ? (answer % 100 === 0 ? 100 : 10) : 1;
+      const meaning =
+        unit > 1
+          ? 'sharing'
+          : v.picture === 'sharing' || v.picture === 'measuring'
+            ? v.picture
+            : this.page.pictures.div;
+      this.share.setup({
+        whole: v.x,
+        by: v.y,
+        meaning,
+        support: v.support ?? 'bare',
+        hand: v.tools.includes('hand'),
+        strip: v.strip,
+        family: familyOf(v.beside),
+        unit,
+        look: this.page.chapter === 3 ? 'cable' : 'water',
+      });
+      if (v.support !== 'bare') {
+        this.prompts++;
+        const byHand = v.support === 'see' && v.tools.includes('hand');
+        const key: Key =
+          unit > 1
+            ? v.support === 'see'
+              ? 'prompt.td.see'
+              : 'prompt.tens.half'
+            : byHand
+              ? `prompt.${meaning}.see`
+              : `prompt.${meaning}`;
+        say(
+          key,
+          { x: v.x, y: v.y, n: Math.round(v.x / unit), unit },
+          'stip',
+          this.prompts > 2 && v.support !== 'see',
+        );
+      }
+      return;
+    }
+    this.share.clear();
+    this.mech = 'stamp';
+    if (v?.kind !== 'fact' || v.x === null || v.y === null || (kind !== 'm' && kind !== 'tm')) {
+      this.stamp.clear();
+      return;
+    }
+    if (kind === 'tm') {
+      // 4 × 30: four rows of three stacks of ten
+      const unit = v.y % 100 === 0 ? 100 : 10;
+      const see = v.support === 'see';
+      this.stamp.setup({
+        rows: v.x,
+        perRow: Math.round(v.y / unit),
+        support: see ? 'see' : 'bare',
+        picture: 'rows',
+        hand: v.tools.includes('hand'),
+        look: 'pen',
+        unit,
+      });
+      if (v.support === 'half') this.strip = v.strip;
+      if (v.support !== 'bare') {
+        this.prompts++;
+        say(
+          see ? 'prompt.tm.see' : 'prompt.tens.half',
+          { x: v.x, y: v.y, n: Math.round(v.y / unit), unit },
+          'stip',
+          this.prompts > 2 && !see,
+        );
+      }
+      return;
+    }
+    const picture = v.picture === 'rows' || v.picture === 'groups' ? v.picture : this.page.pictures.mul;
+    const cowsPage = this.page.theme === 'cows';
+    this.stamp.setup({
+      rows: v.x,
+      perRow: v.y,
+      support: v.support ?? 'bare',
+      picture,
+      hand: v.tools.includes('hand'),
+      look: cowsPage ? 'cow' : 'pen',
+    });
+    if (v.firstStamp) {
+      say('play.hand');
+      return;
+    }
+    if (v.support === 'bare') return;
+    const groups = picture === 'groups';
+    const themed = `prompt.${this.page.theme}`;
+    const key: Key =
+      v.x === 1
+        ? groups
+          ? 'prompt.groups.one'
+          : 'prompt.rows.one'
+        : v.y !== 1 && themed in tableOf('en')
+          ? (themed as Key)
+          : groups
+            ? 'prompt.groups'
+            : 'prompt.rows';
+    this.prompts++;
+    say(key, { x: v.x, y: v.y }, 'stip', this.prompts > 2 && v.support !== 'see');
+  }
+
+  /** The monster as the maths has it. While what is left is being typed, the chunk is off already. */
+  private syncCut(v: StepView): void {
+    if (!v.division) return;
+    const pending = v.step === 'left' ? Number(v.tokens[2]) || 0 : 0;
+    if (this.foe) {
+      // the ink on the page is the player's monster's own, in its colour; it shrinks with every piece it loses
+      this.cut.ink = this.foeInk;
+      this.cut.faceless = true;
+      const d = v.division;
+      const k = 0.5 + 0.5 * (Math.max(0, d.monster.left - pending) / Math.max(1, d.whole));
+      if (this.foeK !== null && k < this.foeK - 0.001 && this.scope)
+        void this.foe.react(this.scope, 'surprise');
+      this.foeK = k;
+    }
+    this.cut.sync(v.division, pending);
+  }
+
+  /** What Stip says about the step in hand of a split multiplication or a ladder. */
+  private promptStep(v: StepView): void {
+    if (this.mech === 'cut' && v.division) {
+      const d = v.division;
+      const y = d.divisor;
+      const first = this.cutPrompts++ === 0;
+      if (v.step === 'cut') {
+        const begun = d.monster.chunks.length > 0;
+        const key = begun
+          ? 'prompt.cut.more'
+          : !first
+            ? 'prompt.cut'
+            : d.notches.length
+              ? 'prompt.cut.first'
+              : 'prompt.cut.first.own';
+        say(key, { x: d.monster.left, y });
+      } else if (v.step === 'left') say('prompt.left', { x: v.tokens[0] ?? '', y: v.tokens[2] ?? '' });
+      else if (v.step === 'rest') say('prompt.rest', { x: v.tokens[0] ?? '', y, q: v.tokens[4] ?? '' });
+      else if (v.step === 'share')
+        say(Number(v.tokens[0]) % y === 0 ? 'prompt.share' : 'prompt.share.rest', {
+          x: v.tokens[0] ?? '',
+          y,
+        });
+      else if (v.step === 'total') say('prompt.total');
+      else if (v.step === 'answer') say('prompt.answer', { x: d.whole, y });
+      return;
+    }
+    if (this.mech === 'split') {
+      const s = this.split.setupNow;
+      if (!s) return;
+      const key: Key =
+        v.step === 'total' ? 'prompt.split.total' : v.values.length ? 'prompt.split.rest' : 'prompt.split';
+      say(key, { x: s.rows, y: s.each, tens: Math.floor(s.each / 10) * 10, ones: s.each % 10 });
+    } else if (this.mech === 'ladder') {
+      const s = this.ladder.setupNow;
+      if (!s) return;
+      const next = s.rungs[v.values.length] ?? 0;
+      if (v.values.length === 0) say('prompt.ladder', { y: s.divisor });
+      else if (next === 100) say('prompt.ladder.big', { y: s.divisor });
+    }
+  }
+
+  /**
+   * A step of a longer sum is done: its number goes into the picture. True when the sum goes on with its
+   * next step, so the picture stays.
+   */
+  private async stepDone(step: string, value: number, scope: Scope): Promise<boolean> {
+    if (this.mech === 'split') {
+      if (step === 'total') {
+        await this.split.playTotal(scope, value);
+        return false;
+      }
+      await this.split.playPart(scope, value, {
+        row: (n) => sfx('row', n - 1),
+      });
+      return true;
+    }
+    if (this.mech === 'ladder') {
+      sfx('row', this.ladder.filled);
+      await this.ladder.playRung(scope, value);
+      return this.ladder.filled < (this.ladder.setupNow?.rungs.length ?? 0);
+    }
+    return false;
+  }
+
+  /** The next step of the same sum: the picture stays, the box is empty, Stip says what comes now. */
+  private nextStep(): void {
+    this.refresh();
+    const v = this.card.peek();
+    if (this.mech === 'cut' && v?.division) this.syncCut(v);
+    if (v) this.promptStep(v);
+  }
+
+  /** The same step again, after something was acted out: the box is empty, the picture stays. */
+  private refresh(): void {
+    this.card.value = view.peek();
+    this.typed.value = '';
+    this.verdict.value = 'none';
+  }
+
+  // ---------- what the player does ----------
+
+  digit(d: number): void {
+    const v = this.card.peek();
+    if (this.busy.peek() || !v) return;
+    this.pulse.value = false;
+    if (this.typed.peek().length >= v.maxDigits) return;
+    this.typed.value = this.typed.peek() + String(d);
+    sfx('key');
+  }
+
+  del(): void {
+    if (this.busy.peek()) return;
+    this.typed.value = this.typed.peek().slice(0, -1);
+    sfx('del');
+  }
+
+  ok(): void {
+    const v = this.card.peek();
+    if (this.busy.peek() || !v) return;
+    const text = this.typed.peek();
+    if (text === '' && !v.shown) return;
+    const typed = text === '' ? v.expected : Number(text);
+    this.pulse.value = false;
+    void this.play(giveAnswer(typed, PlayScene.answerMs ?? performance.now() - this.shownAt));
+  }
+
+  /** The scratch paper was opened: the maths core keeps count of the tools used. */
+  useScratch(): void {
+    markTool('scratch');
+  }
+
+  /** A tap on Stip: a hint, at any time. */
+  askStip(): void {
+    if (this.busy.peek() || !this.card.peek()) return;
+    void this.play(askHint());
+  }
+
+  tap(x: number, y: number): void {
+    if (this.skip) {
+      this.skip();
+      return;
+    }
+    const scope = this.scope;
+    if (!scope || this.busy.peek()) return;
+    const v = this.card.peek();
+    if (v && this.mech === 'cut') {
+      if (this.cut.tap(x, y) === 'ladder') markTool('ladder');
+      return;
+    }
+    if (v && this.mech === 'share' && this.share.hand(scope, x, y, this.shareHooks)) {
+      markTool('hand');
+      return;
+    }
+    if (v && this.mech === 'stamp' && this.stamp.handStamp(scope, x, y, this.hooks, v.firstStamp)) {
+      markTool('hand');
+      if (v.firstStamp && this.stamp.handLeft === 0) {
+        say('play.howmany');
+        this.pulse.value = true;
+      }
+      return;
+    }
+    for (const s of [this.hero, this.helper]) {
+      if (s && Math.abs(x - s.x) < s.width * 0.6 && y < s.y + 10 && y > s.y - s.height - 10) {
+        void s.react(scope, 'cheer');
+        return;
+      }
+    }
+  }
+
+  // ---------- acting out what happened ----------
+
+  private async play(events: PlayEvent[]): Promise<void> {
+    if (!events.length) return;
+    this.busy.value = true;
+    const t0 = performance.now();
+    for (const e of events) {
+      if (!this.scope) return;
+      await this.act(e, this.scope);
+    }
+    addMathsTime(performance.now() - t0);
+    if (this.done.peek() || !this.scope) return;
+    if (this.pendingStep) {
+      this.pendingStep = false;
+      this.nextStep();
+    }
+    this.ready();
+  }
+
+  private async act(e: PlayEvent, scope: Scope): Promise<void> {
+    switch (e.type) {
+      case 'next':
+        this.showSum();
+        break;
+      case 'right': {
+        this.verdict.value = 'right';
+        this.mood.value = 'wow';
+        sfx('right');
+        const pictured = this.pictured;
+        const cutting = this.mech === 'cut';
+        const longer = this.mech === 'split' || this.mech === 'ladder';
+        const stays = cutting || (longer ? await this.stepDone(e.step, e.typed, scope) : false);
+        if (cutting) this.pendingStep = true;
+        if (pictured && !longer && !cutting) await this.actRight(scope);
+        if (this.boss) await this.tickle(e.typed, scope);
+        this.rights++;
+        if (this.rights % 3 === 1 && !stays) sayFresh(this.towerClimb ? UP : YES);
+        if (this.rights % 2 === 0) void this.helper.react(scope, 'cheer');
+        else void (this.hero ?? this.helper).react(scope, 'cheer');
+        if (cutting) {
+          if (e.tidy) say('play.cut.tidy');
+        } else if (stays) this.nextStep();
+        else if (pictured) await this.actLeave(scope, true);
+        else await scope.wait(450);
+        this.mood.value = 'happy';
+        break;
+      }
+      case 'accepted':
+        // a fair chunk that is not the tidy one: every fair cut is a good cut
+        this.verdict.value = 'right';
+        sfx('right');
+        this.pendingStep = true;
+        break;
+      case 'division':
+        await this.cut.play(scope, e.effect, this.cutHooks);
+        if (e.effect.effect === 'solved') await this.cut.leave(scope);
+        break;
+      case 'reopened': {
+        const text = say('play.reopened');
+        this.pendingStep = true;
+        await this.beat(readingMs(text));
+        break;
+      }
+      case 'chunkReopened': {
+        const text = say('play.chunkReopened', { x: e.chunk });
+        this.pendingStep = true;
+        await this.beat(readingMs(text));
+        break;
+      }
+      case 'backToAnswer':
+        this.pendingStep = true;
+        break;
+      case 'problemDone':
+        if (this.page.id === 'c5boss' && this.climb < CLIMB) {
+          // one stair climbed, or one lock open
+          this.climb++;
+          sfx('pop');
+          await scope.run(320, (k) => (this.climbPop = 1 - k));
+        }
+        if (this.bossLook?.tower) await this.rollWheel(scope);
+        if (this.twin) {
+          // the hat changes heads
+          const from = this.hat;
+          const to = from < 0.5 ? 1 : 0;
+          sfx('pop');
+          await scope.run(420, (k) => (this.hat = from + (to - from) * k), ease.inOutQuad);
+        }
+        await this.paint(e.dab, scope);
+        if (this.towerClimb) await this.climbed(scope);
+        break;
+      case 'dabs':
+        // the tower has floors, not dabs
+        if (!this.towerClimb) this.dabs.value = { planned: e.planned, filled: e.filled };
+        break;
+      case 'guess':
+        this.shake.value++;
+        this.mood.value = 'oops';
+        sfx('wrong');
+        say('play.guess');
+        this.typed.value = '';
+        await scope.wait(350);
+        this.mood.value = 'happy';
+        break;
+      case 'wrong': {
+        this.verdict.value = 'wrong';
+        this.mood.value = 'oops';
+        sfx('wrong');
+        const v = this.card.peek();
+        if (this.mech === 'cut') {
+          const rest =
+            v?.step === 'rest'
+              ? { size: Number(v.tokens[0]) || 0, share: Number(v.tokens[4]) || 0 }
+              : undefined;
+          await this.cut.playWrong(scope, e.actOut, e.typed, this.cutHooks, rest);
+          const key = WRONG[e.actOut as ErrorType] ?? WRONG[e.error] ?? 'play.wrong.other';
+          const text = say(SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key, {
+            typed: e.typed,
+            x: v?.division?.monster.left ?? 0,
+            y: v?.division?.divisor ?? 0,
+          });
+          await this.beat(readingMs(text));
+          this.refresh();
+          const now = this.card.peek();
+          if (now) this.syncCut(now);
+          this.mood.value = 'happy';
+          break;
+        }
+        const pictured = this.pictured && e.step === 'fact';
+        if (pictured && this.mech === 'share') {
+          await this.share.playWrong(scope, e.actOut, e.typed, this.shareHooks);
+        } else if (pictured) {
+          if (e.actOut === 'tooFew') await this.stamp.playTooFew(scope, e.typed, this.hooks);
+          else if (e.actOut === 'tooMany') await this.stamp.playTooMany(scope, e.typed, this.hooks);
+          else await this.stamp.playWild(scope, this.hooks);
+        } else this.shake.value++;
+        // what was just acted out is what Stip talks about, unless the slip has a name of its own
+        const seen = pictured && this.mech === 'share' && !SLIPS.has(e.error) ? WRONG[e.actOut] : undefined;
+        const text = say(seen ?? WRONG[e.error] ?? 'play.wrong.other', {
+          typed: e.typed,
+          x: v?.x ?? 0,
+          y: v?.y ?? 0,
+        });
+        await this.beat(readingMs(text));
+        if (pictured && this.mech === 'share') await this.share.again(scope);
+        else if (pictured) await this.stamp.walkOff(scope);
+        this.refresh();
+        this.mood.value = 'happy';
+        break;
+      }
+      case 'hint': {
+        sfx('hint');
+        const last = e.steps.length - 1;
+        const lines = e.steps.map((s, i) => sumText(s.tokens, i < last ? s.expected : '?'));
+        this.hint.value = lines.length ? lines : null;
+        say(lines.length ? 'play.hint.lead' : 'play.hint.none');
+        const v = this.card.peek();
+        const rows = v?.x ? anchorRows(e.move, v.x) : 0;
+        if (this.mech === 'stamp' && !this.stamp.empty && rows > 0)
+          await this.stamp.showTints(scope, rows, this.hooks);
+        this.refresh();
+        break;
+      }
+      case 'smallSteps':
+        say('play.small');
+        this.refresh();
+        break;
+      case 'smallRight':
+        sfx('pop');
+        this.verdict.value = 'right';
+        await scope.wait(380);
+        this.refresh();
+        break;
+      case 'smallShown': {
+        const v = this.card.peek();
+        const text = sumText(v?.tokens ?? [], e.expected);
+        this.typed.value = String(e.expected);
+        void sayText(text);
+        await this.beat(readingMs(text) + 500);
+        this.refresh();
+        break;
+      }
+      case 'sumReturns':
+        say('play.sumReturns');
+        this.hint.value = null;
+        this.refresh();
+        break;
+      case 'shown': {
+        this.refresh();
+        const v = this.card.peek();
+        const text = say('play.shown', { sum: sumText(v?.tokens ?? [], e.expected), answer: e.expected });
+        if (this.pictured && (this.mech === 'stamp' || this.mech === 'share')) await this.actRight(scope);
+        else await this.beat(readingMs(text) * 0.5);
+        break;
+      }
+      case 'completed': {
+        this.typed.value = String(e.written);
+        this.verdict.value = 'right';
+        const longer = this.mech === 'split' || this.mech === 'ladder';
+        if (this.mech === 'cut') this.pendingStep = true;
+        else if (longer && (await this.stepDone(e.step, e.written, scope))) this.nextStep();
+        else if (this.pictured) await this.actLeave(scope, true);
+        else await scope.wait(400);
+        break;
+      }
+      case 'easeOff': {
+        const text = say('play.easeOff');
+        await this.beat(readingMs(text));
+        break;
+      }
+      case 'pageFinished':
+        // the tower ends with a fall, not with a painted page: that is told by its own event
+        if (!this.towerClimb) await this.payoff(e.cutShort, scope);
+        break;
+      case 'dropSpent': {
+        sfx('tumble');
+        await this.towerClimb?.spend(scope, e.left);
+        const text = say(e.left > 0 ? 'tower.drop' : 'tower.drop.last', { n: e.left });
+        await this.beat(readingMs(text));
+        break;
+      }
+      case 'towerEnded':
+        await this.fell(e.height, scope);
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** A dab of colour spreads over a new part of the page. */
+  private async paint(dab: 1 | 0.5, scope: Scope): Promise<void> {
+    if (!this.layers || !this.spotPlan.length) return;
+    const p = this.spotPlan[this.spots.length % this.spotPlan.length] as Spot;
+    const spot = { x: p.x, y: p.y, r: p.r * (dab === 1 ? 1 : 0.72) };
+    this.spots.push(spot);
+    sfx('dab');
+    this.bits.splash(spot.x, spot.y, this.paintColour, dab === 1 ? 10 : 6);
+    void this.layers.reveal(scope, spot.x, spot.y, spot.r, 800);
+    await scope.wait(220);
+  }
+
+  /** The page is painted: colour washes over all of it, and everyone on it celebrates. */
+  private async payoff(cutShort: boolean, scope: Scope): Promise<void> {
+    this.card.value = null;
+    this.hint.value = null;
+    this.stamp.clear();
+    this.share.clear();
+    this.split.clear();
+    this.ladder.clear();
+    this.cut.clear();
+    this.strip = null;
+    this.mech = 'stamp';
+    this.mood.value = 'wow';
+    if (this.boss) await this.bossWakes(scope);
+    if (this.sleeper) await this.wakes(this.sleeper, scope);
+    if (this.foe) await this.tamed(this.foe, scope);
+    sfx('win');
+    const own = `page.${this.page.id}.done`;
+    say(
+      this.foe
+        ? 'workshop.done'
+        : this.bossLook
+          ? this.bossLook.done
+          : own in tableOf('en')
+            ? (own as Key)
+            : 'play.done',
+    );
+    void this.hero?.react(scope, 'cheer');
+    void this.helper.react(scope, 'cheer');
+    // on a mini page the woken drawing has the page to itself, and so has a tamed monster
+    if (!this.sleeper && !this.foe) void this.stamp.celebrate(scope);
+    this.bits.confetti(CONFETTI);
+    await this.layers?.revealAll(scope, 1500);
+    this.done.value = { cutShort };
+  }
+
+  // ---------- the two verbs ----------
+
+  /** True when the sum in hand has a picture on the page that can act a number out. */
+  private get pictured(): boolean {
+    if (this.mech === 'share') return !this.share.empty;
+    if (this.mech === 'split') return !this.split.empty;
+    if (this.mech === 'ladder') return !this.ladder.empty;
+    if (this.mech === 'cut') return !this.cut.empty;
+    return !this.stamp.empty;
+  }
+
+  private actRight(scope: Scope): Promise<void> {
+    return this.mech === 'share'
+      ? this.share.playRight(scope, this.shareHooks)
+      : this.stamp.playRight(scope, this.hooks);
+  }
+
+  private actLeave(scope: Scope, happy: boolean): Promise<void> {
+    if (this.mech === 'share') return this.share.leave(scope, happy);
+    if (this.mech === 'split') return this.split.leave(scope);
+    if (this.mech === 'ladder') return this.ladder.leave(scope);
+    return happy ? this.stamp.runOff(scope) : this.stamp.walkOff(scope);
+  }
+
+  // ---------- bring to life ----------
+
+  /** The still picture walks to the middle of the page, draws itself again and opens its eyes. */
+  private async wakes(w: Living, scope: Scope): Promise<void> {
+    // the three sums are done: it is alive from now, whatever happens to the rest of the show
+    if (!w.drawing.alive)
+      saveDrawing({ ...w.drawing, alive: true, updated: Date.now(), rev: w.drawing.rev + 1 });
+    const s0 = w.size;
+    const y0 = w.y;
+    await scope.run(
+      700,
+      (k) => {
+        w.size = s0 + (430 - s0) * k;
+        w.y = y0 + (800 - y0) * k;
+      },
+      ease.inOutQuad,
+    );
+    sfx('wake');
+    await w.drawItself(scope);
+    w.alive = true;
+    sfx('pop');
+    await w.react(scope, 'cheer');
+  }
+
+  // ---------- the Ink Tower ----------
+
+  /** One floor up. Stip has a word for the round numbers, and for the moment the old record is passed. */
+  private async climbed(scope: Scope): Promise<void> {
+    const height = tower.peek()?.height ?? 0;
+    sfx('row', Math.min(8, height % 9));
+    await this.towerClimb?.climb(scope, height);
+    if (this.towerBest > 0 && height === this.towerBest + 1) say('tower.record', { n: height });
+    else if (height in TOWER_LINES) say(TOWER_LINES[height] as Key);
+  }
+
+  /** The drops are used up: the hero floats down under a parachute, and the height reached is told. */
+  private async fell(height: number, scope: Scope): Promise<void> {
+    this.card.value = null;
+    this.hint.value = null;
+    this.stamp.clear();
+    this.share.clear();
+    this.split.clear();
+    this.ladder.clear();
+    this.cut.clear();
+    this.strip = null;
+    this.mech = 'stamp';
+    this.mood.value = 'oops';
+    sfx('flap');
+    const text = say('tower.fall');
+    await Promise.all([this.towerClimb?.fall(scope), this.beat(readingMs(text))]);
+    const record = height > this.towerBest;
+    this.mood.value = record ? 'wow' : 'happy';
+    sfx(record ? 'win' : 'pop');
+    say(height === 0 ? 'tower.ended.zero' : record ? 'tower.ended.record' : 'tower.ended', {
+      n: height,
+      best: Math.max(this.towerBest, height),
+    });
+    void this.helper.react(scope, 'cheer');
+    if (record) this.bits.confetti(CONFETTI);
+    this.done.value = { cutShort: false };
+  }
+
+  // ---------- the Monster Workshop ----------
+
+  /** The monster's ink is all shared out: it hops down from the bench to the middle of the page and cheers. */
+  private async tamed(f: Living, scope: Scope): Promise<void> {
+    this.foeK = null;
+    const s0 = f.size;
+    await f.jump(scope, 500, 780, 260, 620);
+    await scope.run(
+      360,
+      (k) => {
+        f.size = s0 + (240 - s0) * k;
+      },
+      ease.outBack,
+    );
+    sfx('pop');
+    await f.react(scope, 'cheer');
+  }
+
+  // ---------- Snurk ----------
+
+  private async snoring(): Promise<void> {
+    const scope = this.scope;
+    while (scope && this.scope === scope && this.boss?.mood === 'asleep') {
+      await scope.run(2400, (k) => (this.snore.k = k));
+      this.snore.k = 0;
+      await scope.wait(500);
+    }
+  }
+
+  /** An army tickles Snurk: he giggles in his sleep and snores the number back. */
+  private async tickle(product: number, scope: Scope): Promise<void> {
+    const b = this.boss;
+    if (!b) return;
+    const before = b.mood;
+    b.mood = 'giggle';
+    if (this.bossLook?.snores) this.snore.text = `z z … ${product} …`;
+    else if (this.page.chapter === 2) {
+      // every share drains a bucket of the bath he sits in
+      b.ry = Math.max(40, b.ry - 3);
+      b.y += 2;
+      this.bits.splash(b.x + (this.rights % 2 ? 150 : -150), b.y + 60, C.blue, 12, 1.3);
+    }
+    await scope.run(520, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 3) * 0.08));
+    b.sy = 1;
+    b.mood = before;
+  }
+
+  /** The top wheel of the Kaasbaas's tower rolls down to the market, and he sinks a little. */
+  private async rollWheel(scope: Scope): Promise<void> {
+    const b = this.boss;
+    if (!b || this.wheels <= 0) return;
+    this.wheels--;
+    const dir = this.wheels % 2 ? 1 : -1;
+    const y0 = TOWER_BASE - (this.wheels + 0.5) * this.wheelH;
+    const wheel = { x: b.x, y: y0, rot: 0 };
+    this.rolling = wheel;
+    sfx('tumble');
+    const by = b.y;
+    await scope.run(
+      640,
+      (k) => {
+        wheel.x = b.x + dir * k * 640;
+        wheel.y = y0 + (TOWER_BASE + 50 - y0) * Math.min(1, k * 1.8) ** 2;
+        wheel.rot = dir * k * 10;
+        b.y = by + this.wheelH * Math.min(1, k * 3);
+      },
+      ease.inQuad,
+    );
+    this.rolling = null;
+  }
+
+  /** Four stairs and three locks under the castle wall: the done ones in colour. */
+  private drawClimb(ctx: CanvasRenderingContext2D): void {
+    const slot = 50;
+    const x0 = 500 - ((CLIMB - 1) * slot) / 2;
+    const base = 282;
+    ctx.save();
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < CLIMB; i++) {
+      const done = i < this.climb;
+      const pop = i === this.climb - 1 ? 1 + this.climbPop * 0.35 : 1;
+      ctx.save();
+      ctx.translate(x0 + i * slot, base);
+      ctx.scale(pop, pop);
+      ctx.strokeStyle = done ? C.ink : C.pencil;
+      if (i < STAIRS) {
+        const h = 12 + i * 8;
+        ctx.fillStyle = done ? C.yellow : C.white;
+        ctx.fillRect(-19, -h, 38, h);
+        ctx.strokeRect(-19, -h, 38, h);
+      } else {
+        // a padlock: shut and grey, or open and green
+        ctx.beginPath();
+        if (done) ctx.arc(9, -24, 9, Math.PI, Math.PI * 2.1);
+        else ctx.arc(0, -22, 9, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = done ? C.green : C.greyWash;
+        ctx.fillRect(-14, -22, 28, 22);
+        ctx.strokeRect(-14, -22, 28, 22);
+        ctx.fillStyle = done ? C.ink : C.pencil;
+        ctx.beginPath();
+        ctx.arc(0, -11, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  private async bossWakes(scope: Scope): Promise<void> {
+    const b = this.boss;
+    if (!b) return;
+    b.mood = 'giggle';
+    sfx('wake');
+    if (this.page.chapter === 5) {
+      // cut down to size: small, in every colour, and relieved
+      b.belly = '';
+      b.rx = 86;
+      b.ry = 58;
+      b.y = 150;
+      b.alpha = 1;
+      this.rainbow = true;
+      const line = say('boss.blot.wakes');
+      await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
+      await this.beat(readingMs(line));
+      return;
+    }
+    const text = say(this.bossLook?.wakes ?? 'boss.snurk.wakes');
+    await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
+    b.mood = 'awake';
+    if (this.twin) this.twin.mood = 'giggle';
+    await this.beat(readingMs(text));
+    if (this.twin) {
+      // they leave together, the hat between them
+      const t = this.twin;
+      const bx = b.x;
+      const tx = t.x;
+      this.hat = 0.5;
+      await scope.run(
+        900,
+        (k) => {
+          b.x = bx + k * 800;
+          t.x = tx + k * 800;
+        },
+        ease.inQuad,
+      );
+      b.alpha = 0;
+      t.alpha = 0;
+      return;
+    }
+    const x0 = b.x;
+    await scope.run(
+      900,
+      (k) => {
+        b.x = x0 + k * 900;
+        b.rot = k * 1.2;
+      },
+      ease.inQuad,
+    );
+    b.alpha = 0;
+  }
+
+  /** The wheels of cheese the Kaasbaas sits on, the widest at the bottom. */
+  private drawTower(ctx: CanvasRenderingContext2D, x: number): void {
+    const h = this.wheelH;
+    ctx.save();
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < this.wheels; i++) {
+      const w = 190 - i * 3 + (i % 2) * 8;
+      ctx.fillStyle = i % 2 ? C.orange : C.yellow;
+      roundRectPath(ctx, x - w / 2, TOWER_BASE - (i + 1) * h, w, h + 1, Math.min(5, h * 0.4));
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---------- frame by frame ----------
+
+  update(dt: number): void {
+    this.stamp.update(dt);
+    this.share.update(dt);
+    this.split.update(dt);
+    this.cut.update(dt);
+    this.hero?.update(dt);
+    this.helper.update(dt);
+    this.sleeper?.update(dt);
+    this.towerClimb?.update(dt);
+    if (this.foe) {
+      this.foe.update(dt);
+      // it shrinks with its ink, a little at a time
+      if (this.foeK !== null)
+        this.foe.size += (this.foeSize * this.foeK - this.foe.size) * Math.min(1, dt / 220);
+    }
+    this.boss?.update(dt);
+    this.twin?.update(dt);
+    if (this.rainbow && this.boss) {
+      this.clock += dt;
+      this.boss.color = `hsl(${Math.round(this.clock / 14) % 360}, 82%, 60%)`;
+    }
+    this.bits.update(dt);
+  }
+
+  draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
+    this.layers?.draw(ctx);
+    this.towerClimb?.draw(ctx, stage.pagePixelScale);
+    const b = this.boss;
+    if (this.page.id === 'c5boss') this.drawClimb(ctx);
+    if (b) {
+      if (this.bossLook?.tower && b.alpha > 0) this.drawTower(ctx, b.x);
+      b.draw(ctx);
+      const t = this.twin;
+      if (t && t.alpha > 0) {
+        t.draw(ctx);
+        // their one hat, on whoever has it now
+        const hx = b.x + (t.x - b.x) * this.hat;
+        const hy = b.y - b.ry - 8 - Math.sin(this.hat * Math.PI) * 60;
+        ctx.save();
+        ctx.fillStyle = C.ink;
+        ctx.fillRect(hx - 34, hy - 6, 68, 9);
+        ctx.fillRect(hx - 22, hy - 46, 44, 42);
+        ctx.fillStyle = C.yellow;
+        ctx.fillRect(hx - 22, hy - 18, 44, 8);
+        ctx.restore();
+      }
+      if (b.mood !== 'awake' && b.alpha > 0 && this.snore.k > 0) {
+        const k = this.snore.k;
+        drawText(ctx, this.snore.text, this.snore.x + k * 30, this.snore.y - k * 46, {
+          size: 30 + k * 10,
+          weight: 700,
+          font: FONT_NUM,
+          color: C.ink,
+          alpha: Math.sin(k * Math.PI) * 0.85,
+        });
+      }
+    }
+    this.sleeper?.draw(ctx, stage.pagePixelScale);
+    this.foe?.draw(ctx, stage.pagePixelScale);
+    if (this.rolling) {
+      const w = this.rolling;
+      ctx.save();
+      ctx.translate(w.x, w.y);
+      ctx.rotate(w.rot);
+      ctx.fillStyle = C.yellow;
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = C.orange;
+      for (const [hx, hy, r] of [
+        [-9, -6, 5],
+        [8, 4, 6],
+        [-3, 12, 3.5],
+      ] as const) {
+        ctx.beginPath();
+        ctx.arc(hx, hy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    this.stamp.draw(ctx, stage.pagePixelScale);
+    this.share.draw(ctx, stage.pagePixelScale);
+    this.split.draw(ctx, stage.pagePixelScale);
+    this.ladder.draw(ctx);
+    this.cut.draw(ctx, stage.pagePixelScale);
+    if (this.strip && this.mech === 'stamp') drawStrip(ctx, this.strip, AREA.x + AREA.w - 18, AREA.y + 20);
+    this.helper.draw(ctx, stage.pagePixelScale);
+    this.hero?.draw(ctx, stage.pagePixelScale);
+    this.bits.draw(ctx);
+  }
+}

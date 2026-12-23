@@ -1,0 +1,20 @@
+# Private notes, photos and backup files. Never committed: see docs/PLAN.md §7.1.
+private/
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Local tooling
+.DS_Store
+.claude/worktrees/
+.claude/settings.local.json
+
+# Test output
+test-results/
+playwright-report/
+
+# Backups and pictures the game hands out. They hold a player's own work: never committed.
+calcu-sketch-backup-*.json
+calcu-sketch-copy-*.json
+calcu-sketch-*.png

@@ -1,0 +1,322 @@
+/**
+ * What comes next: the first ten minutes (docs/PLAN.md §3.6), the way from the map into a page, and the way
+ * back out of one. Screens ask here instead of deciding for themselves.
+ */
+import { pageById } from '../content/curriculum';
+import { RELEASED } from '../content/release';
+import { CHAPTER_6_PAGES, chapter6Open, nextChapter6Page } from '../core/story';
+import { type Drawing, type DrawingKind, isEmpty } from '../draw/model';
+import type { Key } from '../i18n';
+import { TRICKS } from '../scenes/club';
+import { clockNow, endPage, skipPrologue, story, tower, whenPageFinished, whenTowerClimbed } from './game';
+import { go, type MapNews, type Screen, screen } from './nav';
+import { allDrawings, getDrawing, monsters, saveDrawing, settings, updateSettings } from './services';
+import { debugOn } from './state';
+
+/** The steps of the first ten minutes, in order. */
+export const INTRO = {
+  /** Stip arrives and asks for help. */
+  arrive: 0,
+  /** Draw the first helper. */
+  helper: 1,
+  /** The first stamp: 2 × 3, with the helper just drawn. */
+  stamp: 2,
+  /** Draw the hero. */
+  hero: 3,
+  /** The name for the cover. */
+  name: 4,
+  /** The cover, with the name on it. The adventure door leads on. */
+  cover: 5,
+  /** The Great Blot, asleep, 936 on his belly. */
+  blot: 6,
+  done: 7,
+} as const;
+
+/** A chapter the live game opens. Behind `?debug` everything is open. */
+export const isReleased = (chapter: number): boolean => debugOn || RELEASED.chapters.includes(chapter);
+/** True when a back-page mode is open in this build. */
+export const modeReleased = (mode: string): boolean => debugOn || RELEASED.modes.includes(mode);
+
+/** The creatures learn one more trick, if there is one left. True when they did. */
+function learnTrick(): boolean {
+  const known = settings.peek().tricks;
+  if (known >= TRICKS.length) return false;
+  updateSettings({ tricks: known + 1 });
+  return true;
+}
+
+/** How many jokes Stip knows: `joke.1` to `joke.<n>` in the language files. */
+export const JOKES = 14;
+/** Stip's joke of a day: the same all day, another tomorrow. */
+export const jokeOf = (day: number): Key => `joke.${(((day % JOKES) + JOKES) % JOKES) + 1}` as Key;
+
+/** Who is in the Creature Club: the hero, the helper, what was drawn for a finished page, and every free page brought to life. */
+export function clubMembers(): Drawing[] {
+  const done = new Set(story.peek().done);
+  const ids = new Set<string>(['hero', 'helper']);
+  for (const [page, ask] of Object.entries(PAGE_DRAWINGS)) if (done.has(page)) ids.add(ask.id);
+  return allDrawings().filter((d) => d.kind !== 'name' && (d.alive || ids.has(d.id)) && !isEmpty(d));
+}
+
+/** The page of the Leftovers to play now: the next one, or the last again when all four are done. */
+export const leftoversPage = (): string => nextChapter6Page(story.peek()) ?? 'c6p4';
+/** True when the Leftovers can be played: after the story, or when the grown-ups page opened them sooner. */
+export const leftoversOpen = (): boolean => debugOn || chapter6Open(story.peek());
+/** The daily page comes with the back pages, after the story. */
+export const dailyOpen = (): boolean => debugOn || story.peek().ended;
+/** So does the Monster Workshop: its monsters are whole divisions, which the story teaches first. */
+export const workshopOpen = (): boolean => debugOn || story.peek().ended;
+/** And the Ink Tower: its higher floors are the sums of the last places. */
+export const towerOpen = (): boolean => debugOn || story.peek().ended;
+/** And Stip's homework: the divisions on his sheets are cut the way the last places teach. */
+export const homeworkOpen = (): boolean => debugOn || story.peek().ended;
+/** True for a page of the Monster Workshop. */
+export const isWorkshopPage = (id: string | undefined): boolean => !!id && id.startsWith('workshop-');
+/** The monster on the workbench: the newest one that has been drawn and not been tamed yet. */
+export const benchMonster = (): Drawing | null => monsters().find((d) => !d.alive && !isEmpty(d)) ?? null;
+/** The monsters that were taken on and tamed, newest first. */
+export const tamedMonsters = (): Drawing[] => monsters().filter((d) => d.alive && !isEmpty(d));
+/** True when today's daily page is finished. */
+export const dailyDoneToday = (): boolean => settings.peek().dailyDay === clockNow().day;
+
+function introScreen(step: number): Screen {
+  const cover: Screen = { name: 'cover' };
+  switch (step) {
+    case INTRO.arrive:
+      return { name: 'scene', id: 'arrive' };
+    case INTRO.helper:
+      return { name: 'studio', id: 'helper', kind: 'helper', prompt: 'studio.helper', back: cover };
+    case INTRO.stamp:
+      return { name: 'play', page: 'p0' };
+    case INTRO.hero:
+      return { name: 'studio', id: 'hero', kind: 'hero', prompt: 'studio.hero', back: cover };
+    case INTRO.name:
+      return { name: 'studio', id: 'name', kind: 'name', prompt: 'studio.name', back: cover };
+    case INTRO.blot:
+      return { name: 'scene', id: 'blot' };
+    default:
+      return cover;
+  }
+}
+
+/** The screen the game opens with. */
+export function firstScreen(): Screen {
+  const s = settings.peek();
+  if (s.lang === null) return { name: 'lang' };
+  if (!isReleased(0)) return { name: 'cover' };
+  return s.intro < INTRO.cover ? introScreen(s.intro) : { name: 'cover' };
+}
+
+function advanceIntro(): void {
+  const next = Math.min(INTRO.done, settings.peek().intro + 1);
+  updateSettings({ intro: next });
+  go(next === INTRO.done ? { name: 'map' } : introScreen(next));
+}
+
+/** A piece of story has been told to its end (or skipped). */
+export function afterScene(id: string): void {
+  if (id === 'ending' && !settings.peek().endingSeen) updateSettings({ endingSeen: true });
+  const step = settings.peek().intro;
+  if ((id === 'arrive' && step === INTRO.arrive) || (id === 'blot' && step === INTRO.blot)) advanceIntro();
+  else go({ name: 'map' });
+}
+
+/** The done button of the studio. */
+export function afterStudio(s: Extract<Screen, { name: 'studio' }>): void {
+  const step = settings.peek().intro;
+  const asked =
+    (step === INTRO.helper && s.id === 'helper') ||
+    (step === INTRO.hero && s.id === 'hero') ||
+    (step === INTRO.name && s.id === 'name');
+  if (asked) advanceIntro();
+  else go(s.back);
+}
+
+/** The adventure door on the cover. Returns false when the door is still closed. */
+export function openAdventure(): boolean {
+  if (!isReleased(0)) return false;
+  const step = settings.peek().intro;
+  if (step < INTRO.cover) go(introScreen(step));
+  else if (step < INTRO.done) {
+    updateSettings({ intro: INTRO.blot });
+    go(introScreen(INTRO.blot));
+  } else if (story.peek().ended && !settings.peek().endingSeen) {
+    // the last boss was beaten and the game was closed before the ending could play: it plays now
+    go({ name: 'scene', id: 'ending' });
+  } else {
+    skipPrologue();
+    go({ name: 'map' });
+  }
+  return true;
+}
+
+/** Drawings a page asks for before its sums. What is drawn is what the page stamps. */
+export const PAGE_DRAWINGS: Record<string, { id: string; kind: DrawingKind; prompt: Key }> = {
+  c1p2: { id: 'c1.spot', kind: 'prop', prompt: 'studio.c1p2' },
+  c1p3: { id: 'c1.vegetable', kind: 'prop', prompt: 'studio.c1p3' },
+  c2p1: { id: 'c2.boat', kind: 'prop', prompt: 'studio.c2p1' },
+  c2p3: { id: 'c2.fish', kind: 'prop', prompt: 'studio.c2p3' },
+  c3p1: { id: 'c3.snack', kind: 'prop', prompt: 'studio.c3p1' },
+  c3p4: { id: 'c3.flag', kind: 'prop', prompt: 'studio.c3p4' },
+  c4p1: { id: 'c4.tulip', kind: 'prop', prompt: 'studio.c4p1' },
+  c4p3: { id: 'c4.scarecrow', kind: 'prop', prompt: 'studio.c4p3' },
+  c5p1: { id: 'c5.key', kind: 'prop', prompt: 'studio.c5p1' },
+  c5boss: { id: 'c5.crown', kind: 'prop', prompt: 'studio.c5boss' },
+};
+
+/** Pages that stamp a drawing made on an earlier page. */
+export const PAGE_STAMPS: Record<string, string> = {
+  c3p2: 'c3.snack',
+  c3p3: 'c3.snack',
+  c3boss: 'c3.snack',
+  c3detour: 'c3.snack',
+  c4p2: 'c4.tulip',
+  c4p4: 'c4.tulip',
+  c4boss: 'c4.tulip',
+  c4detour: 'c4.tulip',
+  c5p2: 'c5.key',
+  c5p3: 'c5.key',
+  c5p4: 'c5.key',
+};
+
+/** Into a page from the map: through the studio first when the page asks for a drawing it does not have yet. */
+export function startPage(id: string): void {
+  const page = pageById(id);
+  const ask = PAGE_DRAWINGS[id];
+  const play: Screen = { name: 'play', page: id };
+  if (page.drawing && ask && !getDrawing(ask.id)) {
+    go({ name: 'studio', id: ask.id, kind: ask.kind, prompt: ask.prompt, back: play });
+  } else go(play);
+}
+
+/** Counts a finished page for today, and says whether Stip should yawn now. */
+function countPage(): boolean {
+  const s = settings.peek();
+  const day = clockNow().day;
+  const pages = (s.today.day === day ? s.today.pages : 0) + 1;
+  updateSettings({ today: { day, pages } });
+  return s.yawnAfter > 0 && pages % s.yawnAfter === 0;
+}
+
+/**
+ * What the page finished last earned, for the screen that comes after it to tell. It is earned and written
+ * the moment the last answer is given: a player who puts the iPad down before "turn the page", or taps the
+ * arrow instead, has lost nothing.
+ */
+let earned: { page: string; trick: boolean; yawn: boolean } | null = null;
+
+// The best height in the Ink Tower is written with the floor that passes it, not with the fall.
+whenTowerClimbed((height) => {
+  if (height > settings.peek().towerBest) updateSettings({ towerBest: height });
+});
+
+whenPageFinished((id) => {
+  const got = { page: id, trick: false, yawn: false };
+  earned = got;
+  // bringing a drawing to life is its own reward, and the first stamp belongs to the first ten minutes
+  if (id === 'mini' || (id === 'p0' && settings.peek().intro === INTRO.stamp)) return;
+  if (isWorkshopPage(id)) {
+    // the monster is tamed: from this answer on it lives with the creatures
+    const s = screen.peek();
+    const d = s.name === 'play' && s.foe ? getDrawing(s.foe) : undefined;
+    if (d && !d.alive) saveDrawing({ ...d, alive: true, updated: Date.now(), rev: d.rev + 1 });
+    return;
+  }
+  if (id === 'daily') {
+    // one fresh page a day: the first time it is finished, the creatures learn a trick
+    const day = clockNow().day;
+    if (settings.peek().dailyDay !== day) {
+      updateSettings({ dailyDay: day });
+      got.trick = learnTrick();
+    }
+    countPage();
+    return;
+  }
+  if (CHAPTER_6_PAGES.includes(id)) {
+    countPage();
+    return;
+  }
+  // a boss cut down to size teaches the creatures a trick
+  if (/^c\dboss$/.test(id)) got.trick = learnTrick();
+  // the story is over: the ending is owed until it has been shown
+  if (id === 'c5boss') updateSettings({ endingSeen: false });
+  got.yawn = countPage();
+});
+
+/** "Turn the page": the page in hand is finished. Also the arrow on a finished page. */
+export function afterPage(id: string): void {
+  const climbedTo = tower.peek()?.height ?? 0;
+  const events = endPage();
+  const got = earned?.page === id ? earned : null;
+  earned = null;
+  if (id === 'mini') {
+    // a drawing was brought to life: back to the player's own pages
+    go({ name: 'pages' });
+    return;
+  }
+  if (id === 'p0' && settings.peek().intro === INTRO.stamp) {
+    advanceIntro();
+    return;
+  }
+  if (isWorkshopPage(id)) {
+    const s = screen.peek();
+    go({ name: 'workshop', tamed: s.name === 'play' ? s.foe : undefined });
+    return;
+  }
+  if (id === 'tower') {
+    go({ name: 'back', news: { tower: climbedTo } });
+    return;
+  }
+  if (id === 'daily') {
+    go({ name: 'back', news: { daily: true, trick: got?.trick ?? false } });
+    return;
+  }
+  if (CHAPTER_6_PAGES.includes(id)) {
+    go({ name: 'back', news: { leftovers: true } });
+    return;
+  }
+  if (id === 'c5boss') {
+    // the story is over: the ending, with everything the player drew
+    go({ name: 'scene', id: 'ending' });
+    return;
+  }
+  const news: MapNews = {
+    from: id,
+    detour: events.some((e) => e.type === 'detour'),
+    opened: events.reduce((c, e) => (e.type === 'chapterOpened' ? e.chapter : c), 0),
+    yawn: got?.yawn ?? false,
+  };
+  go({ name: 'map', news });
+}
+
+/** Leaving a page halfway: it waits on the map. */
+export function leaveToMap(from?: string): void {
+  if (from === 'mini') go({ name: 'pages' });
+  else if (isWorkshopPage(from)) go({ name: 'workshop' });
+  else if (from === 'daily' || from === 'tower' || (from && CHAPTER_6_PAGES.includes(from)))
+    go({ name: 'back' });
+  else go(settings.peek().intro < INTRO.done ? { name: 'cover' } : { name: 'map' });
+}
+
+/** True when the story's next page can be played in this build. */
+export function nextIsOpen(): boolean {
+  const next = story.peek().next;
+  if (!next) return false;
+  return isReleased(pageById(next).chapter);
+}
+
+/** What Stip says on the map, given what just happened. */
+export function mapLine(
+  news: MapNews | undefined,
+  canGo: boolean,
+  ended: boolean,
+): { key: Key; place?: number } {
+  if (ended) return { key: 'map.end' };
+  // with nowhere to go on to, "the rest tomorrow" would be an odd thing to say
+  if (!canGo) return { key: 'map.soon' };
+  if (news?.yawn) return { key: 'map.yawn' };
+  if (news?.detour) return { key: 'map.detour' };
+  if (news?.opened) return { key: 'map.opened', place: news.opened };
+  if (news) return { key: 'map.done' };
+  return { key: 'map.hello' };
+}

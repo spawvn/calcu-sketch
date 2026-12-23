@@ -1,0 +1,213 @@
+/** A short piece of story: a picture, a few lines from Stip, and a tap to go on. Never longer than 20 seconds. */
+import { signal } from '@preact/signals';
+import { clearCaption, say } from '../app/talk';
+import { PAGE_W } from '../core/layout';
+import { FrameCache, Living } from '../draw/living';
+import type { Drawing } from '../draw/model';
+import { RevealLayers } from '../engine/reveal';
+import { C } from '../engine/sketch';
+import type { Scene, Stage } from '../engine/stage';
+import { ease, type Scope } from '../engine/tween';
+import type { Key } from '../i18n';
+import { sfx } from '../platform/audio';
+import { Blot } from './art/blot';
+import { castleArt } from './art/places';
+import { pageArt } from './art/polder';
+
+export interface CutsceneDef {
+  lines: readonly Key[];
+  /** Which picture: a page theme, or 'castle'. */
+  picture: string;
+  /** Stip drops onto the page before he speaks. */
+  drop?: boolean;
+  /** The Great Blot lies on the castle. */
+  blot?: boolean;
+  /** The ending: the castle in colour, the Blot small and in every colour, and a parade of the player's drawings. */
+  ending?: boolean;
+}
+
+export const CUTSCENES: Record<string, CutsceneDef> = {
+  arrive: { lines: ['intro.1', 'intro.2', 'intro.3', 'intro.4'], picture: 'blank-page', drop: true },
+  blot: { lines: ['blot.1', 'blot.2', 'blot.3', 'blot.4'], picture: 'castle', blot: true },
+  ending: { lines: ['ending.1', 'ending.2', 'ending.3', 'ending.4'], picture: 'castle', ending: true },
+};
+
+export class CutScene implements Scene {
+  /** The line being said, counted from 0; -1 before Stip is there. */
+  readonly at = signal(-1);
+  private scope: Scope | null = null;
+  private layers: RevealLayers | null = null;
+  private frames = new FrameCache();
+  private blot: Blot | null = null;
+  private cast: Living[] = [];
+  private dot = { x: PAGE_W / 2, y: -60, r: 30, on: false, sx: 1, sy: 1 };
+  private over = false;
+  /** The ending's parade: everything the player drew, walking past in a row that never ends. */
+  readonly parade: Living[] = [];
+  private t = 0;
+
+  constructor(
+    readonly def: CutsceneDef,
+    drawings: { hero?: Drawing; helper?: Drawing; all?: Drawing[] },
+    private onEnd: () => void,
+  ) {
+    if (def.ending) {
+      // small, in every colour, and relieved
+      const b = new Blot(936);
+      b.x = 500;
+      b.y = 250;
+      b.rx = 92;
+      b.ry = 62;
+      b.mood = 'giggle';
+      this.blot = b;
+      const all = (drawings.all ?? []).filter((d) => d.marks.length > 0);
+      const cast = all.length ? all : [drawings.hero, drawings.helper].filter((d): d is Drawing => !!d);
+      cast.forEach((d, i) => {
+        const l = new Living(d, this.frames);
+        l.alive = true;
+        l.size = d.kind === 'hero' ? 170 : 130;
+        l.x = 1100 + i * 190;
+        l.y = 930 - (i % 2) * 26;
+        l.facing = -1;
+        this.parade.push(l);
+      });
+    }
+    if (def.blot) {
+      const b = new Blot(936);
+      b.x = 500;
+      // asleep on top of his castle: the towers and the wall stay in sight underneath him
+      b.y = 150;
+      b.rx = 226;
+      b.ry = 104;
+      b.mood = 'asleep';
+      b.belly = '936';
+      this.blot = b;
+      // the hero and the helper watch from the foot of the hill
+      const place = (d: Drawing | undefined, x: number, size: number) => {
+        if (!d) return;
+        const l = new Living(d, this.frames);
+        l.size = size;
+        l.x = x;
+        l.y = 940;
+        l.look = { x: 500, y: 300 };
+        this.cast.push(l);
+      };
+      place(drawings.hero, 300, 170);
+      place(drawings.helper, 440, 110);
+    }
+  }
+
+  enter(stage: Stage): void {
+    const scope = stage.scope.child();
+    this.scope = scope;
+    this.frames.pagePx = stage.pagePixelScale;
+    const art = this.def.picture === 'castle' ? castleArt() : pageArt(this.def.picture);
+    this.layers = new RevealLayers(stage, art.props, 5);
+    if (this.def.ending) {
+      sfx('win');
+      void this.layers.revealAll(scope, 1600);
+    }
+    clearCaption();
+    void this.begin(scope);
+  }
+
+  private async begin(scope: Scope): Promise<void> {
+    if (this.def.drop) {
+      const d = this.dot;
+      d.on = true;
+      await scope.wait(350);
+      await scope.run(520, (k) => (d.y = -60 + k * 720), ease.inQuad);
+      sfx('pop');
+      await scope.run(140, (k) => {
+        d.sy = 1 - 0.45 * Math.sin(k * Math.PI);
+        d.sx = 1 + 0.35 * Math.sin(k * Math.PI);
+      });
+      await scope.run(360, (k) => (d.y = 660 - Math.sin(k * Math.PI) * 150));
+      await scope.run(420, (k) => {
+        d.x = PAGE_W / 2 + k * 640;
+        d.y = 660 - Math.sin(k * Math.PI) * 260;
+      });
+      d.on = false;
+    } else await scope.wait(500);
+    this.next();
+  }
+
+  /** On to the next line; after the last one the scene is over. */
+  next(): void {
+    if (this.over) return;
+    const n = this.at.peek() + 1;
+    const key = this.def.lines[n];
+    if (!key) {
+      this.finish();
+      return;
+    }
+    this.at.value = n;
+    say(key);
+    if (this.blot && n === 1 && this.scope) {
+      // the belly with its number swells a little when Stip points it out
+      const b = this.blot;
+      void this.scope.run(900, (k) => (b.sx = 1 + Math.sin(k * Math.PI) * 0.06));
+    }
+  }
+
+  finish(): void {
+    if (this.over) return;
+    this.over = true;
+    clearCaption();
+    this.onEnd();
+  }
+
+  tap(): void {
+    if (this.at.peek() >= 0) this.next();
+  }
+
+  exit(): void {
+    this.scope?.dispose();
+    this.scope = null;
+    this.layers = null;
+    this.frames.clear();
+  }
+
+  relayout(stage: Stage): void {
+    this.frames.pagePx = stage.pagePixelScale;
+    this.frames.clear();
+    this.layers?.rebuild(stage);
+  }
+
+  update(dt: number): void {
+    this.blot?.update(dt);
+    for (const l of this.cast) l.update(dt);
+    if (this.def.ending) {
+      this.t += dt;
+      if (this.blot) this.blot.color = `hsl(${Math.round(this.t / 14) % 360}, 82%, 60%)`;
+      // the parade walks from right to left and comes round again
+      const span = Math.max(1300, this.parade.length * 190 + 200);
+      for (const l of this.parade) {
+        l.update(dt);
+        l.x -= dt * 0.09;
+        if (l.x < -140) l.x += span;
+      }
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
+    this.layers?.draw(ctx);
+    this.blot?.draw(ctx);
+    for (const l of this.cast) l.draw(ctx, stage.pagePixelScale);
+    for (const l of this.parade) if (l.x < 1140) l.draw(ctx, stage.pagePixelScale);
+    const d = this.dot;
+    if (d.on) {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.scale(d.sx, d.sy);
+      ctx.fillStyle = C.coral;
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
