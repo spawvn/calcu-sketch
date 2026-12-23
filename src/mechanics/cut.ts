@@ -16,6 +16,7 @@ import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
 import { Blot } from '../scenes/art/blot';
+import { Eraser, RUBBER } from '../scenes/art/eraser';
 import { drawCard } from './props';
 
 export interface CutHooks {
@@ -74,7 +75,7 @@ const SCENE_W = 520;
 export class CutView {
   empty = true;
   private scene: DivisionScene | null = null;
-  private monster = new Blot(77);
+  private monster: Blot = new Blot(77);
   private pieces: Piece[] = [];
   private beds: Bed[] = [];
   private lumps: Lump[] = [];
@@ -87,7 +88,7 @@ export class CutView {
   ladderOpen = false;
   /** The colour inside the monster: the one this place lost. */
   colour: string = C.red;
-  /** The monster's own colour: ink, or mud for the Great Blot. */
+  /** The monster's own colour: ink, or rubber for the Evil Eraser. */
   ink: string = INK;
   /** True when the monster is only ink, without a face: its owner stands beside it (the Monster Workshop). */
   faceless = false;
@@ -128,8 +129,15 @@ export class CutView {
     this.key = '';
     this.away = 0;
     this.ink = INK;
+    if (this.monster instanceof Eraser) this.monster = new Blot(77);
     this.drops = [];
     this.hasRest = false;
+  }
+
+  /** The monster to cut is the Evil Eraser himself: the last sum of the story. What is cut off him is rubber. */
+  villain(): void {
+    this.monster = new Eraser(77);
+    this.ink = RUBBER;
   }
 
   // ---------- where things are ----------
@@ -744,14 +752,45 @@ export class CutView {
         ctx.strokeStyle = C.white;
         ctx.lineWidth = 3;
         ctx.setLineDash([7, 6]);
+        const block = m instanceof Eraser;
         s.notches.forEach((n, i) => {
           const x = m.x - m.rx + (n / left) * 2 * m.rx;
-          const h = m.ry * Math.sqrt(Math.max(0.05, 1 - ((x - m.x) / m.rx) ** 2));
-          ctx.beginPath();
-          ctx.moveTo(x, m.y - h);
-          ctx.lineTo(x, m.y + h);
-          ctx.stroke();
+          // a blot is round and a cut across it is shorter near its ends; a block of rubber is cut straight through
+          const h = block ? m.ry : m.ry * Math.sqrt(Math.max(0.05, 1 - ((x - m.x) / m.rx) ** 2));
+          if (block) {
+            // white does not show on rubber: the line is dark there, and white across the sleeve
+            const sleeve = [m.y + m.ry * 0.07, m.y + m.ry * 0.81] as const;
+            ctx.strokeStyle = C.ink;
+            ctx.beginPath();
+            ctx.moveTo(x, m.y - h);
+            ctx.lineTo(x, sleeve[0]);
+            ctx.moveTo(x, sleeve[1]);
+            ctx.lineTo(x, m.y + h);
+            ctx.stroke();
+            // faint, so that the number on the sleeve still reads through it
+            ctx.strokeStyle = 'rgba(255, 253, 246, 0.5)';
+            ctx.beginPath();
+            ctx.moveTo(x, sleeve[0]);
+            ctx.lineTo(x, sleeve[1]);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(x, m.y - h);
+            ctx.lineTo(x, m.y + h);
+            ctx.stroke();
+          }
           const up = s.notches.length > 4 && i % 2 ? 30 : 0;
+          if (block) {
+            // his horns stand where the numbers go: each number on a slip of paper
+            const wide = String(n).length * 15 + 12;
+            ctx.save();
+            ctx.setLineDash([]);
+            ctx.fillStyle = C.white;
+            ctx.globalAlpha *= 0.92;
+            roundRectPath(ctx, x - wide / 2, m.y - m.ry - 37 - up, wide, 29, 8);
+            ctx.fill();
+            ctx.restore();
+          }
           drawText(ctx, String(n), x, m.y - m.ry - 22 - up, {
             size: 25,
             weight: 700,
@@ -768,14 +807,28 @@ export class CutView {
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       ctx.fillStyle = this.ink;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 1.2, r, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // the cut face: the colour it swallowed shows inside
-      ctx.fillStyle = this.colour;
-      ctx.beginPath();
-      ctx.ellipse(-r * 0.86, 0, r * 0.26, r * 0.74, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (m instanceof Eraser) {
+        // a block cut off the Eraser, with the colour he rubbed out showing on the cut face
+        roundRectPath(ctx, -r * 1.2, -r * 0.86, r * 2.4, r * 1.72, r * 0.26);
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = this.colour;
+        ctx.fillRect(-r * 1.2, -r, r * 0.5, r * 2);
+        ctx.restore();
+        ctx.strokeStyle = C.ink;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.2, r, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // the cut face: the colour it swallowed shows inside
+        ctx.fillStyle = this.colour;
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.86, 0, r * 0.26, r * 0.74, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
       drawText(ctx, String(p.size), p.x + r * 0.12, p.y + 1, {
         size: Math.min(30, r * 0.8),

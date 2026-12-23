@@ -281,7 +281,7 @@ const tulipFields: PageDef[] = [
   }),
 ];
 
-/** 5. The Ink Castle: big splits, then three chunks, then the Great Blot himself: 936 : 4. */
+/** 5. The Ink Castle: big splits, then three chunks, then the Evil Eraser himself: 936 : 4. */
 const inkCastle: PageDef[] = [
   pageDef({
     id: 'c5p1',
@@ -335,7 +335,7 @@ const inkCastle: PageDef[] = [
     id: 'c5boss',
     chapter: 5,
     kind: 'boss',
-    theme: 'great-blot',
+    theme: 'evil-eraser',
     script: [
       ...repeat(4, { r: 'fact', op: 'mul' }),
       ...repeat(3, { r: 'fact', op: 'div' }),

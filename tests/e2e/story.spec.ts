@@ -69,11 +69,11 @@ test.describe('the story', () => {
     await expect.poll(() => screenName(page)).toBe('cover');
     await expect(page.getByTestId('cover-line')).toContainText('sketchbook');
 
-    // the adventure door: the Great Blot, then the map with the first page of the Polder waiting
+    // the adventure door: the Evil Eraser, then the map with the first page of the Polder waiting
     await page.getByTestId('door-adventure').click();
     await expect.poll(() => screenName(page)).toBe('scene');
     await fastForward(page, 1000);
-    await expect(page.getByTestId('caption')).toContainText('Great Blot');
+    await expect(page.getByTestId('caption')).toContainText('Evil Eraser');
     for (let i = 0; i < 4; i++) await page.getByTestId('scene-next').click();
     await expect.poll(() => screenName(page)).toBe('map');
     expect((await story(page)).next).toBe('c1p1');
@@ -452,7 +452,7 @@ test.describe('the story', () => {
         return s.parade.map((l) => l.x);
       });
     expect((await parade()).length).toBeGreaterThanOrEqual(2);
-    await expect(page.getByTestId('caption')).toContainText('Grote Klodder');
+    await expect(page.getByTestId('caption')).toContainText('Gemene Gum');
     // Everybody walks to the left, and whoever leaves on the left comes round again on the right. Measured over a
     // stretch of game time in one go: between two looks from outside a slow machine lets seconds pass, and the
     // first in the row may be round the back by then.
@@ -656,7 +656,7 @@ test.describe('the story', () => {
     const tricks = await page.evaluate(() => window.__cs.settings.value.tricks);
     await playPage(page);
     expect((await playState(page)).done).toBe(true);
-    // closed while the Great Blot is still shrinking
+    // closed while the Evil Eraser is still shrinking
     await page.reload();
     await settle(page);
     expect(await story(page)).toMatchObject({ ended: true, next: null });
@@ -666,7 +666,7 @@ test.describe('the story', () => {
     });
     await page.getByTestId('door-adventure').click();
     await expect.poll(() => screenName(page)).toBe('scene');
-    await expect(page.getByTestId('caption')).toContainText('Grote Klodder');
+    await expect(page.getByTestId('caption')).toContainText('Gemene Gum');
     for (let n = 0; n < 8 && (await screenName(page)) === 'scene'; n++) {
       await page.getByTestId('scene-next').click();
       await page.waitForTimeout(150);

@@ -2,7 +2,7 @@
 
 A drawing-and-maths adventure for the iPad, for children of about 9 to 10 (group 6 of Dutch primary school). It runs offline from the Home Screen, in Dutch or English.
 
-Scribbleland has lost its colour: the Great Blot slurped it all up. The player holds the Magic Pencil, draws a hero and a helper, and paints the land back page by page. Every sum paints a dab. Two verbs do the maths:
+Scribbleland has lost its colour: the Evil Eraser rubbed it all out. The player holds the Magic Pencil, draws a hero and a helper, and paints the land back page by page. Every sum paints a dab. Two verbs do the maths:
 
 - **Stamp** is multiplication: rows of the player's own drawing, the times tables to 10 × 10, then stacks of ten and a hundred, then split rows (`6 × 14`).
 - **Cut & Share** is division the way Dutch schools teach it (*splitsen*): an ink monster is cut into chunks that are easy to share, the shares are added up, and the written layout from the workbook fills in beside it (`156 : 4`).
@@ -17,7 +17,7 @@ The build is at <https://spawvn.github.io/calcu-sketch/>. On an iPad, open it in
 
 ## What is in it
 
-- A prologue and five places with four pages and a boss each: the Polder, the Canals, the Cheese Mountains, the Tulip Fields and the Ink Castle, where the Great Blot (936 on his belly) is cut down to size.
+- A prologue and five places with four pages and a boss each: the Polder, the Canals, the Cheese Mountains, the Tulip Fields and the Ink Castle, where the Evil Eraser (936 on his belly) is cut down to size.
 - The back pages: the Leftovers (remainders), a page of the day with a joke, and the Creature Club, where everything the player drew lives and learns tricks. After the story they also hold the Monster Workshop (draw a monster and cut it down to size), the Ink Tower (an endless climb, one sum a floor, no timer) and Stip's homework (find the line that is wrong and put it right).
 - A drawing studio (pen, marker, eraser, googly eyes, sixteen colours) and free pages. Drawings are kept as lines, so the game can redraw them, make them move and bring them to life. In the puppet workshop arms and legs are drawn as parts of their own, and the drawing walks and waves from real joints.
 - Sound effects and a quiet tune, both made in code. The tune is off until a grown-up switches it on.

@@ -10,7 +10,7 @@ import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
 import type { Key } from '../i18n';
 import { sfx } from '../platform/audio';
-import { Blot } from './art/blot';
+import { Eraser } from './art/eraser';
 import { castleArt } from './art/places';
 import { pageArt } from './art/polder';
 
@@ -20,15 +20,15 @@ export interface CutsceneDef {
   picture: string;
   /** Stip drops onto the page before he speaks. */
   drop?: boolean;
-  /** The Great Blot lies on the castle. */
-  blot?: boolean;
-  /** The ending: the castle in colour, the Blot small and in every colour, and a parade of the player's drawings. */
+  /** The Evil Eraser lies on the castle. */
+  villain?: boolean;
+  /** The ending: the castle in colour, the Eraser small and tame, and a parade of the player's drawings. */
   ending?: boolean;
 }
 
 export const CUTSCENES: Record<string, CutsceneDef> = {
   arrive: { lines: ['intro.1', 'intro.2', 'intro.3', 'intro.4'], picture: 'blank-page', drop: true },
-  blot: { lines: ['blot.1', 'blot.2', 'blot.3', 'blot.4'], picture: 'castle', blot: true },
+  eraser: { lines: ['eraser.1', 'eraser.2', 'eraser.3', 'eraser.4'], picture: 'castle', villain: true },
   ending: { lines: ['ending.1', 'ending.2', 'ending.3', 'ending.4'], picture: 'castle', ending: true },
 };
 
@@ -38,13 +38,12 @@ export class CutScene implements Scene {
   private scope: Scope | null = null;
   private layers: RevealLayers | null = null;
   private frames = new FrameCache();
-  private blot: Blot | null = null;
+  private villain: Eraser | null = null;
   private cast: Living[] = [];
   private dot = { x: PAGE_W / 2, y: -60, r: 30, on: false, sx: 1, sy: 1 };
   private over = false;
   /** The ending's parade: everything the player drew, walking past in a row that never ends. */
   readonly parade: Living[] = [];
-  private t = 0;
 
   constructor(
     readonly def: CutsceneDef,
@@ -52,14 +51,15 @@ export class CutScene implements Scene {
     private onEnd: () => void,
   ) {
     if (def.ending) {
-      // small, in every colour, and relieved
-      const b = new Blot(936);
+      // small, tame, and relieved
+      const b = new Eraser(936);
       b.x = 500;
-      b.y = 250;
+      b.y = 256;
       b.rx = 92;
-      b.ry = 62;
+      b.ry = 56;
       b.mood = 'giggle';
-      this.blot = b;
+      b.tamed = true;
+      this.villain = b;
       const all = (drawings.all ?? []).filter((d) => d.marks.length > 0);
       const cast = all.length ? all : [drawings.hero, drawings.helper].filter((d): d is Drawing => !!d);
       cast.forEach((d, i) => {
@@ -72,16 +72,16 @@ export class CutScene implements Scene {
         this.parade.push(l);
       });
     }
-    if (def.blot) {
-      const b = new Blot(936);
+    if (def.villain) {
+      const b = new Eraser(936);
       b.x = 500;
       // asleep on top of his castle: the towers and the wall stay in sight underneath him
-      b.y = 150;
-      b.rx = 226;
-      b.ry = 104;
+      b.y = 170;
+      b.rx = 220;
+      b.ry = 88;
       b.mood = 'asleep';
       b.belly = '936';
-      this.blot = b;
+      this.villain = b;
       // the hero and the helper watch from the foot of the hill
       const place = (d: Drawing | undefined, x: number, size: number) => {
         if (!d) return;
@@ -143,9 +143,9 @@ export class CutScene implements Scene {
     }
     this.at.value = n;
     say(key);
-    if (this.blot && n === 1 && this.scope) {
+    if (this.villain && n === 1 && this.scope) {
       // the belly with its number swells a little when Stip points it out
-      const b = this.blot;
+      const b = this.villain;
       void this.scope.run(900, (k) => (b.sx = 1 + Math.sin(k * Math.PI) * 0.06));
     }
   }
@@ -175,11 +175,9 @@ export class CutScene implements Scene {
   }
 
   update(dt: number): void {
-    this.blot?.update(dt);
+    this.villain?.update(dt);
     for (const l of this.cast) l.update(dt);
     if (this.def.ending) {
-      this.t += dt;
-      if (this.blot) this.blot.color = `hsl(${Math.round(this.t / 14) % 360}, 82%, 60%)`;
       // the parade walks from right to left and comes round again
       const span = Math.max(1300, this.parade.length * 190 + 200);
       for (const l of this.parade) {
@@ -192,7 +190,7 @@ export class CutScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
     this.layers?.draw(ctx);
-    this.blot?.draw(ctx);
+    this.villain?.draw(ctx);
     for (const l of this.cast) l.draw(ctx, stage.pagePixelScale);
     for (const l of this.parade) if (l.x < 1140) l.draw(ctx, stage.pagePixelScale);
     const d = this.dot;

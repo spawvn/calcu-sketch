@@ -239,7 +239,7 @@ test.describe('a bot plays the released story', () => {
         await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'false');
         await expect(page.getByTestId('caption')).toContainText(lang === 'nl' ? 'getekend' : 'being drawn');
       } else {
-        // the whole story is out: the Great Blot is cut down to size, the ending was shown, the map says so
+        // the whole story is out: the Evil Eraser is cut down to size, the ending was shown, the map says so
         expect(seen.ending).toBe(true);
         expect(now.ended).toBe(true);
         expect(now.next).toBeNull();

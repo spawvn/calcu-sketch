@@ -142,7 +142,7 @@ export interface StoryRun {
   log: LogEntry[];
 }
 
-/** Plays the whole story, prologue to the Great Blot, with one scripted child. */
+/** Plays the whole story, prologue to the Evil Eraser, with one scripted child. */
 export function playStory(profile: Profile, seed: number, keepLog = false): StoryRun {
   const rng = createRng(seed);
   const ctx: PlayContext = {

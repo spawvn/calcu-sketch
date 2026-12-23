@@ -9,7 +9,7 @@ import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 import type { Scope } from '../engine/tween';
 import { sfx } from '../platform/audio';
-import { Blot } from './art/blot';
+import { Eraser } from './art/eraser';
 import { detourNode, type MapNode, mapArt, mapNodes, ROW_Y } from './art/places';
 import { CHAPTER_COLOUR } from './art/polder';
 
@@ -24,8 +24,7 @@ export class MapScene implements Scene {
   private layers: RevealLayers | null = null;
   private frames = new FrameCache();
   private hero: Living;
-  private blot = new Blot(936);
-  private rainbow = false;
+  private villain = new Eraser(936);
   private time = 0;
 
   constructor(
@@ -51,21 +50,22 @@ export class MapScene implements Scene {
       this.nodes.find((n) => n.id === news?.from) ?? this.current ?? last ?? (this.nodes[0] as MapNode);
     this.hero.x = at.x - 52;
     this.hero.y = at.y + 26;
-    const b = this.blot;
+    const b = this.villain;
     b.x = 800;
-    b.y = 40;
-    b.rx = 92;
-    b.ry = 44;
+    // on top of his castle, horns and all inside the page
+    b.y = 58;
+    b.rx = 80;
+    b.ry = 32;
     b.mood = 'asleep';
     b.belly = '936';
     if (story.ended) {
-      // cut down to size: small, awake, and every colour in turn
+      // cut down to size: small, tame, and laughing
       b.rx = 56;
-      b.ry = 36;
-      b.y = 52;
+      b.ry = 34;
+      b.y = 56;
       b.mood = 'giggle';
       b.belly = '';
-      this.rainbow = true;
+      b.tamed = true;
     }
   }
 
@@ -114,13 +114,12 @@ export class MapScene implements Scene {
   update(dt: number): void {
     this.time += dt;
     this.hero.update(dt);
-    this.blot.update(dt);
-    if (this.rainbow) this.blot.color = `hsl(${Math.round(this.time / 14) % 360}, 82%, 60%)`;
+    this.villain.update(dt);
   }
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
     this.layers?.draw(ctx);
-    this.blot.draw(ctx);
+    this.villain.draw(ctx);
     // the road
     ctx.save();
     ctx.strokeStyle = C.ink;

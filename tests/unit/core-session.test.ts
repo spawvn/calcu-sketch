@@ -656,7 +656,7 @@ describe('divisions on a page', () => {
     expect(factOf(d.learner, 'd:12:4').goes).toEqual([2]);
   });
 
-  it('the Great Blot ends with 936 : 4, held back until the last dab', () => {
+  it('the Evil Eraser ends with 936 : 4, held back until the last dab', () => {
     const d = finish(open('c5boss', knowsTables(), 4));
     const problems = problemsOf(d);
     expect(problems.at(-1)?.problem).toBe('sp:936:4');
