@@ -42,7 +42,7 @@ test.describe('the music', () => {
     await page.evaluate(() => window.__cs.go({ name: 'parent' }));
     const button = page.getByTestId('set-music');
     await expect(button).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByTestId('music-why')).toContainText('geluisterd');
+    await expect(page.getByTestId('music-why')).toContainText('gehoord');
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(async () => (await music(page)).scheduled).toBeGreaterThan(0);
