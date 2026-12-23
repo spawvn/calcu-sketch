@@ -73,19 +73,6 @@ const slot = (op: Op): string | null => {
   return `${op.store}:${op.key}`;
 };
 
-/** Drops writes that a later one in the same list makes pointless, keeping the order of the rest. */
-function latest(ops: readonly Op[]): Op[] {
-  const last = new Map<string, number>();
-  ops.forEach((op, i) => {
-    const s = slot(op);
-    if (s) last.set(s, i);
-  });
-  return ops.filter((op, i) => {
-    const s = slot(op);
-    return s === null || last.get(s) === i;
-  });
-}
-
 const newGameId = (): string => {
   const bytes = new Uint8Array(9);
   globalThis.crypto.getRandomValues(bytes);
@@ -102,6 +89,14 @@ export class Store {
   private pending = new Set<Promise<unknown>>();
   /** Writes that did not land. They go out again, first, with the next write. */
   private owed: Op[] = [];
+  /**
+   * The order in which writes were asked for. Two writes can be on their way at once and fail or land in
+   * either order, so "which is newer" is never read from where a write stands in a list.
+   */
+  private asked = new WeakMap<Op, number>();
+  private count = 0;
+  /** For every drawing and every value: the newest write of it that is on disk. */
+  private landed = new Map<string, number>();
   /** True when the browser has taken the connection away: the next use opens a new one. */
   private lost = false;
   private reopening: Promise<void> | null = null;
@@ -235,20 +230,50 @@ export class Store {
   }
 
   /**
+   * Of several writes of the same drawing or value, keeps the one asked for last, and none at all when a
+   * newer one is on disk already. Log lines are all kept. What is left stands in the order it was asked for.
+   */
+  private newest(ops: readonly Op[]): Op[] {
+    const when = (op: Op): number => this.asked.get(op) ?? 0;
+    const top = new Map<string, number>();
+    for (const op of ops) {
+      const s = slot(op);
+      if (s) top.set(s, Math.max(top.get(s) ?? 0, when(op)));
+    }
+    return ops
+      .filter((op, i) => {
+        const s = slot(op);
+        if (s === null) return ops.indexOf(op) === i;
+        return when(op) === top.get(s) && when(op) > (this.landed.get(s) ?? 0) && ops.indexOf(op) === i;
+      })
+      .sort((a, b) => when(a) - when(b));
+  }
+
+  /** These writes are on disk. */
+  private haveLanded(ops: readonly Op[]): void {
+    for (const op of ops) {
+      const s = slot(op);
+      if (s) this.landed.set(s, Math.max(this.landed.get(s) ?? 0, this.asked.get(op) ?? 0));
+    }
+  }
+
+  /**
    * One write, sent off whole, together with anything still owed from a write that failed. Never rejects:
    * what does not land is owed, and `onWrite` hears about it.
    */
   private write(ops: Op[]): Promise<void> {
     if (this.readOnly) return Promise.resolve();
+    for (const op of ops) if (!this.asked.has(op)) this.asked.set(op, ++this.count);
     const before = this.owed;
     this.owed = [];
-    const all = latest([...before, ...ops]);
+    const all = this.newest([...before, ...ops]);
     if (all.length === 0) return Promise.resolve();
     const fresh = all.filter((op) => ops.includes(op));
     const stale = all.filter((op) => !ops.includes(op));
-    // what is owed from before goes first again; anything that failed meanwhile is newer and stays behind it
+    // Whatever failed meanwhile joins the debt. Which copy of a thing is the newer one is decided by when it
+    // was asked for, and a copy older than what is on disk by now is dropped.
     const owe = (list: readonly Op[], e: unknown) => {
-      this.owed = latest([...list, ...this.owed]);
+      this.owed = this.newest([...list, ...this.owed]);
       this.onWrite?.(false, e);
     };
     const attempt = (list: readonly Op[]): Promise<void> => {
@@ -261,12 +286,20 @@ export class Store {
       }
     };
     const done = attempt(all).then(
-      () => this.onWrite?.(this.owed.length === 0),
+      () => {
+        this.haveLanded(all);
+        // a debt made meanwhile may hold an older copy of what has just landed
+        this.owed = this.newest(this.owed);
+        this.onWrite?.(this.owed.length === 0);
+      },
       (e: unknown) => {
         if (stale.length === 0 || fresh.length === 0) return owe(all, e);
         // perhaps it is the old debt that cannot be written: new work does not wait behind it
         return attempt(fresh).then(
-          () => owe(stale, e),
+          () => {
+            this.haveLanded(fresh);
+            owe(stale, e);
+          },
           (again: unknown) => owe(all, again),
         );
       },

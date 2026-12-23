@@ -6,6 +6,7 @@ import { type Drawing, isEmpty } from '../draw/model';
 import type { Scene, Stage } from '../engine/stage';
 import { type Key, t } from '../i18n';
 import { sfx } from '../platform/audio';
+import { taps } from '../platform/taps';
 import { ClubScene } from '../scenes/club';
 import { CoverScene } from '../scenes/cover';
 import { CUTSCENES, CutScene, type CutsceneDef } from '../scenes/cutscene';
@@ -31,7 +32,7 @@ import { resolvePage, story } from './game';
 import { greetHomework, openHomework } from './homework';
 import { type Screen, screen } from './nav';
 import { allDrawings, ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
-import { say } from './talk';
+import { hush, say } from './talk';
 
 export interface Showing {
   screen: Screen;
@@ -144,6 +145,9 @@ export function runScreens(stage: Stage): void {
   effect(() => {
     const s = screen.value;
     untracked(() => {
+      // whoever was talking on the screen that is left stops, and a tap meant for it presses nothing here
+      hush();
+      taps.screenChanged();
       const scene = makeScene(s);
       const sheet = sheetOf(s);
       const turn = last !== null && sheet !== last;

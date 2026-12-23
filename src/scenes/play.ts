@@ -45,6 +45,7 @@ import { type ShareHooks, ShareView } from '../mechanics/share';
 import { SplitView } from '../mechanics/split';
 import { type StampHooks, StampView } from '../mechanics/stamp';
 import { sfx } from '../platform/audio';
+import { awakeNow } from '../platform/awake';
 import { Blot } from './art/blot';
 import { Eraser, RUBBER } from './art/eraser';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
@@ -560,7 +561,7 @@ export class PlayScene implements Scene {
   }
 
   private ready(): void {
-    this.shownAt = performance.now();
+    this.shownAt = awakeNow();
     this.busy.value = false;
   }
 
@@ -873,7 +874,7 @@ export class PlayScene implements Scene {
     if (text === '' && !v.shown) return;
     const typed = text === '' ? v.expected : Number(text);
     this.pulse.value = false;
-    void this.play(giveAnswer(typed, PlayScene.answerMs ?? performance.now() - this.shownAt));
+    void this.play(giveAnswer(typed, PlayScene.answerMs ?? awakeNow() - this.shownAt));
   }
 
   /** The scratch paper was opened: the maths core keeps count of the tools used. */
@@ -924,12 +925,12 @@ export class PlayScene implements Scene {
   private async play(events: PlayEvent[]): Promise<void> {
     if (!events.length) return;
     this.busy.value = true;
-    const t0 = performance.now();
+    const t0 = awakeNow();
     for (const e of events) {
       if (!this.scope) return;
       await this.act(e, this.scope);
     }
-    addMathsTime(performance.now() - t0);
+    addMathsTime(awakeNow() - t0);
     if (this.done.peek() || !this.scope) return;
     if (this.pendingStep) {
       this.pendingStep = false;

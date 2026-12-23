@@ -106,6 +106,7 @@ export function Pages() {
                   fill="#fff3b0"
                   label={t('pages.wake')}
                   testid={`page-wake-${i}`}
+                  onLift
                   onPress={() => go({ name: 'play', page: 'mini', wake: d.id })}
                 >
                   <Icon name="life" size={28} />
@@ -118,6 +119,7 @@ export function Pages() {
                 r={10}
                 label={t('pages.share')}
                 testid={`page-share-${i}`}
+                onLift
                 onPress={() => void sharePicture(d)}
               >
                 <Icon name="share" size={28} />

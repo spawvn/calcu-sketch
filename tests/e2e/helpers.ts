@@ -79,6 +79,8 @@ interface Hooks {
     listDrawings(): Promise<{ id: string; kind: string; alive?: boolean; marks: unknown[] }[]>;
   } | null;
   setAnswerMs(ms: number | null): void;
+  /** How long after a tap that changed the screen a second tap on the same spot is dropped. 0 under a test. */
+  setEchoMs(ms: number): void;
   showing: { value: { screen: { name: string }; scene: Record<string, unknown> } | null };
 }
 
