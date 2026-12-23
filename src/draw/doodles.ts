@@ -385,10 +385,63 @@ export function nameDoodle(seed: number | string = 'name'): Doodle {
   };
 }
 
+/** A little sailing boat, for the canals. */
+export function boat(seed: number | string = 'boat'): Doodle {
+  const rng = createRng(seed);
+  const hull: Pt[] = [
+    [240, 560],
+    [760, 560],
+    [670, 690],
+    [330, 690],
+  ];
+  const sail: Pt[] = [
+    [516, 300],
+    [700, 520],
+    [516, 520],
+  ];
+  const mast: Pt[] = [
+    [500, 560],
+    [500, 270],
+  ];
+  return {
+    marks: [
+      scribble(rng, hull, 2, 34, 0.1),
+      scribble(rng, sail, 3, 30, 0.9),
+      loop(rng, hull, INK, 11),
+      line(rng, mast, 'pen', INK, 11),
+      loop(rng, sail, INK, 10),
+    ],
+    move: 'float',
+  };
+}
+
+/** A fat little fish. */
+export function fish(seed: number | string = 'fish'): Doodle {
+  const rng = createRng(seed);
+  const body = blobRing(rng, 470, 500, 200, 118, 0.04);
+  const tail: Pt[] = [
+    [650, 500],
+    [800, 400],
+    [800, 600],
+  ];
+  return {
+    marks: [
+      scribble(rng, body, 4, 34, 0.4),
+      scribble(rng, tail, 4, 30, 0.4),
+      loop(rng, body, INK, 11),
+      loop(rng, tail, INK, 10),
+      eye(370, 470, 24),
+    ],
+    move: 'wiggle',
+  };
+}
+
 /** The built-in doodle for a prompt of the adventure, or a creature when the prompt has none of its own. */
 export function doodleFor(id: string, seed: number | string = id): Doodle {
   if (id === 'hero') return hero(seed);
   if (id === 'name') return nameDoodle(seed);
+  if (id === 'c2.boat') return boat(seed);
+  if (id === 'c2.fish') return fish(seed);
   return creature(seed);
 }
 

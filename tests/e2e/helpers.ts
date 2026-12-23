@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { RELEASED } from '../../src/content/release';
 
 /** Collects page errors so a test can assert there were none. */
 export function watchErrors(page: Page): string[] {
@@ -205,6 +206,15 @@ export const marksOf = (page: Page): Promise<Record<string, unknown>[]> =>
     };
     return scene.drawing.marks;
   });
+
+/** The story pages of the chapters the release list opens, in order, detours left out. */
+export const releasedPages = (): string[] =>
+  RELEASED.chapters
+    .filter((c) => c > 0)
+    .flatMap((c) => [`c${c}p1`, `c${c}p2`, `c${c}p3`, `c${c}p4`, `c${c}boss`]);
+
+/** The first chapter the release list does not open yet (6 when the whole story is out). */
+export const firstClosedChapter = (): number => Math.max(...RELEASED.chapters) + 1;
 
 /** What the play screen shows right now. */
 export const playState = (page: Page) =>

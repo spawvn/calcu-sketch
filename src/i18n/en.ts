@@ -184,6 +184,26 @@ export const en = {
   'page.mini.intro': 'Three sums, and your drawing wakes up!',
   'page.mini.done': "It's alive! Look, it is blinking at you.",
   'play.resume': 'On we go, right where we stopped.',
+  'page.c2p1.intro':
+    'The canals are grey. Ink monsters have gulped down all the blue! Share their ink fairly between the boats.',
+  'page.c2p2.intro': 'On the bridge, sums belong together: first stamp, then share fairly.',
+  'page.c2p3.intro': 'The lock only lets full boats through. How many boats do we need?',
+  'page.c2p4.intro': 'The floating market! Everything goes fast here: times and divided by, all mixed up.',
+  'page.c2boss.intro':
+    'There floats Captain Splash. He keeps all the blue as his own bath water! Share it out fairly.',
+  'page.c2detour.intro': 'A little detour under the bridges, to practise the tricky ones.',
+  'boss.plons.wakes': 'Hey, my bath! … Oh well, sharing fairly is quite nice too.',
+  'boss.plons.done':
+    'The bath is empty and the Canals are blue again! And the rubber duck? It was the real captain all along.',
+  'prompt.sharing': 'Share {x} fairly between {y} boats. How much does each boat get?',
+  'prompt.measuring': 'Every boat takes {y}. How many boats are needed for {x}?',
+  'prompt.sharing.see':
+    '{x} shared fairly between {y} boats. Tap the monster to deal it out and count what each boat gets.',
+  'prompt.measuring.see': 'Every boat takes {y}. Tap to fill a boat and count how many boats come.',
+  'play.wrong.shareTooSmall': 'There is still ink in the monster! There is room for more.',
+  'play.wrong.shareTooBig': 'The ink runs out before everything is full. That is too much.',
+  'studio.c2p1': 'The ink has to go out on the canal. Draw a boat!',
+  'studio.c2p3': 'What swims in the canal? Draw a fish!',
 } as const;
 
 export type Key = keyof typeof en;

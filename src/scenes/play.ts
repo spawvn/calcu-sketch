@@ -23,6 +23,7 @@ import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
 import { type Key, tableOf } from '../i18n';
+import { type ShareHooks, ShareView } from '../mechanics/share';
 import { type StampHooks, StampView } from '../mechanics/stamp';
 import { sfx } from '../platform/audio';
 import { Blot } from './art/blot';
@@ -50,6 +51,40 @@ const WRONG: Partial<Record<ErrorType, Key>> = {
   added: 'play.wrong.added',
   nextDoor: 'play.wrong.nextDoor',
   offByFew: 'play.wrong.offByFew',
+  shareTooSmall: 'play.wrong.shareTooSmall',
+  shareTooBig: 'play.wrong.shareTooBig',
+};
+
+/** Slips with a line of their own, which says more than "too much" or "too little". */
+const SLIPS: ReadonlySet<ErrorType> = new Set(['swapped', 'lostZero', 'extraZero']);
+
+/** The times sum whose picture stays beside a division of the same family: `m:6:7`. */
+function familyOf(item: string | null | undefined): { rows: number; perRow: number } | null {
+  const m = item ? /^m:(\d+):(\d+)$/.exec(item) : null;
+  return m ? { rows: Number(m[1]), perRow: Number(m[2]) } : null;
+}
+
+/** The boss of each chapter: what he looks like while the page is played, and what is said when he gives in. */
+const BOSSES: Record<
+  number,
+  { color: string; snores: boolean; wakes: Key; done: Key; rx: number; ry: number }
+> = {
+  1: {
+    color: C.violetDark,
+    snores: true,
+    wakes: 'boss.snurk.wakes',
+    done: 'play.done.boss',
+    rx: 250,
+    ry: 78,
+  },
+  2: {
+    color: C.blueDark,
+    snores: false,
+    wakes: 'boss.plons.wakes',
+    done: 'boss.plons.done',
+    rx: 170,
+    ry: 74,
+  },
 };
 
 interface Spot {
@@ -107,6 +142,8 @@ export interface PlayDrawings {
   stamp: Drawing;
   /** A still picture from the player's own pages that this page brings to life. */
   wake?: Drawing | null;
+  /** What the ink of a small monster is shared out to: the player's boat. Defaults to the stamp. */
+  boat?: Drawing;
 }
 
 export class PlayScene implements Scene {
@@ -134,6 +171,15 @@ export class PlayScene implements Scene {
 
   readonly page: PageDef;
   readonly stamp: StampView;
+  /** Cut & Share for small monsters. */
+  share: ShareView;
+  /** Which verb the sum in hand uses. */
+  private mech: 'stamp' | 'share' = 'stamp';
+  private shareHooks: ShareHooks = {
+    lump: (n) => sfx('stamp', n),
+    boat: (n) => sfx('row', n - 1),
+    tumble: () => sfx('tumble'),
+  };
   private frames = new FrameCache();
   private scope: Scope | null = null;
   private layers: RevealLayers | null = null;
@@ -145,6 +191,7 @@ export class PlayScene implements Scene {
     return CHAPTER_COLOUR[this.page.chapter] ?? C.coral;
   }
 
+  private bossLook: (typeof BOSSES)[number] | undefined;
   /** The drawing a mini page wakes up. */
   private sleeper: Living | null = null;
   private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
@@ -174,6 +221,7 @@ export class PlayScene implements Scene {
     }
     this.stamp = new StampView(this.frames, drawings.stamp, AREA);
     this.stamp.clear();
+    this.share = new ShareView(this.frames, drawings.boat ?? drawings.stamp, AREA);
     this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
     this.helper = new Living(drawings.helper, this.frames);
     if (this.hero) {
@@ -185,14 +233,16 @@ export class PlayScene implements Scene {
     this.helper.x = 912;
     this.helper.y = 1006;
     this.helper.facing = -1;
-    if (this.page.kind === 'boss' && this.page.chapter === 1) {
-      const b = new Blot(11);
+    const bossLook = this.page.kind === 'boss' ? BOSSES[this.page.chapter] : undefined;
+    if (bossLook) {
+      const b = new Blot(11 * this.page.chapter);
       b.x = 500;
       b.y = 160;
-      b.rx = 250;
-      b.ry = 78;
-      b.color = C.violetDark;
-      b.mood = 'asleep';
+      b.rx = bossLook.rx;
+      b.ry = bossLook.ry;
+      b.color = bossLook.color;
+      b.mood = bossLook.snores ? 'asleep' : 'grumpy';
+      this.bossLook = bossLook;
       this.boss = b;
       this.snore.x = b.x + b.rx * 0.7;
       this.snore.y = b.y - 10;
@@ -281,6 +331,35 @@ export class PlayScene implements Scene {
     this.hint.value = null;
     // A times sum always has its ground, even when no picture is shown before the answer: the typed number
     // is acted out on it afterwards.
+    if (v?.kind === 'fact' && v.x !== null && v.y !== null && v.problem.startsWith('d:')) {
+      // a division fact is a small monster: x shared by y
+      this.stamp.clear();
+      this.mech = 'share';
+      const meaning =
+        v.picture === 'sharing' || v.picture === 'measuring' ? v.picture : this.page.pictures.div;
+      this.share.setup({
+        whole: v.x,
+        by: v.y,
+        meaning,
+        support: v.support ?? 'bare',
+        hand: v.tools.includes('hand'),
+        strip: v.strip,
+        family: familyOf(v.beside),
+      });
+      if (v.support !== 'bare') {
+        this.prompts++;
+        const byHand = v.support === 'see' && v.tools.includes('hand');
+        say(
+          byHand ? `prompt.${meaning}.see` : `prompt.${meaning}`,
+          { x: v.x, y: v.y },
+          'stip',
+          this.prompts > 2 && v.support !== 'see',
+        );
+      }
+      return;
+    }
+    this.share.clear();
+    this.mech = 'stamp';
     if (v?.kind !== 'fact' || v.x === null || v.y === null || !v.problem.startsWith('m:')) {
       this.stamp.clear();
       return;
@@ -364,6 +443,10 @@ export class PlayScene implements Scene {
     const scope = this.scope;
     if (!scope || this.busy.peek()) return;
     const v = this.card.peek();
+    if (v && this.mech === 'share' && this.share.hand(scope, x, y, this.shareHooks)) {
+      markTool('hand');
+      return;
+    }
     if (v && this.stamp.handStamp(scope, x, y, this.hooks, v.firstStamp)) {
       markTool('hand');
       if (v.firstStamp && this.stamp.handLeft === 0) {
@@ -404,14 +487,14 @@ export class PlayScene implements Scene {
         this.verdict.value = 'right';
         this.mood.value = 'wow';
         sfx('right');
-        const pictured = !this.stamp.empty;
-        if (pictured) await this.stamp.playRight(scope, this.hooks);
+        const pictured = this.pictured;
+        if (pictured) await this.actRight(scope);
         if (this.boss) await this.tickle(e.typed, scope);
         this.rights++;
         if (this.rights % 3 === 1) sayFresh(YES);
         if (this.rights % 2 === 0) void this.helper.react(scope, 'cheer');
         else void (this.hero ?? this.helper).react(scope, 'cheer');
-        if (pictured) await this.stamp.runOff(scope);
+        if (pictured) await this.actLeave(scope, true);
         else await scope.wait(450);
         this.mood.value = 'happy';
         break;
@@ -436,19 +519,24 @@ export class PlayScene implements Scene {
         this.mood.value = 'oops';
         sfx('wrong');
         const v = this.card.peek();
-        const pictured = !this.stamp.empty && e.step === 'fact';
-        if (pictured) {
+        const pictured = this.pictured && e.step === 'fact';
+        if (pictured && this.mech === 'share') {
+          await this.share.playWrong(scope, e.actOut, e.typed, this.shareHooks);
+        } else if (pictured) {
           if (e.actOut === 'tooFew') await this.stamp.playTooFew(scope, e.typed, this.hooks);
           else if (e.actOut === 'tooMany') await this.stamp.playTooMany(scope, e.typed, this.hooks);
           else await this.stamp.playWild(scope, this.hooks);
         } else this.shake.value++;
-        const text = say(WRONG[e.error] ?? 'play.wrong.other', {
+        // what was just acted out is what Stip talks about, unless the slip has a name of its own
+        const seen = pictured && this.mech === 'share' && !SLIPS.has(e.error) ? WRONG[e.actOut] : undefined;
+        const text = say(seen ?? WRONG[e.error] ?? 'play.wrong.other', {
           typed: e.typed,
           x: v?.x ?? 0,
           y: v?.y ?? 0,
         });
         await this.beat(readingMs(text));
-        if (pictured) await this.stamp.walkOff(scope);
+        if (pictured && this.mech === 'share') await this.share.again(scope);
+        else if (pictured) await this.stamp.walkOff(scope);
         this.refresh();
         this.mood.value = 'happy';
         break;
@@ -461,7 +549,8 @@ export class PlayScene implements Scene {
         say(lines.length ? 'play.hint.lead' : 'play.hint.none');
         const v = this.card.peek();
         const rows = v?.x ? anchorRows(e.move, v.x) : 0;
-        if (!this.stamp.empty && rows > 0) await this.stamp.showTints(scope, rows, this.hooks);
+        if (this.mech === 'stamp' && !this.stamp.empty && rows > 0)
+          await this.stamp.showTints(scope, rows, this.hooks);
         this.refresh();
         break;
       }
@@ -493,14 +582,14 @@ export class PlayScene implements Scene {
         this.refresh();
         const v = this.card.peek();
         const text = say('play.shown', { sum: sumText(v?.tokens ?? [], e.expected), answer: e.expected });
-        if (!this.stamp.empty) await this.stamp.playRight(scope, this.hooks);
+        if (this.pictured) await this.actRight(scope);
         else await this.beat(readingMs(text) * 0.5);
         break;
       }
       case 'completed':
         this.typed.value = String(e.written);
         this.verdict.value = 'right';
-        if (!this.stamp.empty) await this.stamp.runOff(scope);
+        if (this.pictured) await this.actLeave(scope, true);
         else await scope.wait(400);
         break;
       case 'easeOff': {
@@ -533,12 +622,14 @@ export class PlayScene implements Scene {
     this.card.value = null;
     this.hint.value = null;
     this.stamp.clear();
+    this.share.clear();
+    this.mech = 'stamp';
     this.mood.value = 'wow';
     if (this.boss) await this.bossWakes(scope);
     if (this.sleeper) await this.wakes(this.sleeper, scope);
     sfx('win');
     const own = `page.${this.page.id}.done`;
-    say(this.boss ? 'play.done.boss' : own in tableOf('en') ? (own as Key) : 'play.done');
+    say(this.bossLook ? this.bossLook.done : own in tableOf('en') ? (own as Key) : 'play.done');
     void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
     // on a mini page the woken drawing has the page to itself
@@ -546,6 +637,24 @@ export class PlayScene implements Scene {
     this.bits.confetti(CONFETTI);
     await this.layers?.revealAll(scope, 1500);
     this.done.value = { cutShort };
+  }
+
+  // ---------- the two verbs ----------
+
+  /** True when the sum in hand has a picture on the page that can act a number out. */
+  private get pictured(): boolean {
+    return this.mech === 'share' ? !this.share.empty : !this.stamp.empty;
+  }
+
+  private actRight(scope: Scope): Promise<void> {
+    return this.mech === 'share'
+      ? this.share.playRight(scope, this.shareHooks)
+      : this.stamp.playRight(scope, this.hooks);
+  }
+
+  private actLeave(scope: Scope, happy: boolean): Promise<void> {
+    if (this.mech === 'share') return this.share.leave(scope, happy);
+    return happy ? this.stamp.runOff(scope) : this.stamp.walkOff(scope);
   }
 
   // ---------- bring to life ----------
@@ -585,11 +694,18 @@ export class PlayScene implements Scene {
   private async tickle(product: number, scope: Scope): Promise<void> {
     const b = this.boss;
     if (!b) return;
+    const before = b.mood;
     b.mood = 'giggle';
-    this.snore.text = `z z … ${product} …`;
+    if (this.bossLook?.snores) this.snore.text = `z z … ${product} …`;
+    else {
+      // every share drains a bucket of the bath he sits in
+      b.ry = Math.max(40, b.ry - 3);
+      b.y += 2;
+      this.bits.splash(b.x + (this.rights % 2 ? 150 : -150), b.y + 60, C.blue, 12, 1.3);
+    }
     await scope.run(520, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 3) * 0.08));
     b.sy = 1;
-    b.mood = 'asleep';
+    b.mood = before;
   }
 
   private async bossWakes(scope: Scope): Promise<void> {
@@ -597,7 +713,7 @@ export class PlayScene implements Scene {
     if (!b) return;
     b.mood = 'giggle';
     sfx('wake');
-    const text = say('boss.snurk.wakes');
+    const text = say(this.bossLook?.wakes ?? 'boss.snurk.wakes');
     await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
     b.mood = 'awake';
     await this.beat(readingMs(text));
@@ -617,6 +733,7 @@ export class PlayScene implements Scene {
 
   update(dt: number): void {
     this.stamp.update(dt);
+    this.share.update(dt);
     this.hero?.update(dt);
     this.helper.update(dt);
     this.sleeper?.update(dt);
@@ -642,6 +759,7 @@ export class PlayScene implements Scene {
     }
     this.sleeper?.draw(ctx, stage.pagePixelScale);
     this.stamp.draw(ctx, stage.pagePixelScale);
+    this.share.draw(ctx, stage.pagePixelScale);
     this.helper.draw(ctx, stage.pagePixelScale);
     this.hero?.draw(ctx, stage.pagePixelScale);
     this.bits.draw(ctx);

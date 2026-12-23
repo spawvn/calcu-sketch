@@ -1,6 +1,8 @@
 /** The pictures behind the pages of the prologue and the Polder. Each is drawn twice by the page: grey, and in colour. */
+
 import { createRng } from '../../core/rng';
 import { C, type Pt, Sketcher } from '../../engine/sketch';
+import { CANAL_THEMES } from './canals';
 import { Art } from './scenery';
 
 const HZ = 236;
@@ -178,6 +180,7 @@ const THEMES: Record<string, (art: Art) => void> = {
   windmill,
   snurk,
   'shortcut-polder': detour,
+  ...CANAL_THEMES,
 };
 
 /** The picture for a page's theme. A theme without a picture of its own gets the meadow. */

@@ -104,6 +104,8 @@ export function openAdventure(): boolean {
 export const PAGE_DRAWINGS: Record<string, { id: string; kind: DrawingKind; prompt: Key }> = {
   c1p2: { id: 'c1.spot', kind: 'prop', prompt: 'studio.c1p2' },
   c1p3: { id: 'c1.vegetable', kind: 'prop', prompt: 'studio.c1p3' },
+  c2p1: { id: 'c2.boat', kind: 'prop', prompt: 'studio.c2p1' },
+  c2p3: { id: 'c2.fish', kind: 'prop', prompt: 'studio.c2p3' },
 };
 
 /** Into a page from the map: through the studio first when the page asks for a drawing it does not have yet. */

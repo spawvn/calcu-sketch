@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
-import { open, playPage, screenName, speedUp, watchErrors } from './helpers';
+import {
+  firstClosedChapter,
+  open,
+  playPage,
+  releasedPages,
+  screenName,
+  speedUp,
+  watchErrors,
+} from './helpers';
 
 /**
  * A bot plays the story as far as the release list goes. No page may be impossible to finish, whoever plays.
@@ -13,7 +21,7 @@ async function playChapters(
   const played: string[] = [];
   await page.getByTestId('door-adventure').click();
   await expect.poll(() => screenName(page)).toBe('map');
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     const next = page.getByTestId('map-next');
     if ((await next.count()) === 0 || (await next.getAttribute('data-open')) !== 'true') break;
     played.push((await next.getAttribute('data-page')) ?? '?');
@@ -33,7 +41,9 @@ async function playChapters(
 }
 
 test.describe('a bot plays the released story', () => {
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
+  const story = (played: string[]) => played.filter((p) => !p.endsWith('detour'));
+  const closed = firstClosedChapter();
 
   for (const lang of ['nl', 'en'] as const) {
     test(`always right, in ${lang === 'nl' ? 'Dutch' : 'English'}: every page ends, the boss wakes, the next place waits`, async ({
@@ -45,16 +55,19 @@ test.describe('a bot plays the released story', () => {
       await speedUp(page);
       const lines: string[] = [];
       const played = await playChapters(page, (e) => e, lines);
-      expect(played.slice(0, 5)).toEqual(['c1p1', 'c1p2', 'c1p3', 'c1p4', 'c1boss']);
+      // every released page was played, in order; a detour may come between two places
+      expect(story(played)).toEqual(releasedPages());
       // after the third page of the day Stip yawns and suggests keeping the rest for tomorrow; it is only a suggestion
       expect(lines[2]).toContain(lang === 'nl' ? 'morgen' : 'tomorrow');
       expect(lines[0]).not.toContain(lang === 'nl' ? 'morgen' : 'tomorrow');
-      const story = await page.evaluate(() => window.__cs.game.story.value);
-      expect(story.done).toContain('c1boss');
-      // chapter 2 is not released: the map says so and its first page cannot be entered
-      expect(story.next).toBe('c2p1');
-      await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'false');
-      await expect(page.getByTestId('caption')).toContainText(lang === 'nl' ? 'getekend' : 'being drawn');
+      const now = await page.evaluate(() => window.__cs.game.story.value);
+      expect(now.done).toContain(`c${closed - 1}boss`);
+      if (closed <= 5) {
+        // the next place is not released: the map says so and its first page cannot be entered
+        expect(now.next).toBe(`c${closed}p1`);
+        await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'false');
+        await expect(page.getByTestId('caption')).toContainText(lang === 'nl' ? 'getekend' : 'being drawn');
+      }
       expect(errors).toEqual([]);
     });
   }
@@ -66,9 +79,9 @@ test.describe('a bot plays the released story', () => {
     await speedUp(page);
     // every third number is off by one, every seventh is wildly off
     const played = await playChapters(page, (e, n) => (n % 7 === 6 ? e * 9 + 50 : n % 3 === 2 ? e + 1 : e));
-    expect(played.slice(0, 5)).toEqual(['c1p1', 'c1p2', 'c1p3', 'c1p4', 'c1boss']);
-    const story = await page.evaluate(() => window.__cs.game.story.value);
-    expect(story.done).toContain('c1boss');
+    expect(story(played)).toEqual(releasedPages());
+    const now = await page.evaluate(() => window.__cs.game.story.value);
+    expect(now.done).toContain(`c${closed - 1}boss`);
     expect(errors).toEqual([]);
   });
 });

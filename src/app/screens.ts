@@ -57,6 +57,7 @@ function makeScene(s: Screen): Scene {
         helper,
         stamp: ask ? own(ask.id, ask.kind) : helper,
         wake: (s.wake && getDrawing(s.wake)) || null,
+        boat: own('c2.boat', 'prop'),
       });
     }
     case 'scene': {

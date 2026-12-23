@@ -2,11 +2,13 @@ import { expect, test } from '@playwright/test';
 import {
   at,
   fastForward,
+  firstClosedChapter,
   lineOf,
   mouseStroke,
   open,
   playPage,
   playState,
+  releasedPages,
   screenName,
   settle,
   speedUp,
@@ -146,27 +148,81 @@ test.describe('the story', () => {
   test('the release list: a place that is not released cannot be entered, except behind ?debug', async ({
     page,
   }) => {
-    const toChapterTwo = () =>
-      page.evaluate(() => {
-        const g = window.__cs.game;
-        g.story.value = {
-          ...g.story.value,
-          next: 'c2p1',
-          done: ['p0', 'c1p1', 'c1p2', 'c1p3', 'c1p4', 'c1boss'],
-        };
-        window.__cs.go({ name: 'map' });
-      });
+    const closed = firstClosedChapter();
+    test.skip(closed > 5, 'the whole story is released');
+    const toClosedPlace = () =>
+      page.evaluate(
+        (to) => {
+          const g = window.__cs.game;
+          g.story.value = { ...g.story.value, next: to.next, done: to.done };
+          window.__cs.go({ name: 'map' });
+        },
+        { next: `c${closed}p1`, done: ['p0', ...releasedPages()] },
+      );
     await open(page);
-    await toChapterTwo();
-    await expect(page.getByTestId('map-next')).toHaveAttribute('data-page', 'c2p1');
+    await toClosedPlace();
+    await expect(page.getByTestId('map-next')).toHaveAttribute('data-page', `c${closed}p1`);
     await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'false');
     await expect(page.getByTestId('caption')).toContainText('getekend');
     await page.getByTestId('map-next').click();
     expect(await screenName(page)).toBe('map');
 
     await open(page, './?debug');
-    await toChapterTwo();
+    await toClosedPlace();
     await expect(page.getByTestId('map-next')).toHaveAttribute('data-open', 'true');
+  });
+
+  test('a page of the Canals: ink is dealt by hand, a wrong share is acted out, and the page can be painted', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.evaluate(() => {
+      window.__cs.setAnswerMs(2500);
+      window.__cs.go({ name: 'play', page: 'c2p1' });
+    });
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    const share = () =>
+      page.evaluate(() => {
+        const s = window.__cs.showing.value?.scene as unknown as {
+          card: { value: { problem: string; support: string; tools: string[] } | null };
+          share: { handLeft: number; empty: boolean };
+        };
+        const v = s.card.value;
+        return {
+          sum: v?.problem ?? '',
+          support: v?.support ?? '',
+          left: s.share.handLeft,
+          shown: !s.share.empty,
+        };
+      });
+    // play on until a small monster stands on the page with boats to deal to
+    let st = await untilReady(page);
+    for (let n = 0; n < 40 && !((await share()).sum.startsWith('d:') && (await share()).left > 0); n++) {
+      await typeAnswer(page, st.expected as number);
+      st = await untilReady(page);
+    }
+    const before = await share();
+    expect(before.sum).toMatch(/^d:/);
+    expect(before.shown).toBe(true);
+    expect(st.sum).toContain(':');
+    expect(st.sum).not.toContain('÷');
+    // one tap deals one round: one drop to every boat
+    await page.evaluate(() => {
+      const scene = window.__cs.showing.value?.scene as unknown as { tap(x: number, y: number): void };
+      scene.tap(500, 500);
+    });
+    await expect.poll(async () => (await share()).left).toBe(before.left - 1);
+    // a share that is too big: the ink runs out, Stip says so, and the same sum waits again
+    await typeAnswer(page, (st.expected as number) + 3);
+    const again = await untilReady(page);
+    expect(again.sum).toBe(st.sum);
+    expect(again.dabs.filled).toBe(st.dabs.filled);
+    await expect(page.getByTestId('caption')).toContainText(/inkt|buren|cijfers/);
+    await playPage(page);
+    await expect(page.getByTestId('play-next')).toBeVisible();
+    expect(errors).toEqual([]);
   });
 
   test("bring to life: three sums wake a drawing from the player's own pages, and it stays awake", async ({

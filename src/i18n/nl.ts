@@ -190,4 +190,25 @@ export const nl: Record<Key, string> = {
   'page.mini.intro': 'Drie sommen, en je tekening wordt wakker!',
   'page.mini.done': 'Hij leeft! Kijk, hij knippert naar je.',
   'play.resume': 'We gaan verder waar we waren.',
+  'page.c2p1.intro':
+    'De grachten zijn grijs. Inktmonsters hebben al het blauw opgeslokt! Verdeel hun inkt eerlijk over de bootjes.',
+  'page.c2p2.intro': 'Op de brug horen sommen bij elkaar: eerst stempelen, dan eerlijk delen.',
+  'page.c2p3.intro': 'De sluis laat alleen volle bootjes door. Hoeveel bootjes hebben we nodig?',
+  'page.c2p4.intro': 'De drijvende markt! Hier gaat alles snel: keer en gedeeld door elkaar.',
+  'page.c2boss.intro':
+    'Daar dobbert Kapitein Plons. Hij houdt al het blauw als zijn eigen badwater! Deel het eerlijk uit.',
+  'page.c2detour.intro': 'Een omweggetje onder de bruggen door, om de lastige te oefenen.',
+  'boss.plons.wakes': 'Hé, mijn bad! … Ach, eerlijk delen is ook wel fijn.',
+  'boss.plons.done':
+    'Het bad is leeg en de Grachten zijn weer blauw! En het badeendje? Dat was al die tijd de echte kapitein.',
+  'prompt.sharing': '{x} eerlijk verdelen over {y} bootjes. Hoeveel krijgt elk bootje?',
+  'prompt.measuring': 'In elk bootje gaat {y}. Hoeveel bootjes zijn er nodig voor {x}?',
+  'prompt.sharing.see':
+    '{x} eerlijk over {y} bootjes. Tik op het monster om uit te delen en tel wat elk bootje krijgt.',
+  'prompt.measuring.see':
+    'In elk bootje gaat {y}. Tik om een bootje te vullen en tel hoeveel bootjes er komen.',
+  'play.wrong.shareTooSmall': 'Er zit nog inkt in het monster! Er kan nog meer bij.',
+  'play.wrong.shareTooBig': 'De inkt is op voordat alles vol is. Dat is te veel.',
+  'studio.c2p1': 'De inkt moet de gracht op. Teken een bootje!',
+  'studio.c2p3': 'Wat zwemt er in de gracht? Teken een vis!',
 };
