@@ -11,14 +11,14 @@ import { go, screen } from './app/nav';
 import { runScreens, showing } from './app/screens';
 import { boot, getStore, settings, updateSettings } from './app/services';
 import { debugOn, layout, param } from './app/state';
-import { watchForUpdate } from './app/update';
+import { screenAfterUpdate, watchForUpdate } from './app/update';
 import { Stage } from './engine/stage';
 import { initAudio } from './platform/audio';
 import { APP_VERSION, watchPointers } from './platform/device';
 import { blockBrowserGestures } from './platform/gestures';
 import { readInsets } from './platform/insets';
 import { needsInstall } from './platform/install';
-import { initPwa } from './platform/pwa';
+import { initPwa, pretendUpdate, updateReady } from './platform/pwa';
 import { App } from './ui/App';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
@@ -55,7 +55,12 @@ async function start(): Promise<void> {
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
   else if (needsInstall() && !debugOn) go({ name: 'install' });
-  else go(firstScreen());
+  else {
+    const first = firstScreen();
+    // an update that was put in on the map comes back to the map
+    const back = screenAfterUpdate();
+    go(back === 'map' && first.name === 'cover' ? { name: 'map' } : first);
+  }
   runScreens(stage);
   watchForUpdate();
   render(<App stage={stage} />, ui);
@@ -66,6 +71,13 @@ async function start(): Promise<void> {
       game,
       played,
       settings,
+      /** For tests: a new version has "arrived"; putting it in is one reload, and it is counted. */
+      fakeUpdate: () =>
+        pretendUpdate(() => {
+          sessionStorage.setItem('cs-updates', String(Number(sessionStorage.getItem('cs-updates') ?? 0) + 1));
+          location.reload();
+        }),
+      updateWaiting: () => updateReady.value,
       setAnswerMs: (ms: number | null) => {
         PlayScene.answerMs = ms;
       },

@@ -19,6 +19,8 @@ interface Hooks {
   };
   go(screen: unknown): void;
   skipIntro(lang?: 'nl' | 'en'): void;
+  fakeUpdate(): void;
+  updateWaiting(): boolean;
   settings: { value: { lang: string | null; intro: number } };
   game: {
     story: { value: { next: string | null; done: string[] } };

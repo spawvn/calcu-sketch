@@ -35,6 +35,12 @@ export async function initPwa(): Promise<void> {
   }
 }
 
+/** For tests: behaves as if a new version had just finished downloading. `how` stands in for the reload. */
+export function pretendUpdate(how: () => void): void {
+  apply = async () => how();
+  updateReady.value = true;
+}
+
 /** Reloads into the waiting version, if there is one. Only call between pages. */
 export function applyUpdateIfReady(): boolean {
   if (!updateReady.value || !apply) return false;
