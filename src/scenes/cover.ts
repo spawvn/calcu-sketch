@@ -1,9 +1,9 @@
 /** The cover of the sketchbook: the title, whose book it is, the hero and helper, and two doors. */
 import { PAGE_W, type Rect } from '../core/layout';
 import { createRng } from '../core/rng';
-import { doodleFor } from '../draw/doodles';
+import { standIn } from '../draw/doodles';
 import { FrameCache, Living } from '../draw/living';
-import { type Drawing, isEmpty, newDrawing } from '../draw/model';
+import { type Drawing, isEmpty } from '../draw/model';
 import { drawText, FONT_NUM } from '../engine/paper';
 import { C, drawProps, ellipsePts, type Pt, Sketcher } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
@@ -26,16 +26,6 @@ function arch(r: Rect): Pt[] {
   }
   pts.push([r.x + r.w, r.y + r.h]);
   return pts;
-}
-
-/** A stand-in drawing, so the cover is never empty. */
-function standIn(id: string, kind: Drawing['kind']): Drawing {
-  const d = newDrawing(`builtin-${id}`, kind, 0);
-  const doodle = doodleFor(id, id === 'helper' ? 7 : id);
-  d.marks = doodle.marks;
-  d.move = doodle.move;
-  d.builtin = true;
-  return d;
 }
 
 /** The words on the cover. Asked for at every frame, so a change of language shows at once. */

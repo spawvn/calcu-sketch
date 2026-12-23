@@ -9,6 +9,7 @@ export type Screen =
   | { name: 'studio'; id: string; kind: DrawingKind; prompt: Key; back: Screen }
   | { name: 'install' }
   | { name: 'parent' }
+  | { name: 'lab' }
   | { name: 'demo' };
 
 export const screen = signal<Screen>({ name: 'cover' });

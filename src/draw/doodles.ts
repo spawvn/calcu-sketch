@@ -6,7 +6,7 @@
  */
 import { createRng, type Rng } from '../core/rng';
 import { ellipsePts, type Pt, resample } from '../engine/sketch';
-import type { Mark, MoveStyle, StrokeMark, Tool } from './model';
+import { type Drawing, type Mark, type MoveStyle, newDrawing, type StrokeMark, type Tool } from './model';
 
 const INK = 0;
 
@@ -390,4 +390,14 @@ export function doodleFor(id: string, seed: number | string = id): Doodle {
   if (id === 'hero') return hero(seed);
   if (id === 'name') return nameDoodle(seed);
   return creature(seed);
+}
+
+/** A ready-made drawing for a prompt the player has not drawn yet, so no scene is ever empty. */
+export function standIn(id: string, kind: Drawing['kind']): Drawing {
+  const d = newDrawing(`builtin-${id}`, kind, 0);
+  const doodle = doodleFor(id, id === 'helper' ? 7 : id);
+  d.marks = doodle.marks;
+  d.move = doodle.move;
+  d.builtin = true;
+  return d;
 }

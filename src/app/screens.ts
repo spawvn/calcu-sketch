@@ -1,9 +1,12 @@
 /** Turns the screen that is asked for into a scene on the page. The panel beside it is in src/ui/App.tsx. */
 import { effect, signal, untracked } from '@preact/signals';
+import { standIn } from '../draw/doodles';
+import { isEmpty } from '../draw/model';
 import type { Scene, Stage } from '../engine/stage';
 import { t } from '../i18n';
 import { CoverScene } from '../scenes/cover';
 import { DemoScene } from '../scenes/demo';
+import { LabScene } from '../scenes/lab';
 import { StudioScene } from '../scenes/studio';
 import { type Screen, screen } from './nav';
 import { ensureDrawing, getDrawing, saveDrawing, settings, updateSettings } from './services';
@@ -33,6 +36,10 @@ function makeScene(s: Screen): Scene {
       );
     case 'demo':
       return new DemoScene();
+    case 'lab': {
+      const helper = getDrawing('helper');
+      return new LabScene(helper && !isEmpty(helper) ? helper : standIn('helper', 'helper'));
+    }
     default:
       return blank();
   }
