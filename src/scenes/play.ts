@@ -286,8 +286,13 @@ export class PlayScene implements Scene {
   private mech: 'stamp' | 'share' | 'split' | 'ladder' | 'cut' = 'stamp';
   /** Cut & Share in full: the monster, its chunks, the beds and the written layout. */
   private cut: CutView;
+  /** The stage, for a thump the whole page feels. */
+  private stage: Stage | null = null;
   private cutHooks: CutHooks = {
-    cut: () => sfx('flap'),
+    cut: () => {
+      sfx('flap');
+      this.stage?.thump(3);
+    },
     lump: (n) => sfx('stamp', n),
     bloom: () => sfx('pop'),
     // Stip is absurdly proud of his jar: he says so the first time on a page, and now and then after
@@ -355,9 +360,15 @@ export class PlayScene implements Scene {
   private skip: (() => void) | null = null;
   private hooks: StampHooks = {
     stamp: (n) => sfx('stamp', n),
-    row: (count) => sfx('row', Math.round(count / Math.max(1, this.stamp.setupNow.perRow)) - 1),
+    row: (count) => {
+      sfx('row', Math.round(count / Math.max(1, this.stamp.setupNow.perRow)) - 1);
+      this.stage?.thump(2);
+    },
     flap: () => sfx('flap'),
-    tumble: () => sfx('tumble'),
+    tumble: () => {
+      sfx('tumble');
+      this.stage?.thump(3.5);
+    },
   };
 
   constructor(page: PageDef, drawings: PlayDrawings) {
@@ -441,6 +452,7 @@ export class PlayScene implements Scene {
   enter(stage: Stage): void {
     const scope = stage.scope.child();
     this.scope = scope;
+    this.stage = stage;
     this.frames.pagePx = stage.pagePixelScale;
     this.layers = new RevealLayers(stage, pageArt(this.page.theme).props, 3 + this.page.chapter);
     const open = session.peek();
@@ -488,6 +500,7 @@ export class PlayScene implements Scene {
   exit(): void {
     this.scope?.dispose();
     this.scope = null;
+    this.stage = null;
     this.skip = null;
     this.layers = null;
     this.frames.clear();

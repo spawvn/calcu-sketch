@@ -14,51 +14,60 @@ export function Stip({ size = 84, mood = 'happy' }: { size?: number; mood?: 'hap
   }, []);
   const ink = { fill: 'none', stroke: C.ink, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
   return (
-    <svg class="stip" viewBox="-46 -44 108 94" width={size * (108 / 94)} height={size} aria-hidden="true">
+    <svg
+      class={`stip ${mood}`}
+      viewBox="-46 -44 108 94"
+      width={size * (108 / 94)}
+      height={size}
+      aria-hidden="true"
+    >
       <path d="M-10 26l-3 15M10 26l3 15" {...ink} stroke-width="3" />
       <ellipse cx="-17" cy="43" rx="9" ry="5" fill={C.ink} />
       <ellipse cx="17" cy="43" rx="9" ry="5" fill={C.ink} />
-      <path d="M26 -8q20 -12 30 -32" {...ink} stroke-width="3" />
-      <path d="M-27 2q-15 7 -9 21" {...ink} stroke-width="3" />
-      <path d={d.fill} fill={C.coral} />
-      <path
-        d="M-19 -11q5 -11 17 -14"
-        fill="none"
-        stroke="#ffb79e"
-        stroke-width="5"
-        stroke-linecap="round"
-        opacity="0.9"
-      />
-      <path d={d.line} {...ink} stroke-width="2.6" />
-      {[
-        [-9, -7],
-        [11, -8],
-      ].map(([ex, ey]) => (
-        <g key={ex}>
-          <ellipse
-            cx={ex}
-            cy={ey}
-            rx="8.5"
-            ry={mood === 'wow' ? 11.5 : 10}
-            fill="#fff"
-            stroke={C.ink}
-            stroke-width="1.6"
-          />
-          <circle
-            cx={(ex as number) + 2.6}
-            cy={(ey as number) + (mood === 'oops' ? 2.6 : -2.6)}
-            r="3.7"
-            fill={C.ink}
-          />
-        </g>
-      ))}
-      {mood === 'oops' ? (
-        <path d="M-4 15q8 -7 15 0" {...ink} stroke-width="2.6" />
-      ) : mood === 'wow' ? (
-        <ellipse cx="3" cy="14" rx="4.500" ry="5.500" fill={C.ink} />
-      ) : (
-        <path d="M-5 11q8 9 16 -1" {...ink} stroke-width="2.6" />
-      )}
+      {/* everything above the legs breathes, hops and droops together: the feet stay on the ground */}
+      <g class="stip-body">
+        <path d="M26 -8q20 -12 30 -32" {...ink} stroke-width="3" />
+        <path d="M-27 2q-15 7 -9 21" {...ink} stroke-width="3" />
+        <path d={d.fill} fill={C.coral} />
+        <path
+          d="M-19 -11q5 -11 17 -14"
+          fill="none"
+          stroke="#ffb79e"
+          stroke-width="5"
+          stroke-linecap="round"
+          opacity="0.9"
+        />
+        <path d={d.line} {...ink} stroke-width="2.6" />
+        {[
+          [-9, -7],
+          [11, -8],
+        ].map(([ex, ey]) => (
+          <g key={ex} class="stip-eye">
+            <ellipse
+              cx={ex}
+              cy={ey}
+              rx="8.5"
+              ry={mood === 'wow' ? 11.5 : 10}
+              fill="#fff"
+              stroke={C.ink}
+              stroke-width="1.6"
+            />
+            <circle
+              cx={(ex as number) + 2.6}
+              cy={(ey as number) + (mood === 'oops' ? 2.6 : -2.6)}
+              r="3.7"
+              fill={C.ink}
+            />
+          </g>
+        ))}
+        {mood === 'oops' ? (
+          <path d="M-4 15q8 -7 15 0" {...ink} stroke-width="2.6" />
+        ) : mood === 'wow' ? (
+          <ellipse cx="3" cy="14" rx="4.500" ry="5.500" fill={C.ink} />
+        ) : (
+          <path d="M-5 11q8 9 16 -1" {...ink} stroke-width="2.6" />
+        )}
+      </g>
     </svg>
   );
 }
@@ -120,7 +129,8 @@ export function Bubble({
           stroke-linejoin="round"
         />
       </svg>
-      <div class="sk-in bubble-text" data-testid={testid} ref={box}>
+      {/* a new line is a new element, so it comes in with a little rise */}
+      <div key={text} class="sk-in bubble-text" data-testid={testid} ref={box}>
         {text}
       </div>
     </div>

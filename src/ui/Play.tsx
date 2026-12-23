@@ -1,6 +1,6 @@
 /** What sits around a page being played: the dabs of paint, Stip and his bubble, the sum, and the numpad. */
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { layout } from '../app/state';
 import { caption } from '../app/talk';
 import { PAGE_W, type Rect } from '../core/layout';
@@ -48,7 +48,8 @@ function Scratch({ rect, onClose }: { rect: Rect; onClose: () => void }) {
       ctx.stroke();
     }
   };
-  useEffect(paint);
+  // before the screen is painted: a sheet opened again shows its lines at once, not a frame later
+  useLayoutEffect(paint);
   const at = (e: PointerEvent): [number, number] => {
     const r = (ref.current as HTMLCanvasElement).getBoundingClientRect();
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
@@ -266,7 +267,8 @@ export function Play({
 
       {v && !done && (
         <div
-          class="abs"
+          key={v.problem}
+          class="abs card-in"
           style={{
             left: `${l.work.x + (l.work.w - cardW) / 2}px`,
             top: `${l.work.y + (l.work.h - cardH) / 2}px`,

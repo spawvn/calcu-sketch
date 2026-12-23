@@ -6,7 +6,9 @@
 import type { Rect } from '../core/layout';
 import { type FrameCache, Living } from '../draw/living';
 import type { Drawing } from '../draw/model';
+import { isCalm } from '../engine/calm';
 import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
+import { Particles } from '../engine/particles';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
 import { drawStack } from './props';
@@ -62,7 +64,11 @@ interface Group {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
+/** The dust a stamp kicks up. */
+const DUST = 'rgba(148, 136, 120, 0.5)';
+
 export class StampView {
+  private dust = new Particles(9);
   setupNow: StampSetup = { rows: 1, perRow: 1, support: 'see', picture: 'rows' };
   seats: Seat[] = [];
   stamps: Living[] = [];
@@ -221,6 +227,8 @@ export class StampView {
     );
     s.sx = 1;
     s.sy = 1;
+    // a stamp has weight: a little dust where the feet come down
+    if (!isCalm()) this.dust.splash(seat.x, seat.y - 2, DUST, 3, 0.42);
     void s.pop(scope, 0.14);
   }
 
@@ -568,6 +576,7 @@ export class StampView {
 
   update(dt: number): void {
     this.time += dt;
+    this.dust.update(dt);
     for (const s of this.stamps) s.update(dt);
     for (const t of this.tumblers) {
       t.x += t.vx * dt;
@@ -704,5 +713,6 @@ export class StampView {
         sp.draw(ctx, pagePx);
       }
     }
+    this.dust.draw(ctx);
   }
 }

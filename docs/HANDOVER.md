@@ -52,17 +52,18 @@ None of these blocked the build. Each has a default in place.
 - **The Monster Workshop** (the first extra, in the back pages after the story): the player draws a monster, says how big it is (small, big, giant) and takes it on. The monster stands on a workbench; the ink that is cut is its own, in its own colour; it shrinks with every piece it loses and is tamed when the last share is added up. A tamed monster lives in the Creature Club. Every monster is a new drawing.
 - **The Ink Tower** (the second extra, also after the story): an endless climb, one sum a floor, each kind of sum a little harder than the last. No timer. Three spare ink drops each absorb a mistake; the fourth mistake opens a parachute, and the game tells the height reached and keeps the best one. A climb waits while the player looks elsewhere.
 - **Stip's homework** (the third extra, also after the story): a sheet of ruled paper with a division Stip has worked out, one line of it wrong. The player taps the line that is wrong and types the number that should stand there. A tap on a line that is right costs nothing: Stip says the check that shows it is right, and the line gets a tick; after two such taps he sees his slip himself, and after two wrong numbers the right one is shown. The sheet is then written out right from the slip down. The sheets go round the kinds of division the player has met and three kinds of slip; only the count of sheets put right is kept.
+- **Little movements** (the fourth extra): Stip breathes and blinks, hops at a right answer and droops at a wrong one; what he says rises into his bubble; a new sum lands on the desk and a right answer pops in its box; the back pages' tiles come up one after the other; a stamp raises dust and a full row thumps the page by two points. Calm mode on the page for grown-ups switches all of it off.
 - **Drawing**: the studio (pen, marker, eraser, googly eyes, sixteen colours, three sizes, undo, redo, "surprise me"), prompts in the story (a helper, the hero, a name, a spot for the cows, a boat, a tulip, a crown and more), free pages, save as a picture, and "bring to life" for three sums.
 - **Keeping things safe**: every stroke and every answer is written at once; the game resumes a page where it was left; one backup file holds everything; before anything is replaced a copy is kept on the device and can be put back; a waiting update is put in only on the cover or the map; the game never starts empty over data it cannot read.
 - **The page for grown-ups**: this week, the ladder of six skills, the times-table grid with each fact's history, where slips happen in the division method, the trickiest facts; settings for language, sound, voice, left-handed layout, calm mode, school notation, known tables, tables to practise first; backups and kept copies; the speed test and the device report; chapter unlock and start over.
-- **Offline**: 20 files, 647 KB. Nothing is fetched while playing.
+- **Offline**: 20 files, 652 KB. Nothing is fetched while playing.
 
-How it was built, and why where the plan was silent: [DECISIONS.md](DECISIONS.md), 152 entries.
+How it was built, and why where the plan was silent: [DECISIONS.md](DECISIONS.md), 156 entries.
 
 ## 4. What was not built, and why
 
 - **Music.** First on the plan's list of things to go. Sound effects are made in code; a music setting is in the save format for the day there is music.
-- **The other extras of milestone 11.** The Monster Workshop, the Ink Tower and Stip's homework are built (section 3). Motion polish and the puppet workshop come one at a time; this note is updated after each.
+- **The other extras of milestone 11.** The Monster Workshop, the Ink Tower, Stip's homework and motion polish are built (section 3). The puppet workshop comes next; this note is updated after each.
 - **Device tuning.** Everything in section 1.
 
 Nothing from the plan's never-cut list is missing: backup, migrations, both languages, the page for grown-ups and remainders are all in.
@@ -83,7 +84,7 @@ The acceptance checks of [PLAN.md §7.5](PLAN.md), run on the build of 23 Decemb
 | | Check | Result |
 |---|---|---|
 | 1 | Type-check, lint, unit tests | Clean. 432 unit tests in 25 files pass. |
-| 1 | End-to-end tests, Chromium and WebKit, against the production build | 54 scenarios in each browser, 108 runs: 103 passed, 5 skipped by design (the picture tour is made on request; the speed test is Chromium's; the test of a place that is not released has nothing to refuse now that the whole story is). |
+| 1 | End-to-end tests, Chromium and WebKit, against the production build | 56 scenarios in each browser, 112 runs: 107 passed, 5 skipped by design (the picture tour is made on request; the speed test is Chromium's; the test of a place that is not released has nothing to refuse now that the whole story is). |
 | 1 | Build check on the offline list | 20 files, 625 KB, none over 2 MB |
 | 1 | CI on the last push, live site and its version | Check, build and deploy are green, and the live site reports the commit it was built from. The end-to-end job of the last run that had finished when this was written failed in one place: WebKit on the Linux machine does not start with the Chromium switches of the speed test, a test that is not meant to run there. It now decides to skip before a browser is started. [STATUS.md](STATUS.md) has the run that followed. |
 | 2 | A bot plays the whole story, then the Leftovers, the page of the day, three monsters of its own drawing in the Monster Workshop, one of every size, the Ink Tower (thirty floors up, through every kind of sum, and down by parachute) and three sheets of Stip's homework (four for the bot that is often wrong: taps on lines that are right, wrong numbers, numbers shown) | In Chromium and WebKit; in Dutch and in English answering always right; in Dutch answering wrong about one time in three, with hints. No page could not be finished. |

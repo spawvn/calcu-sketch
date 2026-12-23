@@ -177,9 +177,9 @@ function Sheet({ h, scene }: { h: Homework; scene: HomeworkScene }) {
         const isTicked = !h.solved && ticked.includes(i);
         return (
           <button
-            key={`${i}${h.solved ? 'f' : ''}`}
+            key={`${i}${rewritten ? 'f' : ''}`}
             type="button"
-            class={`abs hit hw-line num ${isPicked ? 'picked' : ''} ${rewritten ? 'fixed' : ''} ${
+            class={`abs hit hw-line hw-in num ${isPicked ? 'picked' : ''} ${rewritten ? 'fixed' : ''} ${
               isTicked ? 'ticked' : ''
             }`}
             data-testid={`hw-line-${i}`}
@@ -188,6 +188,7 @@ function Sheet({ h, scene }: { h: Homework; scene: HomeworkScene }) {
             aria-label={ln.tokens.join(' ')}
             style={{
               ...at(HW_LEFT, HW_TOP + i * row),
+              '--i': rewritten ? i - h.wrongLine : i,
               width: `${HW_WIDTH * k}px`,
               height: `${(row - 8) * k}px`,
               fontSize: `${Math.min(58, row * 0.58) * k}px`,
@@ -229,7 +230,7 @@ function Sheet({ h, scene }: { h: Homework; scene: HomeworkScene }) {
 
       {picked && (
         <div
-          class="abs"
+          class="abs card-in"
           style={{
             left: `${l.work.x + (l.work.w - cardW) / 2}px`,
             top: `${l.work.y + (l.work.h - cardH) / 2}px`,

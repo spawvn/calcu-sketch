@@ -11,6 +11,8 @@ import { ease, flushMicrotasks, Scope } from './tween';
 
 /** How long a page takes to turn. */
 const TURN_MS = 460;
+/** How long a thump takes to settle. */
+const JOLT_MS = 240;
 
 export type PointerKind = 'pen' | 'touch' | 'mouse';
 
@@ -184,6 +186,25 @@ export class Stage {
 
   /** The sheet that is being turned away, and how far it is (0 to 1). */
   private turning: { snap: HTMLCanvasElement; k: number } | null = null;
+  /** A thump: how far the page jolts, in points, and how long ago it began. */
+  private jolt = { by: 0, t: 0 };
+
+  /**
+   * A thump the whole page feels: it jolts down by a few points and settles within a quarter of a second.
+   * Not in calm mode. The buttons over the page stay where they are, so this is kept small.
+   */
+  thump(points = 2.5): void {
+    if (isCalm()) return;
+    this.jolt = { by: Math.min(5, Math.max(points, this.jolt.by * (1 - this.jolt.t / JOLT_MS))), t: 0 };
+  }
+
+  /** Where the jolt has the page now, in points below its place. */
+  get joltNow(): number {
+    const { by, t } = this.jolt;
+    if (by === 0) return 0;
+    const k = t / JOLT_MS;
+    return by * Math.cos(k * Math.PI * 2.5) * (1 - k) * (1 - k);
+  }
   /** True when the player's device asks for less motion: pages change without turning. */
   static get calm(): boolean {
     return isCalm();
@@ -289,6 +310,10 @@ export class Stage {
 
   private step(dt: number): void {
     this.time += dt;
+    if (this.jolt.by !== 0) {
+      this.jolt.t += dt;
+      if (this.jolt.t >= JOLT_MS) this.jolt = { by: 0, t: 0 };
+    }
     if (this.turning) {
       this.turning.k += dt / TURN_MS;
       if (this.turning.k >= 1) this.turning = null;
@@ -363,7 +388,7 @@ export class Stage {
     ctx.globalAlpha = 1;
     ctx.drawImage(this.desk, 0, 0);
     const s = l.scale * dpr;
-    ctx.setTransform(s, 0, 0, s, l.page.x * dpr, l.page.y * dpr);
+    ctx.setTransform(s, 0, 0, s, l.page.x * dpr, (l.page.y + this.joltNow) * dpr);
     if (this.scene) {
       ctx.save();
       roundRectPath(ctx, 0, 0, PAGE_W, PAGE_H, 16);
