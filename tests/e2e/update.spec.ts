@@ -8,6 +8,29 @@ const updates = (page: Page): Promise<number> =>
     // asked in the middle of the reload that puts the version in: there is no page to ask yet
     .catch(() => -1);
 
+/** Marks the page that is loaded now, so the test can tell when the reload has brought a new one. */
+const markPage = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    (window as unknown as { __old?: boolean }).__old = true;
+  });
+
+/** Waits until the reload that puts a version in is over: a new page is up, and the game on it. */
+async function reloaded(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page
+        .evaluate(
+          () =>
+            (window as unknown as { __old?: boolean }).__old !== true &&
+            window.__cs?.ready === true &&
+            window.__cs.showing.value !== null,
+        )
+        // asked while the old page is going away
+        .catch(() => false),
+    )
+    .toBe(true);
+}
+
 test.describe('a new version', () => {
   test('waits while a page is being played, and is put in on the map without losing an answer', async ({
     page,
@@ -34,8 +57,10 @@ test.describe('a new version', () => {
     expect(await screenName(page)).toBe('play');
 
     // leaving the page for the map: now it is put in, by one reload, and the game comes back on the map
+    await markPage(page);
     await page.getByTestId('play-leave').click();
-    await expect.poll(() => updates(page)).toBe(1);
+    await reloaded(page);
+    expect(await updates(page)).toBe(1);
     await settle(page);
     await expect.poll(() => screenName(page)).toBe('map');
     expect(await page.evaluate(() => window.__cs.updateWaiting())).toBe(false);
@@ -66,8 +91,10 @@ test.describe('a new version', () => {
     await expect.poll(() => screenName(page)).toBe('pages');
     expect(await updates(page)).toBe(0);
     // back on the cover: put in, and the drawing made just before is still on the wall
+    await markPage(page);
     await page.getByTestId('back').click();
-    await expect.poll(() => updates(page)).toBe(1);
+    await reloaded(page);
+    expect(await updates(page)).toBe(1);
     await settle(page);
     await expect.poll(() => screenName(page)).toBe('cover');
     await page.getByTestId('door-pages').click();

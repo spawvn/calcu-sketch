@@ -1,6 +1,6 @@
 # Build status
 
-_Updated 2026-12-23 03:50 CET_
+_Updated 2026-12-23 03:29 CET_
 
 ## Where the build stands
 
@@ -80,4 +80,4 @@ Things the simulator and the desktop browsers cannot settle. They go into the fi
 | 23 Dec 02:22 to 02:48 | 0.4 | 3.2 | M4: Cut & Share for small monsters, the Canals' pages and pictures, Kapitein Plons; the bot plays chapter 2. The save-format review came back: its findings fixed and tested (decisions 54 to 66), M3 ticked. |
 | 23 Dec 02:48 to 02:54 | 0.1 | 3.3 | Tests made quicker and steadier for the CI machine. M4 ticked. |
 | 23 Dec 02:54 to 03:12 | 0.3 | 3.6 | M5: stacks of ten and a hundred, tens monsters on the cable, split rows, Stip's ladder, the Cheese Mountains' pages and de Kaasbaas; the bots play chapter 3. M5 ticked. |
-| 23 Dec 03:12 to 03:50 | 0.6 | 4.2 | M6: Cut & Share in full with the written layout, every wrong number acted out, Stip's ladder as a tool, scratch paper, the Tulip Fields' pages and Mijn & Dijn; the bots play chapter 4. M6 ticked. |
+| 23 Dec 03:12 to 03:29 | 0.3 | 3.9 | M6: Cut & Share in full with the written layout, every wrong number acted out, Stip's ladder as a tool, scratch paper, the Tulip Fields' pages and Mijn & Dijn; the bots play chapter 4. M6 ticked. |
