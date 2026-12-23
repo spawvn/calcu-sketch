@@ -364,9 +364,10 @@ test.describe('the story', () => {
     await expect(paper).toHaveCount(0);
     await page.getByTestId('scratch').click();
     await expect(paper).toBeVisible();
-    expect(await ink()).toBe(more);
+    // the sheet puts its lines back just after it opens: a slow machine can look before it has
+    await expect.poll(ink).toBe(more);
     await page.getByTestId('scratch-wipe').click();
-    expect(await ink()).toBe(0);
+    await expect.poll(ink).toBe(0);
     await page.getByTestId('scratch-close').click();
     await expect(paper).toHaveCount(0);
 

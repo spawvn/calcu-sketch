@@ -136,6 +136,51 @@ async function playTower(
   return page.evaluate(() => window.__cs.settings.value.towerBest);
 }
 
+/**
+ * Stip's homework: the bot checks `sheets` sheets. Its first tap is where its way of answering says the slip is,
+ * then it goes down the sheet; it types what its way of answering makes of the right number until the sheet
+ * is right. Returns how many sheets the game has counted.
+ */
+async function playHomework(
+  page: Page,
+  answer: (expected: number, n: number) => number,
+  sheets = 3,
+): Promise<number> {
+  await expect(page.getByTestId('back-homework')).toBeEnabled();
+  await page.getByTestId('back-homework').click();
+  await expect.poll(() => screenName(page)).toBe('homework');
+  const sheet = page.getByTestId('homework');
+  const key = (k: string) => page.getByTestId('numpad').locator(`[data-key="${k}"]`);
+  for (let s = 0; s < sheets; s++) {
+    await expect(sheet).toHaveAttribute('data-solved', 'false');
+    const h = await page.evaluate(() => {
+      const v = window.__cs.homework.value;
+      if (!v) throw new Error('no sheet');
+      return { lines: v.lines.length, wrongLine: v.wrongLine, right: v.right };
+    });
+    const guess = Math.abs(answer(h.wrongLine, s * 3 + 2)) % h.lines;
+    const order = [guess, ...Array.from({ length: h.lines }, (_, i) => i).filter((i) => i !== guess)];
+    for (const line of order) {
+      // found, or pointed at by Stip after two misses
+      if ((await sheet.getAttribute('data-picked')) !== '') break;
+      await page.getByTestId(`hw-line-${line}`).click();
+    }
+    await expect(sheet).toHaveAttribute('data-picked', String(h.wrongLine));
+    for (let n = 0; n < 4 && (await sheet.getAttribute('data-solved')) !== 'true'; n++) {
+      for (const d of String(Math.max(0, answer(h.right, s * 3 + n)))) await key(d).click();
+      await key('ok').click();
+    }
+    await expect(sheet).toHaveAttribute('data-solved', 'true');
+    await expect(page.getByTestId('caption')).not.toBeEmpty();
+    if (s < sheets - 1) await page.getByTestId('homework-next').click();
+  }
+  await page.getByTestId('back').click();
+  await expect.poll(() => screenName(page)).toBe('back');
+  const done = await page.evaluate(() => window.__cs.settings.value.homeworkDone);
+  await expect(page.getByTestId('back-homework-sub')).toContainText(String(done));
+  return done;
+}
+
 test.describe('a bot plays the released story', () => {
   test.setTimeout(720_000);
   const story = (played: string[]) => played.filter((p) => !p.endsWith('detour'));
@@ -182,6 +227,8 @@ test.describe('a bot plays the released story', () => {
         expect(await playWorkshop(page, (e) => e)).toBe(3);
         // and up the Ink Tower: thirty floors go through every kind of sum it has
         expect(await playTower(page, (e) => e, 30)).toBeGreaterThanOrEqual(30);
+        // and Stip's homework: three sheets, each slip found at the first tap
+        expect(await playHomework(page, (e) => e)).toBe(3);
       }
       expect(errors).toEqual([]);
     });
@@ -204,6 +251,8 @@ test.describe('a bot plays the released story', () => {
       expect(await playWorkshop(page, wrongly)).toBe(3);
       // a climber who is often wrong comes down soon, and lands
       expect(await playTower(page, wrongly, 30)).toBeGreaterThanOrEqual(0);
+      // taps on lines that are right, wrong numbers, numbers shown: every sheet still ends right
+      expect(await playHomework(page, wrongly, 4)).toBe(4);
     }
     expect(errors).toEqual([]);
   });

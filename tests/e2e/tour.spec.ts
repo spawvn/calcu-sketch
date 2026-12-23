@@ -40,14 +40,26 @@ const DOCS_SET: Record<string, string[]> = {
     'workshop-tamed',
     'tower-high',
     'tower-landed',
+    'homework-found',
+    'homework-right',
     'studio',
     'my-pages',
     'parent',
     'parent-grid',
     'parent-settings',
   ],
-  'port-nl': ['cover', 'cut', 'total-with-layout', 'workshop', 'tower-high', 'studio'],
-  'land-en': ['cover', 'map-start', 'cut', 'back-pages', 'workshop', 'workshop-cut', 'tower-high', 'parent'],
+  'port-nl': ['cover', 'cut', 'total-with-layout', 'workshop', 'tower-high', 'homework-found', 'studio'],
+  'land-en': [
+    'cover',
+    'map-start',
+    'cut',
+    'back-pages',
+    'workshop',
+    'workshop-cut',
+    'tower-high',
+    'homework-found',
+    'parent',
+  ],
 };
 
 interface Variant {
@@ -368,6 +380,25 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
     }
     await untilReady(page);
     await shot('tower-landed', 900);
+  }
+
+  // Stip's homework: the sheet, a line ticked and the slip found with a number typed, the sheet put right
+  await go(page, { name: 'homework' });
+  await page.getByTestId('homework').waitFor();
+  await shot('homework');
+  if (v.full) {
+    const h = await page.evaluate(() => {
+      const s = window.__cs.homework.value;
+      if (!s) throw new Error('no sheet');
+      return { wrongLine: s.wrongLine, right: s.right };
+    });
+    const key = (k: string) => page.getByTestId('numpad').locator(`[data-key="${k}"]`).click();
+    await page.getByTestId(`hw-line-${h.wrongLine === 0 ? 1 : 0}`).click();
+    await page.getByTestId(`hw-line-${h.wrongLine}`).click();
+    for (const d of String(h.right)) await key(d);
+    await shot('homework-found');
+    await key('ok');
+    await shot('homework-right', 900);
   }
 
   await go(page, {
