@@ -12,6 +12,8 @@ export interface NumpadProps {
   disabled?: boolean;
   /** OK is greyed out until something is typed. */
   canOk?: boolean;
+  /** The keys breathe, to say "type here". */
+  pulse?: boolean;
   labels: { del: string; ok: string };
 }
 
@@ -26,6 +28,7 @@ export function Numpad({
   onOk,
   disabled = false,
   canOk = true,
+  pulse = false,
   labels,
 }: NumpadProps) {
   const { numpad, keyW, keyH, keyGap } = layout;
@@ -55,7 +58,7 @@ export function Numpad({
 
   return (
     <div
-      class="abs"
+      class={pulse ? 'abs pulse' : 'abs'}
       style={{ left: `${numpad.x}px`, top: `${numpad.y}px`, width: `${numpad.w}px`, height: `${numpad.h}px` }}
       data-testid="numpad"
     >

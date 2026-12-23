@@ -7,6 +7,7 @@ import { computed, signal } from '@preact/signals';
 import { pageById } from '../content/curriculum';
 import type { SessionEvent } from '../core/events';
 import { type Clock, type Learner, newLearner } from '../core/learner';
+import type { Tool } from '../core/problems';
 import {
   addPageTime,
   answer as coreAnswer,
@@ -16,6 +17,7 @@ import {
   type SessionResult,
   type StepView,
   startPage,
+  useTool,
 } from '../core/session';
 import { finishStoryPage, newStory, type StoryEvent, type StoryState } from '../core/story';
 import { getStore } from './services';
@@ -85,6 +87,12 @@ export function askHint(): SessionEvent[] {
 export function addMathsTime(ms: number): void {
   const s = session.value;
   if (s && ms > 0) session.value = addPageTime(s, ms);
+}
+
+/** The player used a tool before answering (stamped by hand, opened the ladder): the answer counts as a slow one. */
+export function markTool(tool: Tool): void {
+  const s = session.value;
+  if (s) session.value = useTool(s, tool);
 }
 
 /** Closes the page in hand. When it was the story's next page, the story moves on. */

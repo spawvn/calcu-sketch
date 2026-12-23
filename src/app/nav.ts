@@ -9,6 +9,8 @@ export type Screen =
   | { name: 'studio'; id: string; kind: DrawingKind; prompt: Key; back: Screen }
   | { name: 'install' }
   | { name: 'parent' }
+  /** A page of the adventure, by its id (`p0`, `c1p1` …). */
+  | { name: 'play'; page: string }
   | { name: 'lab' }
   | { name: 'demo' };
 

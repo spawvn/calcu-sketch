@@ -24,13 +24,17 @@ export function newPage(): void {
   saidOnPage.clear();
 }
 
-export function sayText(text: string, who: Caption['who'] = 'stip'): void {
+/** How long a line needs to be read, in milliseconds: used when nothing waits for the voice. */
+export const readingMs = (text: string): number => 900 + text.length * 62;
+
+/** Shows a line and reads it out. `quiet` shows it without the voice. Resolves when the voice is done. */
+export function sayText(text: string, who: Caption['who'] = 'stip', quiet = false): Promise<void> {
   count++;
   caption.value = { text, n: count, who };
   stopSpeaking();
   const s = settings.peek();
-  if (!s.voice) return;
-  void speak(text, {
+  if (!s.voice || quiet) return Promise.resolve();
+  return speak(text, {
     lang: lang.peek(),
     pitch: who === 'stip' ? 1.45 : 0.6,
     rate: who === 'stip' ? 1.05 : 0.9,
@@ -38,16 +42,18 @@ export function sayText(text: string, who: Caption['who'] = 'stip'): void {
   }).catch(() => {});
 }
 
-/** Says a line from the text files. */
-export function say(key: Key, params?: Params, who: Caption['who'] = 'stip'): void {
+/** Says a line from the text files. Returns the words. */
+export function say(key: Key, params?: Params, who: Caption['who'] = 'stip', quiet = false): string {
   saidOnPage.add(key);
-  sayText(t(key, params), who);
+  const text = t(key, params);
+  void sayText(text, who, quiet);
+  return text;
 }
 
-/** The first of these lines that has not been said on this page yet; the last one when all have. */
-export function sayFresh(keys: readonly Key[], params?: Params, who: Caption['who'] = 'stip'): void {
-  const key = keys.find((k) => !saidOnPage.has(k)) ?? keys[keys.length - 1];
-  if (key) say(key, params, who);
+/** The first of these lines not yet said on this page. Says nothing, and returns null, when all have been. */
+export function sayFresh(keys: readonly Key[], params?: Params, who: Caption['who'] = 'stip'): string | null {
+  const key = keys.find((k) => !saidOnPage.has(k));
+  return key ? say(key, params, who) : null;
 }
 
 export function hush(): void {

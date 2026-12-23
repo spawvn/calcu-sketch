@@ -1,3 +1,6 @@
+import * as game from './app/game';
+import { loadGame } from './app/game';
+import { played } from './platform/audio';
 import '@fontsource-variable/fredoka';
 import '@fontsource/patrick-hand';
 import './ui/styles.css';
@@ -45,6 +48,7 @@ if (hooks) {
 
 async function start(): Promise<void> {
   await boot(APP_VERSION);
+  await loadGame();
   stage.setLeftHanded(settings.value.leftHanded);
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
@@ -52,7 +56,14 @@ async function start(): Promise<void> {
   runScreens(stage);
   watchForUpdate();
   render(<App stage={stage} />, ui);
-  if (hooks) Object.assign((window as unknown as { __cs: object }).__cs, { ready: true, store: getStore() });
+  if (hooks) {
+    Object.assign((window as unknown as { __cs: object }).__cs, {
+      ready: true,
+      store: getStore(),
+      game,
+      played,
+    });
+  }
 }
 
 void start();

@@ -20,8 +20,10 @@ export interface StampSetup {
   perRow: number;
   support: StampSupport;
   picture: StampPicture;
-  /** The very first stamp of the game: the first row is stamped by hand. */
-  firstStamp?: boolean;
+  /** The first row (or the first group) may be stamped by hand. */
+  hand?: boolean;
+  /** What a group looks like: a cow with its spots, or a plain pen. */
+  look?: 'cow' | 'pen';
 }
 
 /** Called as things happen, for sound. */
@@ -69,6 +71,10 @@ export class StampView {
   private grid: Rect = { x: 0, y: 0, w: 0, h: 0 };
   /** 1 while the paper flap of Half-see lies over the page, 0 once it has lifted. */
   private flap = 0;
+  /** Rows up to this one are drawn in a second tint (Stip's hint: "5 rows, and one more"). 0: no tints. */
+  private tintRows = 0;
+  /** True when there is nothing to show (a sum with no picture). */
+  empty = true;
   /** 0 to 1: how visible the seats are (Bare shows none until something is acted out). */
   private seatsShown = 1;
   private pulse = 0;
@@ -105,6 +111,8 @@ export class StampView {
     this.pulse = 0;
     this.flap = s.support === 'half' ? 1 : 0;
     this.seatsShown = s.support === 'bare' ? 0 : 1;
+    this.tintRows = 0;
+    this.empty = false;
     this.layout();
   }
 
@@ -216,6 +224,19 @@ export class StampView {
     if (this.seatsShown < 1) await scope.run(200, (k) => (this.seatsShown = Math.max(this.seatsShown, k)));
   }
 
+  /** Nothing on the page: for a sum that has no picture. */
+  clear(): void {
+    this.setup({ rows: 0, perRow: 0, support: 'bare', picture: 'rows' });
+    this.empty = true;
+  }
+
+  /** Stip's hint: the ground opens up and shows its rows in two tints, the first `rows` and the rest. */
+  async showTints(scope: Scope, rows: number, hooks: StampHooks = {}): Promise<void> {
+    if (this.empty) return;
+    await this.liftFlap(scope, hooks);
+    this.tintRows = clamp(rows, 0, this.setupNow.rows);
+  }
+
   // ---------- the first stamp, by hand ----------
 
   /** The seats of the first row that are still empty. */
@@ -224,15 +245,15 @@ export class StampView {
   }
 
   /** A tap on the page while the first row is being stamped by hand. True when a seat was stamped. */
-  handStamp(scope: Scope, x: number, y: number, hooks: StampHooks = {}): boolean {
-    if (!this.setupNow.firstStamp) return false;
+  handStamp(scope: Scope, x: number, y: number, hooks: StampHooks = {}, anywhere = false): boolean {
+    if (!this.setupNow.hand || this.empty) return false;
     const free = this.seats.filter((s) => s.row === 0 && !s.taken);
     if (!free.length) return false;
-    // a tap near a seat takes that seat; a tap anywhere else on the page takes the next one, so nobody gets stuck
+    // a tap near a seat takes that seat; with `anywhere`, any other tap takes the next one, so nobody gets stuck
     let seat = free.find(
       (s) => Math.abs(x - s.x) < this.cell * 0.6 && Math.abs(y - (s.y - this.cell * 0.4)) < this.cell * 0.7,
     );
-    if (!seat) seat = free[0];
+    if (!seat && anywhere) seat = free[0];
     if (!seat) return false;
     void this.press(scope, seat);
     hooks.stamp?.(this.stamps.length);
@@ -418,6 +439,54 @@ export class StampView {
     for (const seat of this.seats) seat.taken = false;
   }
 
+  /** A cow's head, legs and tail around a group's box, which is her body. */
+  private cowParts(ctx: CanvasRenderingContext2D, g: Group): void {
+    const u = Math.min(g.w, g.h) / 100;
+    ctx.save();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = C.pencil;
+    ctx.fillStyle = C.white;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    // legs
+    for (const fx of [0.16, 0.3, 0.7, 0.84]) {
+      const x = g.x + g.w * fx;
+      ctx.beginPath();
+      ctx.rect(x - 7 * u, g.y + g.h - 6 * u, 14 * u, 26 * u);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // tail
+    ctx.beginPath();
+    ctx.moveTo(g.x + g.w - 2 * u, g.y + g.h * 0.22);
+    ctx.quadraticCurveTo(g.x + g.w + 22 * u, g.y + g.h * 0.3, g.x + g.w + 14 * u, g.y + g.h * 0.62);
+    ctx.stroke();
+    // head, with ears, eyes and a pink nose
+    const hx = g.x + 4 * u;
+    const hy = g.y - 6 * u;
+    ctx.beginPath();
+    ctx.ellipse(hx - 20 * u, hy - 4 * u, 9 * u, 5 * u, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(hx + 20 * u, hy - 4 * u, 9 * u, 5 * u, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(hx, hy + 8 * u, 19 * u, 23 * u, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = C.pink;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy + 22 * u, 13 * u, 9 * u, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = C.ink;
+    for (const dx of [-7, 7]) {
+      ctx.beginPath();
+      ctx.arc(hx + dx * u, hy + 2 * u, 2.6 * u, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // ---------- frame by frame ----------
 
   update(dt: number): void {
@@ -433,15 +502,28 @@ export class StampView {
 
   draw(ctx: CanvasRenderingContext2D, pagePx: number): void {
     const cell = this.cell;
-    // groups: a pen around each group
+    if (this.empty) return;
+    // a pale pad under the ground, so the seats read on any scenery
+    if (this.seatsShown > 0 && !this.groups.length) {
+      const g = this.grid;
+      const m = cell * 0.22;
+      ctx.save();
+      ctx.globalAlpha = 0.72 * this.seatsShown;
+      ctx.fillStyle = C.paper;
+      roundRectPath(ctx, g.x - m, g.y - m, g.w + cell * 1.5 + m, g.h + m * 2, 26);
+      ctx.fill();
+      ctx.restore();
+    }
+    // groups: a cow or a pen around each group
     if (this.seatsShown > 0) {
       ctx.save();
       ctx.globalAlpha = this.seatsShown;
       for (const [i, g] of this.groups.entries()) {
         const closed = this.flap > 0 && i > 0;
         ctx.save();
-        roundRectPath(ctx, g.x, g.y, g.w, g.h, Math.min(26, g.h * 0.2));
-        ctx.fillStyle = closed ? C.greyWash : 'rgba(34,29,43,0.04)';
+        if (this.setupNow.look === 'cow') this.cowParts(ctx, g);
+        roundRectPath(ctx, g.x, g.y, g.w, g.h, Math.min(this.setupNow.look === 'cow' ? 60 : 26, g.h * 0.3));
+        ctx.fillStyle = closed ? C.greyWash : this.setupNow.look === 'cow' ? C.white : 'rgba(34,29,43,0.04)';
         ctx.globalAlpha *= closed ? 0.55 + 0.45 * this.flap : 1;
         ctx.fill();
         ctx.lineWidth = 3;
@@ -457,7 +539,21 @@ export class StampView {
         const hidden = this.flap > 0 && (this.groups.length ? s.row > 0 : s.row > 0 && s.col > 0);
         if (hidden && this.flap > 0.5) continue;
         const r = cell * 0.36;
-        ctx.strokeStyle = this.pulse > 0 ? C.coral : C.pencil;
+        ctx.strokeStyle =
+          this.pulse > 0
+            ? C.coral
+            : this.tintRows > 0
+              ? s.row < this.tintRows
+                ? C.blueDark
+                : C.coral
+              : C.pencil;
+        if (this.tintRows > 0 && this.pulse <= 0) {
+          ctx.fillStyle = s.row < this.tintRows ? C.blue : C.coral;
+          ctx.globalAlpha = 0.16;
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y - cell * 0.36, cell * 0.36, cell * 0.36, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.globalAlpha = this.seatsShown * (this.pulse > 0 ? 0.45 + 0.55 * this.pulse : 0.55);
         ctx.beginPath();
         ctx.ellipse(s.x, s.y - r, r, r, 0, 0, Math.PI * 2);

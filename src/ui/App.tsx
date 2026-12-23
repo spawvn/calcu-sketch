@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { endPage, leavePage } from '../app/game';
 import { go } from '../app/nav';
 import { showing } from '../app/screens';
 import { lookingAround, removeDrawing } from '../app/services';
@@ -8,6 +9,7 @@ import { isEmpty } from '../draw/model';
 import type { Stage } from '../engine/stage';
 import { t } from '../i18n';
 import type { DemoScene } from '../scenes/demo';
+import type { PlayScene } from '../scenes/play';
 import type { StudioScene } from '../scenes/studio';
 import { Cover } from './Cover';
 import { DebugPanel } from './DebugPanel';
@@ -16,6 +18,7 @@ import { Install, Ribbon } from './Install';
 import { Numpad } from './Numpad';
 import { Pages } from './Pages';
 import { Parent } from './Parent';
+import { Play } from './Play';
 import { SketchBox } from './Sketchy';
 import { Studio } from './Studio';
 
@@ -46,6 +49,20 @@ export function App({ stage }: { stage: Stage }) {
             // a free page that was left empty is not kept
             if (d.kind === 'free' && isEmpty(d)) removeDrawing(d.id);
             go(s.back);
+          }}
+        />
+      )}
+      {s.name === 'play' && (
+        <Play
+          key={s.page}
+          scene={sh.scene as PlayScene}
+          onLeave={() => {
+            leavePage();
+            go({ name: 'cover' });
+          }}
+          onDone={() => {
+            endPage();
+            go({ name: 'cover' });
           }}
         />
       )}
