@@ -1,11 +1,11 @@
 # Build status
 
-_Updated 2026-12-23 02:48 CET_
+_Updated 2026-12-23 02:54 CET_
 
 ## Where the build stands
 
 - **Run started:** 2026-12-22 23:34 CET. Hours below are working hours. Budgets and cut rules: [PLAN.md §7.3](PLAN.md).
-- **Milestone in hand:** M4 Chapter 2, the Canals. Built so far: Cut & Share for small monsters (sharing out and measuring, dealing by hand at See, the strip at Half-see, every typed number acted out), fact families on the bridge, the canal pictures, a boat and a fish to draw, Kapitein Plons. The bot plays chapter 2 to its end in both languages. Left: a pass on the simulated iPad, the detour's joke, tuning.
+- **Milestone in hand:** M5 Chapter 3, the Cheese Mountains: stacks of ten and of a hundred, tens monsters, split rows in two colours, Stip's ladder, the detour, de Kaasbaas.
 - **Done so far:**
   - The pre-flight and M0 Foundation: the shell, the engine, the art kit, the layout as a tested pure function, the debug panel, icons, manifest, offline copy, CI and deploys.
   - The plan review by four independent readers, folded into [PLAN.md](PLAN.md).
@@ -33,11 +33,13 @@ _Updated 2026-12-23 02:48 CET_
     - A waiting update is put in on the cover, or on the map when it has nothing new to show, and comes back to the same screen.
     - The release list opens the prologue and chapter 1.
   - **M3 finished** with the save format's independent review folded in (decisions 54 to 66): a failed write is owed and retried and a ribbon says so; a closed connection is reopened; one answer is one transaction; a page counts from its last answer; a side page no longer costs a half-done story page; the game never starts empty over data it cannot open or read; snapshots cannot be pushed out by a wrong clock; a backup carries the schema on disk and the name of its game; undo of an import can itself be undone.
-  - **M4 so far:** see "Milestone in hand". The release list opens the prologue and chapters 1 and 2.
+  - **M4 Chapter 2, the Canals.** Cut & Share for small monsters: a division fact is an ink monster whose ink goes to boats. Sharing out (so many boats, how much in each?) and measuring (so much per boat, how many boats?); at See the player may deal by hand (a tap sends one drop to every boat, or fills one boat) with no running number; at Half-see a strip reads ▢ × 7 = 42; Bare is the sum alone. The typed number is acted out: too little leaves ink in the monster, too much runs out before the last boat. On the bridge a fact family keeps its stamped sum beside the monster. The player draws a boat and a fish. Kapitein Plons sits in his bath until it is shared out; the duck was the captain. The release list opens the prologue and chapters 1 and 2.
 - **Tests:** 385 unit tests (the maths core's and its simulated learners included; 16 new ones for storage, backups and the drawing model); 32 end-to-end scenarios in Chromium and in WebKit (64 runs) against the production build, among them the first ten minutes, a Polder page with a wrong answer and a reload in the middle, a Canals page with ink dealt by hand and a share that is too big, "bring to life" with a story page left half done, a page finished and the game closed before the page is turned, data from a newer version, the update rule, and a bot that plays every released page in Dutch and in English, always right and often wrong.
 - **Checked by hand:** screenshots of every M3 screen at 1180 × 820. On the simulated iPad (A16), installed on the Home Screen, in portrait: the new build arrived by itself and was put in on the cover; first launch, a helper drawn by finger with eyes, the first stamp by hand, the hero, a name, the Great Blot, the map, a sum on the meadow; quit in the middle of the page, server stopped, relaunched from the offline copy: the page was where it had been left, one dab painted.
 - **Found on the simulated iPad and fixed:** started from its offline copy, the installed game laid its page out before the system had reported the status bar and the window's final size, so the top of the page sat under the clock. The stage now checks both every half second.
-- **Next:** finish M4 (simulator pass, the detour), then M5: the Cheese Mountains, ten-stacks and hundred-stacks, monsters that need cutting, Stip's ladder.
+- **Not yet looked at on the simulated iPad:** the Canals. The attempt went wrong on the tooling side (Safari tabs holding an older cached build); the pages are covered by the WebKit tests, and the device pass of M10 includes them.
+- **CI:** the run for the push of 01:21 UTC failed on the Linux runner in WebKit only (the often-wrong bot ran out of its four minutes; the update test asked the page a question in the middle of its reload). Both are fixed in the tests and the stage (bots draw one frame in twelve).
+- **Next:** M5, the Cheese Mountains.
 
 ## Carried forward from the save-format review
 
@@ -74,3 +76,4 @@ Things the simulator and the desktop browsers cannot settle. They go into the fi
 | 23 Dec 01:05 to 02:05 | 1.0 | 2.5 | M3: Stamp, the play screen and its director, sound and captions, first launch and the first ten minutes, the map, the Polder's pages and Snurk, the release list, story and bot tests. Maths core merged twice. |
 | 23 Dec 02:05 to 02:22 | 0.3 | 2.8 | M2 merged in full and ticked. M3: bring to life, page turns, splashes and confetti, the update rule and its test, the yawn in the bot test; a pass on the simulated iPad (install, first launch, a page, quit, offline start) and the layout fix it led to. Save-format review started. |
 | 23 Dec 02:22 to 02:48 | 0.4 | 3.2 | M4: Cut & Share for small monsters, the Canals' pages and pictures, Kapitein Plons; the bot plays chapter 2. The save-format review came back: its findings fixed and tested (decisions 54 to 66), M3 ticked. |
+| 23 Dec 02:48 to 02:54 | 0.1 | 3.3 | Tests made quicker and steadier for the CI machine. M4 ticked. |
