@@ -744,6 +744,18 @@ function readyPending(s: PageSession, l: Learner, rng: Rng): ProblemSpec | null 
 }
 
 /**
+ * A pair or a family is played whole only while the dabs left leave room for it and for the easy win that ends
+ * the page. Otherwise its main sum comes alone.
+ */
+function whatFits(specs: ProblemSpec[], halvesLeft: number): ProblemSpec[] {
+  const room = Math.floor(halvesLeft / 2) - 1;
+  if (specs.length <= 1 || specs.length <= room) return specs;
+  const main = specs.find((x) => x.role === 'new') ?? specs[0];
+  if (!main) return specs;
+  return [main.kind === 'fact' ? { ...main, beside: null } : main];
+}
+
+/**
  * The next problem or problems (a turn-around, an anchor pair and a fact family come as two or three, played
  * straight after one another). Changes the session and the learner it is given: probes move on, the day's
  * review count goes up.
@@ -780,7 +792,7 @@ export function pickNext(s: PageSession, l: Learner, rng: Rng, day: number): Pro
     const probesLeft = s.plan.filter((x, i) => i >= s.planAt && x.r === 'probe').length;
     if (probeAt >= 0 && Math.ceil(halvesLeft / 2) <= probesLeft + 3) {
       const [probe] = s.plan.splice(probeAt, 1);
-      if (probe) return fromSlot(s, l, rng, probe, day);
+      if (probe) return whatFits(fromSlot(s, l, rng, probe, day), halvesLeft);
     }
   }
 
@@ -792,7 +804,7 @@ export function pickNext(s: PageSession, l: Learner, rng: Rng, day: number): Pro
 
   if (slot && s.planAt < s.plan.length - 1) {
     s.planAt++;
-    const specs = fromSlot(s, l, rng, slot, day);
+    const specs = whatFits(fromSlot(s, l, rng, slot, day), halvesLeft);
     // A pair or a family fills more than one planned place.
     for (let extra = 1; extra < specs.length; extra++) {
       const later = s.plan.findIndex((x, i) => i >= s.planAt && x.r === 'own');
@@ -808,5 +820,5 @@ export function pickNext(s: PageSession, l: Learner, rng: Rng, day: number): Pro
     const kind = page.divisions[page.divisions.length - 1]?.kind;
     if (kind && share < wanted) return [makeDivision(s, l, rng, kind, undefined, 'own')];
   }
-  return fromSlot(s, l, rng, { r: 'review' }, day);
+  return whatFits(fromSlot(s, l, rng, { r: 'review' }, day), halvesLeft);
 }

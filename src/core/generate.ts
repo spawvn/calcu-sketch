@@ -90,12 +90,13 @@ export interface PickOptions {
 
 function pickFrom(pool: readonly string[], rng: Rng, options: PickOptions = {}): string {
   const { avoid, score, sample = 6 } = options;
+  const fresh = avoid && avoid.size > 0 ? pool.filter((id) => !avoid.has(id)) : pool;
+  const from = fresh.length > 0 ? fresh : pool;
   let best: string | null = null;
   let bestScore = Number.NEGATIVE_INFINITY;
   const tries = score ? sample : 1;
   for (let i = 0; i < tries; i++) {
-    let candidate = rng.pick(pool);
-    for (let guard = 0; guard < 20 && avoid?.has(candidate); guard++) candidate = rng.pick(pool);
+    const candidate = rng.pick(from);
     const value = score ? score(candidate) : 0;
     if (best === null || value > bestScore) {
       best = candidate;

@@ -505,6 +505,10 @@ function creditSmallSum(t: Turn, step: Step, typed: number): void {
   if (change) t.events.push({ type: 'box', change });
 }
 
+/**
+ * Brings an item back later in the page. The wait is counted down at the end of every problem, the one in
+ * hand included: hence the one extra, so that two to four other items really come in between.
+ */
 function schedule(s: PageSession, rng: Rng, item: string, kind: 'repair' | 'again'): void {
   if (s.pending.some((p) => p.item === item)) return;
   const T = TUNING.page;
@@ -512,9 +516,9 @@ function schedule(s: PageSession, rng: Rng, item: string, kind: 'repair' | 'agai
     const count = s.repairs[item] ?? 0;
     if (count >= T.maxRepairsPerItem) return;
     s.repairs[item] = count + 1;
-    s.pending.push({ item, kind, wait: rng.int(T.repairAfterMin, T.repairAfterMax) });
+    s.pending.push({ item, kind, wait: 1 + rng.int(T.repairAfterMin, T.repairAfterMax) });
   } else {
-    s.pending.push({ item, kind, wait: rng.int(T.againAfterMin, T.againAfterMax) });
+    s.pending.push({ item, kind, wait: 1 + rng.int(T.againAfterMin, T.againAfterMax) });
   }
 }
 

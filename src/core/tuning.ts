@@ -186,6 +186,10 @@ export const TUNING = {
     towerDrops: 3,
     /** Floors of the Ink Tower before the next, harder kind of sum takes over. */
     towerFloorsPerKind: 2,
+    /** Stip's homework: wrong lines picked before Stip points at the right one. */
+    homeworkPointAfter: 2,
+    /** Stip's homework: wrong numbers typed before the right one is shown. */
+    homeworkShowAfter: 2,
   },
 } as const;
 
