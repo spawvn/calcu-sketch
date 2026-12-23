@@ -62,6 +62,7 @@ function makeScene(s: Screen): Scene {
             : helper,
         wake: (s.wake && getDrawing(s.wake)) || null,
         boat: own('c2.boat', 'prop'),
+        plant: own('c4.tulip', 'prop'),
       });
     }
     case 'scene': {

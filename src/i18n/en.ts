@@ -229,6 +229,41 @@ export const en = {
   'prompt.ladder.big': 'Now the big rungs! 100 × {y} is just {y} with two zeros.',
   'studio.c3p1': 'Climbing makes you hungry. Draw a snack!',
   'studio.c3p4': 'Every summit needs a flag. Draw yours!',
+  'page.c4p1.intro':
+    'The Tulip Fields! These monsters are too big to share out in one go. So we cut them into chunks first.',
+  'page.c4p2.intro':
+    'No more dotted lines on the monsters. You choose the cut yourself now. My ladder is in the corner!',
+  'page.c4p3.intro': 'From now on you also work out what is left of the monster after your cut.',
+  'page.c4p4.intro':
+    'Now the way it goes in your workbook: you fill in the paper, and the monster does what you write.',
+  'page.c4boss.intro':
+    'Mine and Also-Mine. Twins who cannot share anything. Not even their one hat. Show them how sharing goes!',
+  'page.c4detour.intro': 'A little detour between the tulips, to practise the cutting.',
+  'boss.twins.wakes': 'Mine! … No, wait. Ours. You have the hat on Mondays.',
+  'boss.twins.done': 'The Tulip Fields are red again, and the twins share their hat. Mostly.',
+  'prompt.cut.first':
+    '{x} is too big to share in one go. Cut off a chunk that {y} can share easily. The dotted lines show good places. Type the chunk!',
+  'prompt.cut': 'Which chunk of {x} can {y} share easily?',
+  'prompt.cut.more': 'There is still {x} left. Which chunk can {y} share easily now?',
+  'prompt.left': 'How much is left of the monster? {x} − {y}.',
+  'prompt.share': 'Share the chunk of {x} between the {y} flowerbeds. How much does each bed get?',
+  'prompt.total': 'How much has every bed got now, altogether?',
+  'prompt.answer': '{x} : {y}. Work it out your own way. The scratch paper is yours.',
+  'play.cut.tidy': 'Snip! The neatest cut there is.',
+  'play.reopened': 'Not yet. No problem: we open the monster up and do it step by step.',
+  'play.chunkReopened': 'That chunk of {x} is a tough one. We cut the chunk itself into smaller pieces.',
+  'play.wrong.chunkTooBig': 'The monster says: I am not THAT big! Cut off less than {x}.',
+  'play.wrong.chunkNotFair':
+    '{y} cannot share {typed} fairly: some is left over. Look at my ladder for a better chunk.',
+  'play.wrong.chunkZero': 'Nothing came off. Cut off a piece that is easy to share.',
+  'play.wrong.chunkWhole': 'That is the whole monster! Cut off a piece that is easy to share.',
+  'play.wrong.wrongLeft': 'The balance tips: the chunk and what is left do not make the monster together.',
+  'play.wrong.wrongTotal': 'Add the shares once more: every bed got them all.',
+  'studio.c4p1': 'What grows in the flowerbeds? Draw a tulip!',
+  'studio.c4p3': 'Who keeps the birds off the tulips? Draw a scarecrow!',
+  'play.scratch': 'Scratch paper',
+  'play.scratch.wipe': 'Wipe',
+  'play.scratch.close': 'Done',
   'ribbon.unsaved': 'This could not be saved yet. Ask a grown-up to have a look.',
   'trouble.title': 'The sketchbook will not open',
   'trouble.cannot-open':

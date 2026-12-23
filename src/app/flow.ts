@@ -108,6 +108,8 @@ export const PAGE_DRAWINGS: Record<string, { id: string; kind: DrawingKind; prom
   c2p3: { id: 'c2.fish', kind: 'prop', prompt: 'studio.c2p3' },
   c3p1: { id: 'c3.snack', kind: 'prop', prompt: 'studio.c3p1' },
   c3p4: { id: 'c3.flag', kind: 'prop', prompt: 'studio.c3p4' },
+  c4p1: { id: 'c4.tulip', kind: 'prop', prompt: 'studio.c4p1' },
+  c4p3: { id: 'c4.scarecrow', kind: 'prop', prompt: 'studio.c4p3' },
 };
 
 /** Pages that stamp a drawing made on an earlier page. */
@@ -116,6 +118,10 @@ export const PAGE_STAMPS: Record<string, string> = {
   c3p3: 'c3.snack',
   c3boss: 'c3.snack',
   c3detour: 'c3.snack',
+  c4p2: 'c4.tulip',
+  c4p4: 'c4.tulip',
+  c4boss: 'c4.tulip',
+  c4detour: 'c4.tulip',
 };
 
 /** Into a page from the map: through the studio first when the page asks for a drawing it does not have yet. */

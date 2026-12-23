@@ -24,6 +24,7 @@ import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
 import { type Key, tableOf } from '../i18n';
+import { type CutHooks, CutView } from '../mechanics/cut';
 import { LadderView } from '../mechanics/ladder';
 import { drawStrip } from '../mechanics/props';
 import { type ShareHooks, ShareView } from '../mechanics/share';
@@ -57,6 +58,12 @@ const WRONG: Partial<Record<ErrorType, Key>> = {
   offByFew: 'play.wrong.offByFew',
   shareTooSmall: 'play.wrong.shareTooSmall',
   shareTooBig: 'play.wrong.shareTooBig',
+  chunkTooBig: 'play.wrong.chunkTooBig',
+  chunkNotFair: 'play.wrong.chunkNotFair',
+  chunkZero: 'play.wrong.chunkZero',
+  chunkWhole: 'play.wrong.chunkWhole',
+  wrongLeft: 'play.wrong.wrongLeft',
+  wrongTotal: 'play.wrong.wrongTotal',
 };
 
 /** Slips with a line of their own, which says more than "too much" or "too little". */
@@ -71,7 +78,16 @@ function familyOf(item: string | null | undefined): { rows: number; perRow: numb
 /** The boss of each chapter: what he looks like while the page is played, and what is said when he gives in. */
 const BOSSES: Record<
   number,
-  { color: string; snores: boolean; wakes: Key; done: Key; rx: number; ry: number; tower?: boolean }
+  {
+    color: string;
+    snores: boolean;
+    wakes: Key;
+    done: Key;
+    rx: number;
+    ry: number;
+    tower?: boolean;
+    twins?: boolean;
+  }
 > = {
   1: {
     color: C.violetDark,
@@ -99,6 +115,17 @@ const BOSSES: Record<
     ry: 50,
     tower: true,
   },
+};
+
+// Mijn & Dijn: two of them and one hat, which changes heads with every sum
+BOSSES[4] = {
+  color: '#c2334a',
+  snores: false,
+  wakes: 'boss.twins.wakes',
+  done: 'boss.twins.done',
+  rx: 84,
+  ry: 62,
+  twins: true,
 };
 
 /** Where the Kaasbaas's tower stands. */
@@ -161,6 +188,8 @@ export interface PlayDrawings {
   wake?: Drawing | null;
   /** What the ink of a small monster is shared out to: the player's boat. Defaults to the stamp. */
   boat?: Drawing;
+  /** What grows in the flowerbeds when a monster's ink is shared out. Defaults to the stamp. */
+  plant?: Drawing;
 }
 
 export class PlayScene implements Scene {
@@ -191,7 +220,17 @@ export class PlayScene implements Scene {
   /** Cut & Share for small monsters. */
   share: ShareView;
   /** Which verb the sum in hand uses. */
-  private mech: 'stamp' | 'share' | 'split' | 'ladder' = 'stamp';
+  private mech: 'stamp' | 'share' | 'split' | 'ladder' | 'cut' = 'stamp';
+  /** Cut & Share in full: the monster, its chunks, the beds and the written layout. */
+  private cut: CutView;
+  private cutHooks: CutHooks = {
+    cut: () => sfx('flap'),
+    lump: (n) => sfx('stamp', n),
+    bloom: () => sfx('pop'),
+  };
+  /** A step of a division was completed: when its effects have been acted out, the next step is shown. */
+  private pendingStep = false;
+  private cutPrompts = 0;
   /** Split rows: 6 × 14 in two colours. */
   private split: SplitView;
   /** Stip's ladder, filled in rung by rung. */
@@ -222,6 +261,9 @@ export class PlayScene implements Scene {
   private wheels = 0;
   private wheelH = 10;
   private rolling: { x: number; y: number; rot: number } | null = null;
+  /** Mijn & Dijn: the second twin, and where their one hat is (0 on the first twin, 1 on the second). */
+  private twin: Blot | null = null;
+  private hat = 0;
   private spots: Spot[] = [];
   private bits = new Particles(17);
   private spotPlan: Spot[] = [];
@@ -250,6 +292,8 @@ export class PlayScene implements Scene {
     this.stamp.clear();
     this.share = new ShareView(this.frames, drawings.boat ?? drawings.stamp, AREA);
     this.split = new SplitView(this.frames, drawings.stamp, AREA);
+    this.cut = new CutView(this.frames, drawings.plant ?? drawings.stamp, AREA);
+    this.cut.colour = CHAPTER_COLOUR[page.chapter] ?? C.red;
     this.hero = drawings.hero ? new Living(drawings.hero, this.frames) : null;
     this.helper = new Living(drawings.helper, this.frames);
     if (this.hero) {
@@ -272,6 +316,17 @@ export class PlayScene implements Scene {
       b.mood = bossLook.snores ? 'asleep' : 'grumpy';
       this.bossLook = bossLook;
       this.boss = b;
+      if (bossLook.twins) {
+        b.x = 400;
+        const twin = new Blot(47);
+        twin.x = 600;
+        twin.y = b.y;
+        twin.rx = bossLook.rx;
+        twin.ry = bossLook.ry;
+        twin.color = '#e0586c';
+        twin.mood = 'grumpy';
+        this.twin = twin;
+      }
       this.snore.x = b.x + b.rx * 0.7;
       this.snore.y = b.y - 10;
     }
@@ -364,7 +419,20 @@ export class PlayScene implements Scene {
     this.verdict.value = 'none';
     this.hint.value = null;
     this.strip = null;
+    this.pendingStep = false;
     const kind = v?.problem.slice(0, v.problem.indexOf(':'));
+    if (v?.division) {
+      // a monster that needs cutting
+      this.stamp.clear();
+      this.share.clear();
+      this.split.clear();
+      this.ladder.clear();
+      this.mech = 'cut';
+      this.cut.sync(v.division);
+      this.promptStep(v);
+      return;
+    }
+    this.cut.clear();
     if (v && kind === 'sm') {
       // a split multiplication: both parts, then the total, on one picture
       const [rows, each] = v.problem.split(':').slice(1).map(Number) as [number, number];
@@ -497,6 +565,19 @@ export class PlayScene implements Scene {
 
   /** What Stip says about the step in hand of a split multiplication or a ladder. */
   private promptStep(v: StepView): void {
+    if (this.mech === 'cut' && v.division) {
+      const d = v.division;
+      const y = d.divisor;
+      const first = this.cutPrompts++ === 0;
+      if (v.step === 'cut') {
+        const begun = d.monster.chunks.length > 0;
+        say(begun ? 'prompt.cut.more' : first ? 'prompt.cut.first' : 'prompt.cut', { x: d.monster.left, y });
+      } else if (v.step === 'left') say('prompt.left', { x: v.tokens[0] ?? '', y: v.tokens[2] ?? '' });
+      else if (v.step === 'share') say('prompt.share', { x: v.tokens[0] ?? '', y });
+      else if (v.step === 'total') say('prompt.total');
+      else if (v.step === 'answer') say('prompt.answer', { x: d.whole, y });
+      return;
+    }
     if (this.mech === 'split') {
       const s = this.split.setupNow;
       if (!s) return;
@@ -539,6 +620,7 @@ export class PlayScene implements Scene {
   private nextStep(): void {
     this.refresh();
     const v = this.card.peek();
+    if (this.mech === 'cut' && v?.division) this.cut.sync(v.division);
     if (v) this.promptStep(v);
   }
 
@@ -576,6 +658,11 @@ export class PlayScene implements Scene {
     void this.play(giveAnswer(typed, PlayScene.answerMs ?? performance.now() - this.shownAt));
   }
 
+  /** The scratch paper was opened: the maths core keeps count of the tools used. */
+  useScratch(): void {
+    markTool('scratch');
+  }
+
   /** A tap on Stip: a hint, at any time. */
   askStip(): void {
     if (this.busy.peek() || !this.card.peek()) return;
@@ -590,6 +677,10 @@ export class PlayScene implements Scene {
     const scope = this.scope;
     if (!scope || this.busy.peek()) return;
     const v = this.card.peek();
+    if (v && this.mech === 'cut') {
+      if (this.cut.tap(x, y) === 'ladder') markTool('ladder');
+      return;
+    }
     if (v && this.mech === 'share' && this.share.hand(scope, x, y, this.shareHooks)) {
       markTool('hand');
       return;
@@ -622,6 +713,10 @@ export class PlayScene implements Scene {
     }
     addMathsTime(performance.now() - t0);
     if (this.done.peek() || !this.scope) return;
+    if (this.pendingStep) {
+      this.pendingStep = false;
+      this.nextStep();
+    }
     this.ready();
   }
 
@@ -635,22 +730,58 @@ export class PlayScene implements Scene {
         this.mood.value = 'wow';
         sfx('right');
         const pictured = this.pictured;
+        const cutting = this.mech === 'cut';
         const longer = this.mech === 'split' || this.mech === 'ladder';
-        const stays = longer ? await this.stepDone(e.step, e.typed, scope) : false;
-        if (pictured && !longer) await this.actRight(scope);
+        const stays = cutting || (longer ? await this.stepDone(e.step, e.typed, scope) : false);
+        if (cutting) this.pendingStep = true;
+        if (pictured && !longer && !cutting) await this.actRight(scope);
         if (this.boss) await this.tickle(e.typed, scope);
         this.rights++;
         if (this.rights % 3 === 1 && !stays) sayFresh(YES);
         if (this.rights % 2 === 0) void this.helper.react(scope, 'cheer');
         else void (this.hero ?? this.helper).react(scope, 'cheer');
-        if (stays) this.nextStep();
+        if (cutting) {
+          if (e.tidy) say('play.cut.tidy');
+        } else if (stays) this.nextStep();
         else if (pictured) await this.actLeave(scope, true);
         else await scope.wait(450);
         this.mood.value = 'happy';
         break;
       }
+      case 'accepted':
+        // a fair chunk that is not the tidy one: every fair cut is a good cut
+        this.verdict.value = 'right';
+        sfx('right');
+        this.pendingStep = true;
+        break;
+      case 'division':
+        await this.cut.play(scope, e.effect, this.cutHooks);
+        if (e.effect.effect === 'solved') await this.cut.leave(scope);
+        break;
+      case 'reopened': {
+        const text = say('play.reopened');
+        this.pendingStep = true;
+        await this.beat(readingMs(text));
+        break;
+      }
+      case 'chunkReopened': {
+        const text = say('play.chunkReopened', { x: e.chunk });
+        this.pendingStep = true;
+        await this.beat(readingMs(text));
+        break;
+      }
+      case 'backToAnswer':
+        this.pendingStep = true;
+        break;
       case 'problemDone':
         if (this.bossLook?.tower) await this.rollWheel(scope);
+        if (this.twin) {
+          // the hat changes heads
+          const from = this.hat;
+          const to = from < 0.5 ? 1 : 0;
+          sfx('pop');
+          await scope.run(420, (k) => (this.hat = from + (to - from) * k), ease.inOutQuad);
+        }
         await this.paint(e.dab, scope);
         break;
       case 'dabs':
@@ -670,6 +801,21 @@ export class PlayScene implements Scene {
         this.mood.value = 'oops';
         sfx('wrong');
         const v = this.card.peek();
+        if (this.mech === 'cut') {
+          await this.cut.playWrong(scope, e.actOut, e.typed, this.cutHooks);
+          const key = WRONG[e.actOut as ErrorType] ?? WRONG[e.error] ?? 'play.wrong.other';
+          const text = say(SLIPS.has(e.error) ? (WRONG[e.error] ?? key) : key, {
+            typed: e.typed,
+            x: v?.division?.monster.left ?? 0,
+            y: v?.division?.divisor ?? 0,
+          });
+          await this.beat(readingMs(text));
+          this.refresh();
+          const now = this.card.peek()?.division;
+          if (now) this.cut.sync(now);
+          this.mood.value = 'happy';
+          break;
+        }
         const pictured = this.pictured && e.step === 'fact';
         if (pictured && this.mech === 'share') {
           await this.share.playWrong(scope, e.actOut, e.typed, this.shareHooks);
@@ -741,7 +887,8 @@ export class PlayScene implements Scene {
         this.typed.value = String(e.written);
         this.verdict.value = 'right';
         const longer = this.mech === 'split' || this.mech === 'ladder';
-        if (longer && (await this.stepDone(e.step, e.written, scope))) this.nextStep();
+        if (this.mech === 'cut') this.pendingStep = true;
+        else if (longer && (await this.stepDone(e.step, e.written, scope))) this.nextStep();
         else if (this.pictured) await this.actLeave(scope, true);
         else await scope.wait(400);
         break;
@@ -779,6 +926,7 @@ export class PlayScene implements Scene {
     this.share.clear();
     this.split.clear();
     this.ladder.clear();
+    this.cut.clear();
     this.strip = null;
     this.mech = 'stamp';
     this.mood.value = 'wow';
@@ -803,6 +951,7 @@ export class PlayScene implements Scene {
     if (this.mech === 'share') return !this.share.empty;
     if (this.mech === 'split') return !this.split.empty;
     if (this.mech === 'ladder') return !this.ladder.empty;
+    if (this.mech === 'cut') return !this.cut.empty;
     return !this.stamp.empty;
   }
 
@@ -903,7 +1052,26 @@ export class PlayScene implements Scene {
     const text = say(this.bossLook?.wakes ?? 'boss.snurk.wakes');
     await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
     b.mood = 'awake';
+    if (this.twin) this.twin.mood = 'giggle';
     await this.beat(readingMs(text));
+    if (this.twin) {
+      // they leave together, the hat between them
+      const t = this.twin;
+      const bx = b.x;
+      const tx = t.x;
+      this.hat = 0.5;
+      await scope.run(
+        900,
+        (k) => {
+          b.x = bx + k * 800;
+          t.x = tx + k * 800;
+        },
+        ease.inQuad,
+      );
+      b.alpha = 0;
+      t.alpha = 0;
+      return;
+    }
     const x0 = b.x;
     await scope.run(
       900,
@@ -938,10 +1106,12 @@ export class PlayScene implements Scene {
     this.stamp.update(dt);
     this.share.update(dt);
     this.split.update(dt);
+    this.cut.update(dt);
     this.hero?.update(dt);
     this.helper.update(dt);
     this.sleeper?.update(dt);
     this.boss?.update(dt);
+    this.twin?.update(dt);
     this.bits.update(dt);
   }
 
@@ -951,6 +1121,20 @@ export class PlayScene implements Scene {
     if (b) {
       if (this.bossLook?.tower && b.alpha > 0) this.drawTower(ctx, b.x);
       b.draw(ctx);
+      const t = this.twin;
+      if (t && t.alpha > 0) {
+        t.draw(ctx);
+        // their one hat, on whoever has it now
+        const hx = b.x + (t.x - b.x) * this.hat;
+        const hy = b.y - b.ry - 8 - Math.sin(this.hat * Math.PI) * 60;
+        ctx.save();
+        ctx.fillStyle = C.ink;
+        ctx.fillRect(hx - 34, hy - 6, 68, 9);
+        ctx.fillRect(hx - 22, hy - 46, 44, 42);
+        ctx.fillStyle = C.yellow;
+        ctx.fillRect(hx - 22, hy - 18, 44, 8);
+        ctx.restore();
+      }
       if (b.mood !== 'awake' && b.alpha > 0 && this.snore.k > 0) {
         const k = this.snore.k;
         drawText(ctx, this.snore.text, this.snore.x + k * 30, this.snore.y - k * 46, {
@@ -991,6 +1175,7 @@ export class PlayScene implements Scene {
     this.share.draw(ctx, stage.pagePixelScale);
     this.split.draw(ctx, stage.pagePixelScale);
     this.ladder.draw(ctx);
+    this.cut.draw(ctx, stage.pagePixelScale);
     if (this.strip && this.mech === 'stamp') drawStrip(ctx, this.strip, AREA.x + AREA.w - 18, AREA.y + 20);
     this.helper.draw(ctx, stage.pagePixelScale);
     this.hero?.draw(ctx, stage.pagePixelScale);

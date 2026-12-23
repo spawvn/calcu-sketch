@@ -235,6 +235,41 @@ export const nl: Record<Key, string> = {
   'prompt.ladder.big': 'Nu de grote sporten! 100 × {y} is gewoon {y} met twee nullen.',
   'studio.c3p1': 'Van klimmen krijg je honger. Teken iets lekkers!',
   'studio.c3p4': 'Op elke top hoort een vlag. Teken die van jou!',
+  'page.c4p1.intro':
+    'De Tulpenvelden! Deze monsters zijn te groot om in één keer te verdelen. Dus snijden we ze eerst in stukken.',
+  'page.c4p2.intro':
+    'Geen stippellijntjes meer op de monsters. Je kiest de snee nu zelf. Mijn ladder staat in de hoek!',
+  'page.c4p3.intro': 'Vanaf nu reken je ook zelf uit wat er na jouw snee van het monster over is.',
+  'page.c4p4.intro':
+    'Nu zoals het in je schrift gaat: jij vult het blaadje in, en het monster doet wat jij schrijft.',
+  'page.c4boss.intro':
+    'Mijn en Dijn. Een tweeling die niets kan delen. Zelfs hun ene hoed niet. Laat ze zien hoe delen gaat!',
+  'page.c4detour.intro': 'Een omweggetje tussen de tulpen door, om het snijden te oefenen.',
+  'boss.twins.wakes': 'Van mij! … Nee, wacht. Van ons. Jij krijgt de hoed op maandag.',
+  'boss.twins.done': 'De Tulpenvelden zijn weer rood, en de tweeling deelt de hoed. Meestal.',
+  'prompt.cut.first':
+    '{x} is te groot om in één keer te verdelen. Snijd er een stuk af dat {y} makkelijk kan delen. De stippellijntjes zijn goede plekken. Typ het stuk!',
+  'prompt.cut': 'Welk stuk van {x} kan {y} makkelijk delen?',
+  'prompt.cut.more': 'Er is nog {x} over. Welk stuk kan {y} nu makkelijk delen?',
+  'prompt.left': 'Hoeveel is er over van het monster? {x} − {y}.',
+  'prompt.share': 'Verdeel het stuk van {x} over de {y} bloembedden. Hoeveel krijgt elk bed?',
+  'prompt.total': 'Hoeveel heeft elk bed nu bij elkaar?',
+  'prompt.answer': '{x} : {y}. Reken het uit op jouw manier. Het kladblaadje is van jou.',
+  'play.cut.tidy': 'Knip! De netste snee die er is.',
+  'play.reopened': 'Nog niet. Geeft niets: we maken het monster open en doen het stap voor stap.',
+  'play.chunkReopened': 'Dat stuk van {x} is een lastige. We snijden het stuk zelf in kleinere stukjes.',
+  'play.wrong.chunkTooBig': 'Het monster zegt: zó groot ben ik niet! Snijd er minder dan {x} af.',
+  'play.wrong.chunkNotFair':
+    '{y} kan {typed} niet eerlijk delen: er blijft iets over. Kijk op mijn ladder voor een beter stuk.',
+  'play.wrong.chunkZero': 'Er ging niets af. Snijd er een stuk af dat makkelijk te delen is.',
+  'play.wrong.chunkWhole': 'Dat is het hele monster! Snijd er een stuk af dat makkelijk te delen is.',
+  'play.wrong.wrongLeft': 'De weegschaal slaat door: het stuk en wat er over is zijn samen niet het monster.',
+  'play.wrong.wrongTotal': 'Tel de stukjes nog eens op: elk bed kreeg ze allemaal.',
+  'studio.c4p1': 'Wat groeit er in de bloembedden? Teken een tulp!',
+  'studio.c4p3': 'Wie houdt de vogels bij de tulpen weg? Teken een vogelverschrikker!',
+  'play.scratch': 'Kladblaadje',
+  'play.scratch.wipe': 'Wissen',
+  'play.scratch.close': 'Klaar',
   'ribbon.unsaved': 'Dit kon nog niet bewaard worden. Vraag een volwassene om te kijken.',
   'trouble.title': 'Het schetsboek gaat niet open',
   'trouble.cannot-open':

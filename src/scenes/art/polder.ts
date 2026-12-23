@@ -5,6 +5,7 @@ import { C, type Pt, Sketcher } from '../../engine/sketch';
 import { CANAL_THEMES } from './canals';
 import { CHEESE_THEMES } from './cheese';
 import { Art } from './scenery';
+import { TULIP_THEMES } from './tulips';
 
 const HZ = 236;
 
@@ -183,6 +184,7 @@ const THEMES: Record<string, (art: Art) => void> = {
   'shortcut-polder': detour,
   ...CANAL_THEMES,
   ...CHEESE_THEMES,
+  ...TULIP_THEMES,
 };
 
 /** The picture for a page's theme. A theme without a picture of its own gets the meadow. */

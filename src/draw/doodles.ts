@@ -475,6 +475,82 @@ export function flag(seed: number | string = 'flag'): Doodle {
   };
 }
 
+/** A tulip: a cup of petals on a stem with one leaf. */
+export function tulip(seed: number | string = 'tulip'): Doodle {
+  const rng = createRng(seed);
+  const cup: Pt[] = [
+    [400, 300],
+    [450, 380],
+    [500, 290],
+    [550, 380],
+    [600, 300],
+    [590, 470],
+    [500, 520],
+    [410, 470],
+  ];
+  const stem: Pt[] = [
+    [500, 520],
+    [496, 640],
+    [500, 760],
+  ];
+  const leaf: Pt[] = [
+    [498, 700],
+    [600, 600],
+    [640, 520],
+    [560, 640],
+  ];
+  return {
+    marks: [
+      scribble(rng, cup, 3, 34, 0.3),
+      scribble(rng, leaf, 7, 26, 0.8),
+      line(rng, stem, 'pen', 7, 14),
+      loop(rng, cup, INK, 10),
+      loop(rng, leaf, INK, 9),
+    ],
+    move: 'wiggle',
+  };
+}
+
+/** A scarecrow: a round head, a hat, and a coat on a cross of sticks. */
+export function scarecrow(seed: number | string = 'scarecrow'): Doodle {
+  const rng = createRng(seed);
+  const head = blobRing(rng, 500, 330, 70, 70, 0.03);
+  const hat: Pt[] = [
+    [410, 280],
+    [590, 280],
+    [550, 190],
+    [450, 190],
+  ];
+  const coat: Pt[] = [
+    [300, 430],
+    [700, 430],
+    [700, 490],
+    [580, 490],
+    [600, 680],
+    [400, 680],
+    [420, 490],
+    [300, 490],
+  ];
+  const pole: Pt[] = [
+    [500, 680],
+    [500, 800],
+  ];
+  return {
+    marks: [
+      scribble(rng, coat, 4, 34, 0.2),
+      scribble(rng, hat, 2, 30, 0.1),
+      scribble(rng, head, 14, 30, 0.5),
+      loop(rng, coat, INK, 10),
+      loop(rng, head, INK, 10),
+      loop(rng, hat, INK, 10),
+      line(rng, pole, 'pen', INK, 13),
+      eye(476, 322, 15),
+      eye(528, 322, 15),
+    ],
+    move: 'wiggle',
+  };
+}
+
 /** The built-in doodle for a prompt of the adventure, or a creature when the prompt has none of its own. */
 export function doodleFor(id: string, seed: number | string = id): Doodle {
   if (id === 'hero') return hero(seed);
@@ -483,6 +559,8 @@ export function doodleFor(id: string, seed: number | string = id): Doodle {
   if (id === 'c2.fish') return fish(seed);
   if (id === 'c3.snack') return snack(seed);
   if (id === 'c3.flag') return flag(seed);
+  if (id === 'c4.tulip') return tulip(seed);
+  if (id === 'c4.scarecrow') return scarecrow(seed);
   return creature(seed);
 }
 
