@@ -207,12 +207,12 @@ test.describe('what a finger does and does not mean', () => {
     await expect(paper).toHaveCount(0);
     st = await untilReady(page);
 
-    // Same monster, next step: the scribbles are still on its paper.
+    // Same sum, next step: the scribbles are still on its paper.
     await page.getByTestId('scratch').click();
     await expect.poll(ink).toBe(written);
     await page.getByTestId('scratch-close').click();
 
-    // The monster is finished and another sum comes: its paper is clean. So is the paper of the next monster.
+    // The sum is finished and another comes: its paper is clean. So is the paper of the next division.
     for (let n = 0; n < 40 && !st.done; n++) {
       const tools = await page.evaluate(() => {
         const s = window.__cs.showing.value?.scene as unknown as

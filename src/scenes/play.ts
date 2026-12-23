@@ -299,7 +299,7 @@ export class PlayScene implements Scene {
       this.stage?.thump(3);
     },
     lump: (n) => sfx('stamp', n),
-    bloom: () => sfx('pop'),
+    feast: () => sfx('pop'),
     // Stip is absurdly proud of his jar: he says so the first time on a page, and now and then after
     jar: (n) => {
       if (this.jarLines++ % 3 === 0) say('play.jar', { n, total: this.cut.jar });

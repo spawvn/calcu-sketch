@@ -220,7 +220,7 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
     await speedUp(page, 12);
 
     await play(page, 'c2p1');
-    // a monster to share out between the boats, and the stacks of ten of the cheese market
+    // pancakes to share out between the boats, and the stacks of ten of the cheese market
     await until(page, ['fact', 'answer'], false, /:/);
     await shot('boats');
     await play(page, 'c3p1');
@@ -292,7 +292,7 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
     await shot('daily-page');
   }
 
-  // the Monster Workshop: an empty bench, a stand-in monster, its ink being cut, and the monster tamed
+  // the Monster Workshop: an empty bench, a stand-in monster, its cake being cut, and the monster tamed
   await go(page, { name: 'workshop' });
   await page.waitForTimeout(500);
   if (v.full) await shot('workshop-empty');

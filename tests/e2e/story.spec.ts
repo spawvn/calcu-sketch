@@ -256,7 +256,7 @@ test.describe('the story', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the Tulip Fields: a monster is cut, its chunks are shared out and added up; any fair cut is accepted', async ({
+  test('the Tulip Fields: a cake is cut, its chunks are shared out and added up; any fair cut is accepted', async ({
     page,
   }) => {
     const errors = watchErrors(page);
@@ -303,7 +303,7 @@ test.describe('the story', () => {
     }
     const first = await card();
     expect(first.sum).toMatch(/^sp:/);
-    // guided: the monster has notches at the easy cuts, and the paper shows the sum, the roof and two blanks
+    // guided: the cake has notches at the easy cuts, and the paper shows the sum, the roof and two blanks
     expect(first.notches.length).toBeGreaterThan(0);
     expect(first.lines).toEqual(['head', 'roof', 'parts']);
     // the sum card asks for the chunk, with the sum itself above it
@@ -390,7 +390,7 @@ test.describe('the story', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the Ink Castle: a three-chunk monster gets two roofs, and the ending is a parade', async ({
+  test('the Ink Castle: a bar of three chunks gets two roofs, and the ending is a parade', async ({
     page,
   }) => {
     const errors = watchErrors(page);
@@ -423,7 +423,7 @@ test.describe('the story', () => {
           lines: v?.division?.layout.map((l) => l.type) ?? [],
         };
       });
-    // 536 : 4 is the first monster that needs two cuts: 400, then 120, and 16 is left
+    // 536 : 4 is the first bar that needs two cuts: 400, then 120, and 16 is left
     let st = await untilReady(page);
     for (let n = 0; n < 60 && (await card()).sum !== 'sp:536:4'; n++) {
       await typeAnswer(page, st.expected as number);
@@ -473,7 +473,7 @@ test.describe('the story', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a page of the Canals: ink is dealt by hand, a wrong share is acted out, and the page can be painted', async ({
+  test('a page of the Canals: pancakes are dealt by hand, a wrong share is acted out, and the page can be painted', async ({
     page,
   }) => {
     const errors = watchErrors(page);
@@ -498,7 +498,7 @@ test.describe('the story', () => {
           shown: !s.share.empty,
         };
       });
-    // play on until a small monster stands on the page with boats to deal to
+    // play on until a stack of pancakes stands on the page with boats to deal to
     let st = await untilReady(page);
     for (let n = 0; n < 40 && !((await share()).sum.startsWith('d:') && (await share()).left > 0); n++) {
       await typeAnswer(page, st.expected as number);
@@ -515,12 +515,12 @@ test.describe('the story', () => {
       scene.tap(500, 500);
     });
     await expect.poll(async () => (await share()).left).toBe(before.left - 1);
-    // a share that is too big: the ink runs out, Stip says so, and the same sum waits again
+    // a share that is too big: the pancakes run out, Stip says so, and the same sum waits again
     await typeAnswer(page, (st.expected as number) + 3);
     const again = await untilReady(page);
     expect(again.sum).toBe(st.sum);
     expect(again.dabs.filled).toBe(st.dabs.filled);
-    await expect(page.getByTestId('caption')).toContainText(/inkt|som ernaast|cijfers/);
+    await expect(page.getByTestId('caption')).toContainText(/op voordat|som ernaast|cijfers/);
     await playPage(page);
     await expect(page.getByTestId('play-next')).toBeVisible();
     expect(errors).toEqual([]);

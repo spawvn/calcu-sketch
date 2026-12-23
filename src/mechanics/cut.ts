@@ -26,7 +26,8 @@ import { drawCard } from './props';
 export interface CutHooks {
   cut?(): void;
   lump?(n: number): void;
-  bloom?(): void;
+  /** Every plate has its whole share. */
+  feast?(): void;
   oops?(): void;
   /** Leftovers went into the jar: how many. */
   jar?(n: number): void;
@@ -126,7 +127,7 @@ export class CutView {
   /** What is cut: food, or the Evil Eraser on the last sum of the story. */
   private monster: Food | Eraser = new Food();
   private pieces: Piece[] = [];
-  private beds: Seat[] = [];
+  private seats: Seat[] = [];
   private lumps: Lump[] = [];
   /** The pencil while it cuts: where its tip is. */
   private pencil: { x: number; y: number; alpha: number } | null = null;
@@ -170,7 +171,7 @@ export class CutView {
     this.empty = true;
     this.pieces = [];
     this.places = ROW;
-    this.beds = [];
+    this.seats = [];
     this.lumps = [];
     this.pencil = null;
     this.balance = null;
@@ -266,27 +267,28 @@ export class CutView {
     const rows = divisor <= 5 ? 1 : 2;
     const cell = Math.min(118, (SCENE_W - 10) / perRow);
     const w = cell - 12;
-    this.beds = [];
+    this.seats = [];
     for (let i = 0; i < divisor; i++) {
       const row = Math.floor(i / perRow);
       const inRow = row === rows - 1 ? divisor - perRow * (rows - 1) : perRow;
       const eater = new Living(this.drawing, this.frames);
       eater.alive = true;
-      eater.size = rows === 1 ? Math.min(92, w * 0.86) : Math.min(58, w * 0.64);
+      eater.size = rows === 1 ? Math.min(92, w * 0.86) : Math.min(54, w * 0.62);
       const x = a.x + SCENE_W / 2 + ((i % perRow) - (inRow - 1) / 2) * cell;
-      const y = a.y + (rows === 1 ? 446 : 392 + row * 132);
+      // in two rows, three shares on a plate of the lower row end just under the feet of the upper row
+      const y = a.y + (rows === 1 ? 446 : 376 + row * 150);
       eater.x = x;
       eater.y = y + 8 + eater.size;
       // every other one looks the other way, so that it is a party and not a parade
       eater.facing = i % 2 ? -1 : 1;
-      this.beds.push({
+      this.seats.push({
         x,
         y,
         w,
         tags: [],
         total: null,
         eater,
-        step: rows === 1 ? 38 : 31,
+        step: rows === 1 ? 38 : 27,
         scale: rows === 1 ? 0.9 : 0.78,
         shake: 0,
       });
@@ -315,7 +317,7 @@ export class CutView {
     this.balance = null;
     this.note = null;
     this.lumps = [];
-    if (fresh || this.beds.length !== scene.divisor) this.makeSeats(scene.divisor);
+    if (fresh || this.seats.length !== scene.divisor) this.makeSeats(scene.divisor);
     const mon = scene.monster;
     const m = this.monster;
     m.x = this.mx;
@@ -362,7 +364,7 @@ export class CutView {
       for (const c of mon.chunks) if (c.share !== null) over += c.size - c.share * scene.divisor;
     }
     this.drops = this.loose(Math.max(0, over));
-    for (const b of this.beds) {
+    for (const b of this.seats) {
       b.shake = 0;
       if (done && scene.depth === 0) continue;
       b.tags = shares.map((s) => ({ text: String(s), k: 1 }));
@@ -482,7 +484,7 @@ export class CutView {
         const tags: Tag[] = [];
         this.pieces = this.pieces.filter((p) => p !== piece);
         await Promise.all(
-          this.beds.map((b, i) =>
+          this.seats.map((b, i) =>
             scope.wait(i * 70).then(async () => {
               hooks.lump?.(i + 1);
               await this.fly(scope, piece.x, piece.y, b.x, this.tagY(b, b.tags.length), 15);
@@ -518,15 +520,15 @@ export class CutView {
         await scope.wait(200);
         break;
       case 'total':
-        if (e.depth === 0) await this.bloom(scope, e.total, hooks);
+        if (e.depth === 0) await this.feast(scope, e.total, hooks);
         break;
       case 'solved':
         // level 5: one answer, and the food goes straight to the plates
-        if (this.beds.some((b) => !b.total)) {
+        if (this.seats.some((b) => !b.total)) {
           if (m.alpha > 0) {
             m.belly = '';
             await Promise.all(
-              this.beds.map((b, i) =>
+              this.seats.map((b, i) =>
                 scope.wait(i * 60).then(() => this.fly(scope, m.x, m.y, b.x, this.tagY(b, 0), 15)),
               ),
             );
@@ -543,7 +545,7 @@ export class CutView {
             }
             await scope.run(200, (k) => (m.alpha = 1 - k));
           }
-          await this.bloom(scope, e.quotient, hooks);
+          await this.feast(scope, e.quotient, hooks);
         }
         if (this.drops.length) await this.collect(scope, hooks);
         break;
@@ -580,23 +582,23 @@ export class CutView {
   }
 
   /** The shares become one number on every plate, and everyone who got one cheers. */
-  private async bloom(scope: Scope, total: number, hooks: CutHooks): Promise<void> {
-    hooks.bloom?.();
-    for (const b of this.beds) {
+  private async feast(scope: Scope, total: number, hooks: CutHooks): Promise<void> {
+    hooks.feast?.();
+    for (const b of this.seats) {
       b.total = { text: String(total), k: 0 };
     }
     await scope.run(
       460,
       (k) => {
-        for (const b of this.beds) {
+        for (const b of this.seats) {
           for (const t of b.tags) t.k = 1 - k;
           (b.total as Tag).k = k;
         }
       },
       ease.outBack,
     );
-    for (const b of this.beds) b.tags = [];
-    this.beds.forEach((b, i) => {
+    for (const b of this.seats) b.tags = [];
+    this.seats.forEach((b, i) => {
       void scope.wait(i * 45).then(() => b.eater.react(scope, 'cheer'));
     });
     await scope.wait(300);
@@ -699,19 +701,19 @@ export class CutView {
         const piece = this.pieces.find((p) => p.size > 0 && p.slot >= 0);
         const size = piece?.size ?? mon.left;
         const from = piece ?? { x: m.x, y: m.y };
-        const full = typed > 0 ? Math.min(this.beds.length, Math.floor(size / typed)) : 0;
+        const full = typed > 0 ? Math.min(this.seats.length, Math.floor(size / typed)) : 0;
         const temp: Tag[] = [];
         for (let i = 0; i < full; i++) {
-          const b = this.beds[i] as Seat;
+          const b = this.seats[i] as Seat;
           hooks.lump?.(i + 1);
           await this.fly(scope, from.x, from.y, b.x, this.tagY(b, b.tags.length), 15);
           const tag: Tag = { text: String(typed), k: 1 };
           temp.push(tag);
           b.tags.push(tag);
         }
-        if (full < this.beds.length) {
+        if (full < this.seats.length) {
           // it ran out: the ones whose plates stayed empty are not pleased
-          const dry = this.beds.slice(full);
+          const dry = this.seats.slice(full);
           for (const b of dry) void b.eater.react(scope, 'oops');
           await scope.run(700, (k) => {
             for (const b of dry) b.shake = Math.sin(k * Math.PI * 5) * 6 * (1 - k);
@@ -722,7 +724,7 @@ export class CutView {
           piece.rot = 0;
         }
         await scope.wait(500);
-        for (const b of this.beds) b.tags = b.tags.filter((t) => !temp.includes(t));
+        for (const b of this.seats) b.tags = b.tags.filter((t) => !temp.includes(t));
         break;
       }
       case 'restTooBig': {
@@ -737,7 +739,7 @@ export class CutView {
           ease.outBack,
         );
         await Promise.all(
-          this.beds.map((b, i) => {
+          this.seats.map((b, i) => {
             const d = drops[i];
             if (!d) return Promise.resolve();
             const from = { x: d.x, y: d.y };
@@ -754,7 +756,7 @@ export class CutView {
           }),
         );
         await scope.run(500, (k) => {
-          for (const b of this.beds) b.shake = Math.sin(k * Math.PI * 5) * 5 * (1 - k);
+          for (const b of this.seats) b.shake = Math.sin(k * Math.PI * 5) * 5 * (1 - k);
         });
         await scope.wait(500);
         this.drops = [];
@@ -815,7 +817,7 @@ export class CutView {
   update(dt: number): void {
     if (this.empty) return;
     this.monster.update(dt);
-    for (const b of this.beds) b.eater.update(dt);
+    for (const b of this.seats) b.eater.update(dt);
   }
 
   draw(ctx: CanvasRenderingContext2D, pagePx: number): void {
@@ -826,7 +828,7 @@ export class CutView {
     ctx.globalAlpha = 1 - this.away;
     // the ones who get a share: each holds up a plate, and the shares pile up on it
     const villain = this.monster instanceof Eraser;
-    for (const b of this.beds) {
+    for (const b of this.seats) {
       const x = b.x + b.shake;
       b.eater.x = x;
       b.eater.draw(ctx, pagePx);

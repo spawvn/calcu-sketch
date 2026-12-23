@@ -28,7 +28,7 @@ const villain = (page: Page) =>
       : null;
   });
 
-/** The monster on the cutting board, and what the lumps cut off it are made of. */
+/** Who is on the cutting board, and what the pieces cut off him are made of. */
 const onTheBoard = (page: Page) =>
   page.evaluate(() => {
     const s = window.__cs.showing.value?.scene as unknown as {
