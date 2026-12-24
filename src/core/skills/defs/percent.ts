@@ -420,7 +420,7 @@ const part: Skill = {
     const asked =
       form === 'frac'
         ? [frac(n, d)]
-        : [String(piece), word(form === 'in' ? 'word.inevery' : 'word.outof'), String(whole)];
+        : [String(piece), word(form === 'in' ? 'word.inevery' : 'word.outofthe'), String(whole)];
     const story = say(
       form === 'in' ? 'sk.pct.part.in' : form === 'frac' ? 'sk.pct.part.frac' : 'sk.pct.part.of',
       {
@@ -1090,7 +1090,7 @@ const OFFERS: readonly Offer[] = [
 ];
 
 /** Things bought by the packet, with prices in cents. */
-const PACKETS = ['thing.packets', 'thing.tins', 'thing.bottles', 'thing.jars'] as const;
+const PACKETS = ['thing.packets', 'thing.tins', 'thing.juicebottles', 'thing.jars'] as const;
 
 const offerSay = (o: Offer, thing: string): ReturnType<typeof say> =>
   say(`sk.pct.offer.${o.kind}`, { thing, take: o.take, paid: o.paid, free: o.take - o.paid });

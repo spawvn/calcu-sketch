@@ -1,6 +1,6 @@
 /** Measuring: what Stip says on the pages of lengths, weights, litres, time, area and volume, in both languages. */
 export const measureEn = {
-  'word.hour': 'hr',
+  'word.hr': 'hr',
   'word.min': 'min',
   'word.sec': 'sec',
   'word.clock': "o'clock",
@@ -364,7 +364,7 @@ export const measureEn = {
 } as const;
 
 export const measureNl: Record<keyof typeof measureEn, string> = {
-  'word.hour': 'uur',
+  'word.hr': 'uur',
   'word.min': 'min',
   'word.sec': 'sec',
   'word.clock': 'uur',

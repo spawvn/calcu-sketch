@@ -60,7 +60,7 @@ const UNIT: Record<string, number> = {
   'm²': 10_000,
   'dm²': 100,
   'cm²': 1,
-  'w:word.hour': 3600,
+  'w:word.hr': 3600,
   'w:word.min': 60,
   'w:word.sec': 1,
 };

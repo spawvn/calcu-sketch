@@ -542,12 +542,25 @@ function jumping(pair: Pair, money: boolean): { steps: ExStep[]; smalls: SmallSt
 /** The sum under each other. The shorter number gets its zero, so that the commas and all places line up. */
 const under = ({ a, b, places, op }: Pair): WrittenModel => ({
   type: 'written',
-  op: op === '+' ? '+' : '-',
-  rows: [fmt(dec(a, places), places), fmt(dec(b, places), places)],
+  form: 'cijfer',
+  op: op === '+' ? '+' : '−',
+  rows: [
+    { n: dec(a, places), places },
+    { n: dec(b, places), places },
+  ],
   places,
-  width: fmt(dec(resultOf({ a, b, places, op }), places), places).replace(/\D/g, '').length,
-  whole: true,
+  width: Math.max(
+    ...[a, b, resultOf({ a, b, places, op })].map(
+      (n) => fmt(dec(n, places), places).replace(/\D/g, '').length,
+    ),
+  ),
+  // the answer is one number, typed whole
+  digits: 0,
+  swaps: [],
   lines: [],
+  table: [],
+  bites: [],
+  rest: null,
 });
 
 /** Things with a small price, in cents: from and up to. */

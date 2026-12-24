@@ -15,7 +15,7 @@ export const paintTable: Painter<TableModel> = (ctx, m, area, state) => {
   const crossed = (c: number): boolean =>
     m.arrows.some((a) => Math.min(a.from, a.to) <= c && c < Math.max(a.from, a.to));
   const gapAfter = (c: number): boolean => c < n - 1 && !crossed(c) && inArrow(c) && inArrow(c + 1);
-  const gaps = Array.from({ length: n }, (_, c) => (gapAfter(c) ? 26 : 0));
+  const gaps: number[] = Array.from({ length: n }, (_, c) => (gapAfter(c) ? 26 : 0));
   const gapSum = gaps.reduce((a, b) => a + b, 0);
   const labels = m.rows.map((r) => `${state.words(r.label)}${r.unit ? ` (${r.unit})` : ''}`);
   const labelW = Math.min(230, Math.max(120, ...labels.map((s) => widthOf(ctx, s, 22, 400, FONT_TALK) + 26)));

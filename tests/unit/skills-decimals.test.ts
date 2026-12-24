@@ -196,10 +196,13 @@ describe('dec.addsub', () => {
       else expect(lengths[0], at).not.toBe(lengths[1]);
       if (support === 'bare') continue;
       if (ex.model?.type !== 'written') throw new Error(`${at}: a written sum`);
-      expect(ex.model.rows.map(read), at).toEqual(numbers.map(read));
+      expect(
+        ex.model.rows.map((r) => Math.round(r.n * M)),
+        at,
+      ).toEqual(numbers.map(read));
       const places = ex.model.places;
-      for (const row of ex.model.rows) expect(row.split(',')[1], at).toHaveLength(places);
-      expect(ex.model.width, at).toBe(st.expected.toFixed(places).replace('.', '').length);
+      for (const row of ex.model.rows) expect(row.places, at).toBe(places);
+      expect(ex.model.width, at).toBeGreaterThanOrEqual(st.expected.toFixed(places).replace('.', '').length);
     }
   });
 });
