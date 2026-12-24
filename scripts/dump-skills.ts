@@ -38,7 +38,9 @@ function print(id: string, level: number, support: 'see' | 'bare', seed: number,
   console.log(`picture: ${picture(ex.model)}`);
   ex.steps.forEach((s, i) => {
     console.log(`  step ${i + 1}: ${s.ask ? tSay(s.ask, lang) : '(no question)'}`);
-    console.log(`     sum:    ${sum(s.tokens)}    answer: ${fmt(s.expected, s.places)}    slot: ${s.slot ?? '-'}`);
+    console.log(
+      `     sum:    ${sum(s.tokens)}    answer: ${fmt(s.expected, s.places)}    slot: ${s.slot ?? '-'}`,
+    );
     const hint = s.hint.say ? tSay(s.hint.say, lang) : '(no line)';
     const small = s.hint.steps.map((h) => `${sum(h.tokens)} → ${fmt(h.expected)}`).join(' ; ');
     console.log(`     hint:   ${hint}${small ? `   [${small}]` : ''}`);
@@ -52,6 +54,12 @@ for (const [id, skill] of SKILLS) {
     const supports: ('see' | 'bare')[] = skill.pictured(level) ? ['see', 'bare'] : ['bare'];
     for (const support of supports)
       for (let seed = 1; seed <= seeds; seed++)
-        print(id, level, support, seed, skill.make(level, support, createRng(`dump:${id}:${level}:${support}:${seed}`)));
+        print(
+          id,
+          level,
+          support,
+          seed,
+          skill.make(level, support, createRng(`dump:${id}:${level}:${support}:${seed}`)),
+        );
   }
 }
