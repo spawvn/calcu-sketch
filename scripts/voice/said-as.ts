@@ -1,17 +1,19 @@
 /**
  * Lines that are always the same and have a number in them, written out the way the voice has to say them.
  * The voice model reads words, not figures. A line that is not here is said in its pieces without a number.
+ *
+ * "zes-en-dertig" with its hyphens is on purpose: written as one word, the model said "zevenendertig".
  */
 import type { Lang } from '../../src/i18n';
 
 export const SAID_AS: Record<Lang, Record<string, string>> = {
   nl: {
     'Zie je dat getal op zijn buik? 936. Dat is alle kleur die hij uit Krabbelland heeft gegumd.':
-      'Zie je dat getal op zijn buik? Negenhonderdzesendertig. Dat is alle kleur die hij uit Krabbelland heeft gegumd.',
+      'Zie je dat getal op zijn buik? Negenhonderd zes-en-dertig. Dat is alle kleur die hij uit Krabbelland heeft gegumd.',
     'Daar is hij. De Gemene Gum, met 936 op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan … snijden we hem.':
-      'Daar is hij. De Gemene Gum, met negenhonderdzesendertig op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan… snijden we hem.',
+      'Daar is hij. De Gemene Gum, met negenhonderd zes-en-dertig op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan… snijden we hem.',
     '936 : 4 = 234. Je hebt de Gemene Gum klein gekregen. Alle kleuren zijn vrij!':
-      'Negenhonderdzesendertig gedeeld door vier is tweehonderdvierendertig. Je hebt de Gemene Gum klein gekregen. Alle kleuren zijn vrij!',
+      'Negenhonderd zes-en-dertig gedeeld door vier is tweehonderdvierendertig. Je hebt de Gemene Gum klein gekregen. Alle kleuren zijn vrij!',
     // the yawn is a sound, not a word: the caption has it, the voice says the rest
     '*gaaap* Van al dat verven word ik slaperig. Zullen we de rest voor morgen bewaren? Jij mag het zeggen.':
       'Van al dat verven word ik slaperig. Zullen we de rest voor morgen bewaren? Jij mag het zeggen.',

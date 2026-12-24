@@ -18,8 +18,6 @@ import tempfile
 import numpy as np
 import soundfile as sf
 
-GOOD = 0.9
-SLOWEST, FASTEST = 5.0, 24.0
 PACK = 1_500_000
 LOUD = 0.09  # the loudness every clip is brought to (root mean square): well above the sound effects
 
@@ -34,8 +32,8 @@ def right(p):
     e = state.get(p["id"])
     if not e or not os.path.exists(os.path.join(folder, p["id"] + ".wav")):
         return False
-    pace = len(p["say"]) / max(0.1, e["secs"])
-    return bool(e.get("accepted")) or (e["score"] >= GOOD and SLOWEST <= pace <= FASTEST)
+    # check.py's word for it, of a clip made from the words the list has now
+    return bool(e.get("right")) and e.get("say") == p["say"]
 
 
 def clean(path):

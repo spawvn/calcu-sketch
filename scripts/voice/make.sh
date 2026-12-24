@@ -11,8 +11,8 @@ cap=${VOX_CAP_MB:-8000}
 
 $here/capped.sh $cap $py $here/render.py lines-$lang.json clips $only || exit 1
 $here/capped.sh $cap $py $here/check.py lines-$lang.json clips || exit 1
-# what came out wrong is made again with another seed, and listened to again, up to three more times
-for round in 1 2 3; do
+# what came out wrong is made again with another seed, and listened to again, up to four more times
+for round in 1 2 3 4; do
   [[ $(grep -c '"id"' clips/$lang/redo.json) == 0 ]] && break
   $here/capped.sh $cap $py $here/render.py lines-$lang.json clips --redo clips/$lang/redo.json || exit 1
   $here/capped.sh $cap $py $here/check.py lines-$lang.json clips || exit 1
