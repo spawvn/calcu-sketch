@@ -195,7 +195,8 @@ describe('ratios, worked out again', () => {
       expect(same(round(real, 6), answerOf(ex)), `${at}: ${real}`).toBe(true);
       if (level === 3) expect(Number.isInteger(answerOf(ex)) && answerOf(ex) <= 12, at).toBe(true);
       if (level === 4) expect(answerOf(ex) >= 20 && answerOf(ex) <= 1000, at).toBe(true);
-      if (level === 5 && key === 'sk.ratio.far.find') expect(answerOf(ex) >= 100000, at).toBe(true);
+      if (level === 4) expect(p(ex, 'm'), at).toBeGreaterThanOrEqual(2);
+      if (level === 5 && key === 'sk.ratio.far.find') expect(answerOf(ex) >= 200000, at).toBe(true);
     }
   });
 
@@ -265,6 +266,64 @@ describe('ratios, worked out again', () => {
       const want = level === 1 ? r * read(params?.e) : read(params?.x) / r;
       expect(same(round(want, 6), answerOf(ex)), `${at}: ${want}`).toBe(true);
       expect(Number.isInteger(answerOf(ex)), at).toBe(true);
+    }
+  });
+
+  it('ratio.price: the slip for the first price names the weight that is asked', () => {
+    let twice = 0;
+    for (const { at, ex, level } of every('ratio.price')) {
+      if (level !== 1) continue;
+      for (const st of ex.steps) {
+        const start = st.slips.find((s) => s.say.key === 'sk.ratio.slip.start');
+        expect(start?.say.params?.to, at).toBe(st.ask?.params?.x);
+        if (st.slips.some((s) => s.say.key === 'sk.ratio.halves.slip.once')) twice++;
+      }
+    }
+    expect(twice).toBeGreaterThan(0);
+  });
+
+  it('speaks of zeros too many or missing only when that is what is wrong', () => {
+    const factor: Record<string, number> = {
+      'sk.ratio.slip.few': 0.1,
+      'sk.ratio.slip.many': 10,
+      'sk.ratio.slip.many.two': 100,
+    };
+    const seen = new Set<string>();
+    for (const { at, ex } of everyExercise(RATIO_SKILLS))
+      for (const st of ex.steps)
+        for (const { typed, say } of st.slips) {
+          const by = factor[say.key];
+          if (by === undefined) continue;
+          seen.add(say.key);
+          expect(same(round(st.expected * by, 4), typed), `${at}: ${typed} for ${st.expected}`).toBe(true);
+          if (by < 1) expect(st.expected % 10, `${at}: ${typed} for ${st.expected}`).toBe(0);
+        }
+    expect([...seen].sort()).toEqual(Object.keys(factor).sort());
+  });
+
+  it('ratio.speed: hours and minutes are turned into minutes by the help', () => {
+    for (const { at, ex } of every('ratio.speed')) {
+      if (ex.story?.key !== 'sk.ratio.speed.in.half') continue;
+      const hint = ex.steps[0]?.hint.say;
+      expect(hint?.key, at).toMatch(/^sk\.ratio\.speed\.half\./);
+      expect(hint?.params?.t, at).toBe(p(ex, 'h') * 60 + 30);
+    }
+  });
+
+  it('ratio.table: recipes and prices that can be true', () => {
+    const each: Record<string, [number, number]> = {
+      'sk.ratio.recipe.milk': [20, 40],
+      'sk.ratio.recipe.flour': [10, 20],
+      'sk.ratio.recipe.rice': [50, 75],
+      'sk.ratio.recipe.soup': [0.2, 0.3],
+      'sk.ratio.recipe.potatoes': [0.2, 0.3],
+    };
+    for (const { at, ex, level } of every('ratio.table')) {
+      if (level === 2) expect(placesOf(p(ex, 'price') / p(ex, 'a')), at).toBeLessThanOrEqual(2);
+      const range = each[ex.story?.key ?? ''];
+      if (!range) continue;
+      const one = round(p(ex, 'b') / p(ex, 'a'), 4);
+      expect(one >= range[0] && one <= range[1], `${at}: ${one}`).toBe(true);
     }
   });
 

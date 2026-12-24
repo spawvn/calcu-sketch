@@ -89,6 +89,9 @@ interface Via {
   /** The sum without the picture. */
   bare: string[];
   slips?: Slip[];
+  /** Lines in place of the usual hints: for the sum without the picture, and for the step to `mid`. */
+  hint?: Say;
+  hintMid?: Say;
 }
 
 /** From a given column through an easy column to the asked one: `: div`, then `× mul`. */
@@ -119,11 +122,12 @@ function via(v: Via, support: Support): Exercise {
     if (v.div !== 1) sums.push(small(down, mid));
     if (v.mul !== 1) sums.push(small(up, answer));
     const both = v.div !== 1 && v.mul !== 1;
-    const hint = both
+    const usual = both
       ? say('sk.ratio.via.hint', { mid: midWords, i: fmt(v.div), j: fmt(v.mul) })
       : v.div !== 1
         ? say('sk.ratio.down.hint', { i: fmt(v.div) })
         : say('sk.ratio.up.hint', { j: fmt(v.mul) });
+    const hint = v.hint ?? usual;
     return {
       story: v.story,
       model: null,
@@ -145,7 +149,7 @@ function via(v: Via, support: Support): Exercise {
       asked([...down, '=', ...box(value)], mid, {
         places,
         ask: v.mul === 1 ? v.askTo : v.askMid,
-        hint: say('sk.ratio.down.hint', { i: fmt(v.div) }),
+        hint: v.hintMid ?? say('sk.ratio.down.hint', { i: fmt(v.div) }),
         slips: [
           slip(start - v.div, 'sk.ratio.slip.minus', { i: fmt(v.div) }),
           slip(dec(Math.round(v.per * v.div * v.div), places), 'sk.ratio.slip.timesdown', { i: fmt(v.div) }),
@@ -200,7 +204,11 @@ function tens(v: Tens, support: Support): Exercise {
   const wrongWay = back
     ? slip(total * rate, 'sk.ratio.slip.wrongway.back', { r: v.rateText })
     : slip(total / rate / rate, 'sk.ratio.slip.wrongway', { r: v.rateText });
-  const zero = [slip(answer / 10, 'sk.ratio.slip.few'), slip(answer * 10, 'sk.ratio.slip.many')];
+  const zero = [
+    // € 0,50 for € 5 is a comma in the wrong place, not a zero that is missing
+    ...(answer % 10 === 0 ? [slip(answer / 10, 'sk.ratio.slip.few')] : []),
+    slip(answer * 10, 'sk.ratio.slip.many'),
+  ];
   const tenSum = [fmt(10), '×', v.rateText];
 
   if (support === 'bare') {
@@ -291,15 +299,25 @@ const PACKS: readonly (readonly [string, string, string])[] = [
 ];
 const SHOP: readonly string[] = ['thing.pens', 'thing.notebooks', 'thing.apples', 'thing.cards'];
 
-/** Recipes: what is made, the unit of what goes in, and its story. */
-const RECIPES: readonly { made: string; row: string; unit: string; key: string }[] = [
-  { made: 'thing.pancakes', row: 'milk', unit: 'ml', key: 'sk.ratio.recipe.milk' },
-  { made: 'thing.biscuits', row: 'flour', unit: 'g', key: 'sk.ratio.recipe.flour' },
-  { made: 'thing.people', row: 'rice', unit: 'g', key: 'sk.ratio.recipe.rice' },
+/**
+ * Recipes: what is made, the unit of what goes in, its story, and how much can really go in one of them
+ * (for LITRES in hundredths of the unit).
+ */
+interface Recipe {
+  made: string;
+  row: string;
+  unit: string;
+  key: string;
+  each: readonly number[];
+}
+const RECIPES: readonly Recipe[] = [
+  { made: 'thing.pancakes', row: 'milk', unit: 'ml', key: 'sk.ratio.recipe.milk', each: [20, 25, 30, 40] },
+  { made: 'thing.biscuits', row: 'flour', unit: 'g', key: 'sk.ratio.recipe.flour', each: [10, 15, 20] },
+  { made: 'thing.people', row: 'rice', unit: 'g', key: 'sk.ratio.recipe.rice', each: [50, 60, 75] },
 ];
-const LITRES: readonly { made: string; row: string; unit: string; key: string }[] = [
-  { made: 'thing.people', row: 'soup', unit: 'l', key: 'sk.ratio.recipe.soup' },
-  { made: 'thing.people', row: 'potatoes', unit: 'kg', key: 'sk.ratio.recipe.potatoes' },
+const LITRES: readonly Recipe[] = [
+  { made: 'thing.people', row: 'soup', unit: 'l', key: 'sk.ratio.recipe.soup', each: [20, 25, 30] },
+  { made: 'thing.people', row: 'potatoes', unit: 'kg', key: 'sk.ratio.recipe.potatoes', each: [20, 25, 30] },
 ];
 
 /** Two numbers that share no factor, neither of them 1: the asked column is not a multiple of the given one. */
@@ -346,9 +364,7 @@ const ratioTable: Skill = {
     const r = rng.pick(decimals ? LITRES : RECIPES);
     const [div, mul] = steps2(rng, 5);
     const mid = r.made === 'thing.people' ? rng.int(2, 4) : rng.pick([2, 3, 4, 5, 6]);
-    const per = decimals
-      ? rng.pick([15, 20, 25, 30, 35, 40, 45, 60, 75, 80, 90, 120])
-      : rng.pick([20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150]);
+    const per = mid * rng.pick(r.each);
     const places = decimals ? 2 : 0;
     const from = mid * div;
     const to = mid * mul;
@@ -379,7 +395,9 @@ function factorTable(support: Support, rng: Rng): Exercise {
   const f = rng.pick([2, 2, 3, 4, 5, 10]);
   const less = rng.int(2, 6);
   const more = less * f;
-  const cents = rng.pick([75, 80, 90, 120, 125, 150, 175, 200, 240, 250, 300, 350, 400, 450, 600]);
+  // the price of one is whole cents, for who goes by way of 1; nothing costs more than € 60 together
+  const one = rng.pick([25, 30, 40, 50, 60, 75, 80, 90, 120, 125, 150].filter((c) => c * more <= 6000));
+  const cents = one * less;
   const up = rng.chance(0.6);
   const [from, to] = up ? [less, more] : [more, less];
   const price = dec(up ? cents : cents * f, 2);
@@ -509,7 +527,7 @@ const per: Skill = {
           ask: say('sk.ratio.per.groups', { d, whole: fmt(whole) }),
           hint: say('sk.ratio.per.groups.hint', { d }),
           slips: [
-            slip(whole * d, 'sk.ratio.per.slip.times', { d }),
+            slip(whole * d, 'sk.ratio.per.groups.slip', { d }),
             slip(k * 10, 'sk.ratio.slip.many'),
             slip(k / 10, 'sk.ratio.slip.few'),
           ],
@@ -595,7 +613,8 @@ const scale: Skill = {
     if (level >= 5) return smallScale(support, rng);
     const { thing, scales } = rng.pick(DRAWN);
     const s = rng.pick(level === 4 ? [...scales, 20, 25, 40] : scales);
-    const k = rng.int(2, 12);
+    // the large scales of level 4 only for lengths that suit a wall or a boat: 2 m and more
+    const k = level === 4 ? rng.int(Math.max(2, Math.ceil(200 / s)), 12) : rng.int(2, 12);
     const cm = k * s;
     const m = dec(cm, 2);
     const paper = row('paper', 'cm');
@@ -842,7 +861,7 @@ function smallScale(support: Support, rng: Rng): Exercise {
   const map = row('map', 'cm');
   if (kind === 'find') {
     // 6 cm is 24 km: 1 cm is 4 km, and that is 400.000 cm
-    const each = rng.pick([1, 2, 3, 4, 5]);
+    const each = rng.pick([2, 3, 4, 5]);
     const k = rng.int(3, 12);
     const km = each * k;
     const s = each * 100000;
@@ -944,7 +963,7 @@ function smallScale(support: Support, rng: Rng): Exercise {
       steps: [
         asked([fmt(k), '×', fmt(s), '=', '?', 'cm'], cm, {
           ask: say('sk.ratio.far.realcm', names),
-          hint: say('sk.ratio.scale.one', { s: fmt(s) }),
+          hint: say('sk.ratio.far.each', { s: fmt(s) }),
           slips: [slip(cm * 10, 'sk.ratio.slip.many'), slip(cm / 10, 'sk.ratio.slip.few')],
           slot: 'real',
         }),
@@ -965,7 +984,7 @@ function smallScale(support: Support, rng: Rng): Exercise {
   const divide = [fmt(cm), ':', fmt(s)];
   const slips = [
     slip(k * 10, 'sk.ratio.slip.many'),
-    slip(k * 100, 'sk.ratio.slip.many'),
+    slip(k * 100, 'sk.ratio.slip.many.two'),
     slip(k / 10, 'sk.ratio.slip.few'),
   ];
   if (support === 'bare')
@@ -1001,7 +1020,7 @@ function smallScale(support: Support, rng: Rng): Exercise {
       }),
       asked([...divide, '=', '?', 'cm'], k, {
         ask,
-        hint: say('sk.ratio.scale.fit', { s: fmt(s) }),
+        hint: say('sk.ratio.far.fit', { s: fmt(s) }),
         slips,
         slot: 'map',
       }),
@@ -1120,11 +1139,12 @@ function halves(support: Support, rng: Rng): Exercise {
   const sums = chain
     .slice(1)
     .map((_, i) => (up ? ['2', '×', '€', euro(at(i))] : ['€', euro(at(i)), ':', '2']));
-  const slipsAt = (i: number): Slip[] => [
-    slip(up ? at(i - 1) / 2 : at(i - 1) * 2, up ? 'sk.ratio.slip.shouldgrow' : 'sk.ratio.slip.shouldshrink'),
-    slip(at(i - 1), 'sk.ratio.slip.start', {
-      from: weigh(chain[i - 1] as number, unit).join(' '),
-      to: weigh(chain[i] as number, unit).join(' '),
+  /** Slips from column i on the way to column `to`: the next one in the table, the last one without it. */
+  const slipsFrom = (i: number, to: number): Slip[] => [
+    slip(up ? at(i) / 2 : at(i) * 2, up ? 'sk.ratio.slip.shouldgrow' : 'sk.ratio.slip.shouldshrink'),
+    slip(at(i), 'sk.ratio.slip.start', {
+      from: weigh(chain[i] as number, unit).join(' '),
+      to: weigh(chain[to] as number, unit).join(' '),
     }),
   ];
   const story = say('sk.ratio.weigh', {
@@ -1145,7 +1165,7 @@ function halves(support: Support, rng: Rng): Exercise {
           ask: askAt(last),
           hint: say(`sk.ratio.halves.${up ? 'up' : 'down'}${twice ? '.twice' : ''}`),
           small: sums.map((s, i) => small(s, at(i + 1))),
-          slips: [...(twice ? [slip(at(1), 'sk.ratio.halves.slip.once')] : []), ...slipsAt(1)],
+          slips: [...(twice ? [slip(at(1), 'sk.ratio.halves.slip.once')] : []), ...slipsFrom(0, last)],
         }),
       ],
     };
@@ -1162,7 +1182,7 @@ function halves(support: Support, rng: Rng): Exercise {
         places: 2,
         ask: askAt(i + 1),
         hint: say(up ? 'sk.ratio.halves.up' : 'sk.ratio.halves.down'),
-        slips: slipsAt(i + 1),
+        slips: slipsFrom(i, i + 1),
         slot: `p${i + 1}`,
       }),
     ),
@@ -1372,7 +1392,10 @@ const speed: Skill = {
         t: 30 * halvesOfHour,
         mid: 30,
         v,
-        slips: [slip(km / h, 'sk.ratio.speed.slip.half')],
+        slips: [slip(km, 'sk.ratio.speed.slip.whole', { h }), slip(km / h, 'sk.ratio.speed.slip.half')],
+        // hours and minutes first become minutes, or half hours
+        hint: say('sk.ratio.speed.half.hint', { h, t: 30 * halvesOfHour, i: halvesOfHour }),
+        hintMid: say('sk.ratio.speed.half.mid', { h, t: 30 * halvesOfHour, i: halvesOfHour }),
       });
     }
 
@@ -1440,7 +1463,7 @@ const speed: Skill = {
 /** Kilometres an hour from a distance and minutes: the trick is to reach 60 minutes. */
 function speedOf(
   support: Support,
-  o: { story: Say; t: number; mid: number; v: number; slips: Slip[] },
+  o: { story: Say; t: number; mid: number; v: number; slips: Slip[]; hint?: Say; hintMid?: Say },
 ): Exercise {
   const parts = 60 / o.mid;
   return via(
@@ -1460,6 +1483,8 @@ function speedOf(
       askTo: say('sk.ratio.speed.perhour'),
       bare: ['1', word('word.hour'), '=', '?', 'km'],
       slips: o.slips,
+      hint: o.hint,
+      hintMid: o.hintMid,
     },
     support,
   );
