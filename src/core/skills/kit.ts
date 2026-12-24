@@ -1,7 +1,7 @@
 /** Small builders the skill definitions share: a step, a bar, a line for Stip. */
 import type { SmallStep } from '../hints';
 import { placesOf } from './num';
-import type { ExStep, Say, Slip, StripBar } from './types';
+import type { ExStep, Say, Slip, StripBar, StripLook, StripModel, StripNote } from './types';
 
 export const say = (key: string, params?: Record<string, string | number>): Say =>
   params ? { key, params } : { key };
@@ -51,4 +51,31 @@ export const bar = (parts: number, marked: number, o: Partial<StripBar> = {}): S
   label: 'none',
   labelSlot: null,
   ...o,
+});
+
+/** A strip: bars under each other, and the numbers written over and under the first one. */
+export const strip = (look: StripLook, bars: StripBar[], notes: StripNote[] = []): StripModel => ({
+  type: 'strip',
+  look,
+  bars,
+  notes,
+});
+
+/**
+ * A number over (or under) a run of parts of a strip's first bar. `value` is a number that is given, or the
+ * name of the slot the player fills.
+ */
+export const note = (
+  from: number,
+  to: number,
+  value: number | string,
+  o: { side?: 'over' | 'under'; places?: number; unit?: string } = {},
+): StripNote => ({
+  side: o.side ?? 'over',
+  from,
+  to,
+  n: typeof value === 'number' ? value : null,
+  slot: typeof value === 'string' ? value : null,
+  places: o.places ?? (typeof value === 'number' ? placesOf(value) : 0),
+  unit: o.unit ?? '',
 });

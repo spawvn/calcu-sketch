@@ -46,26 +46,46 @@ export interface StripBar {
   cuts: boolean;
   /** What is written beside the bar: its fraction, its percentage, its decimal, or nothing. */
   label: 'none' | 'fraction' | 'percent' | 'decimal';
-  /** The label is hidden until the step with this slot is done. */
+  /**
+   * The label is (partly) for the player to fill. For a fraction the slots are `<labelSlot>.n` (top) and
+   * `<labelSlot>.d` (bottom); a part no step of the exercise asks for is written from the start. For a
+   * percentage or a decimal the slot is `<labelSlot>` itself.
+   */
   labelSlot: string | null;
 }
 
 /**
- * The strip (strook): a bar in equal parts. One bar names or compares fractions; a scale above it turns it
- * into "3/4 of 60" (the double number line of the workbooks); a percent scale under it into a percentage bar.
+ * A number written over or under the first bar, over a run of its parts: the amount the whole bar stands for
+ * (from 0 to all its parts), the amount of one piece (0 to 1), the amount of the coloured pieces. Given, or a
+ * slot the player fills. With these a bar becomes the double number line of the workbooks: amounts on one
+ * side, fractions or percentages on the other.
+ */
+export interface StripNote {
+  side: 'over' | 'under';
+  /** The run of parts the number belongs to, counted in parts of the first bar from its left end. */
+  from: number;
+  to: number;
+  /** The number, or null when it is a slot. */
+  n: number | null;
+  slot: string | null;
+  places: number;
+  /** Written with the number: "€" goes before it, anything else ("%", "km", "g") behind it. */
+  unit: string;
+}
+
+/**
+ * The strip (strook): one or more bars in equal parts, under each other. One bar names a fraction, two
+ * compare them or show that they are equal; with notes a bar shows "3/4 of 60" or a percentage of an amount.
  */
 export interface StripModel {
   type: 'strip';
   look: StripLook;
   bars: StripBar[];
-  /** The amount the whole bar stands for, written over its right end. `parts`: each part's amount is a slot `p0`, `p1` … */
-  scale: { whole: number; places: number; unit: string; partSlots: boolean } | null;
-  /** 0% … 100% under the bar. */
-  percent: boolean;
+  notes: StripNote[];
 }
 
-/** One cell of a ratio table: a number that is given, or a slot the player fills. */
-export type Cell = { n: number; places: number } | { slot: string };
+/** One cell of a ratio table: a number that is given, or a slot the player fills (written with `places` digits behind the comma). */
+export type Cell = { n: number; places: number } | { slot: string; places: number };
 
 /**
  * The ratio table (verhoudingstabel): two rows that grow together. The arrows over and under it say what
@@ -89,7 +109,19 @@ export interface LineModel {
   places: number;
   /** Where numbers are written: at both ends only, or at every long tick. */
   numbers: 'ends' | 'major';
-  marks: { at: number; slot: string | null; label: string | null }[];
+  /**
+   * Marks on the line. `label` is a token written at the mark: a number as text, or a fraction token.
+   * `slot`: the player fills the number in. For a mark that is a fraction, `frac` says which one belongs
+   * there and the slots are `<slot>.w` (the whole in front), `<slot>.n` (top) and `<slot>.d` (bottom); a part
+   * no step of the exercise asks for is written from the start.
+   */
+  marks: {
+    at: number;
+    slot: string | null;
+    label: string | null;
+    frac: { w: number; n: number; d: number } | null;
+  }[];
+  /** Jumps drawn as arcs over the line. `label` is text written over the arc ("+ 0,1", "1/6"). */
   jumps: { from: number; to: number; label: string | null; slot: string | null }[];
 }
 

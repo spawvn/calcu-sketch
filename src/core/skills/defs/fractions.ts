@@ -4,19 +4,11 @@
  */
 import type { Support } from '../../items';
 import type { Rng } from '../../rng';
-import { bar, ref, say, slip, step } from '../kit';
+import { bar, note, ref, say, slip, step, strip } from '../kit';
 import { dec, fmt, frac, small, sum, word } from '../num';
-import type { Exercise, Skill, StripLook, StripModel } from '../types';
+import type { Exercise, Skill, StripLook } from '../types';
 
 const LOOKS: readonly StripLook[] = ['chocolate', 'loaf', 'cake'];
-
-const strip = (look: StripLook, bars: StripModel['bars'], scale: StripModel['scale'] = null): StripModel => ({
-  type: 'strip',
-  look,
-  bars,
-  scale,
-  percent: false,
-});
 
 /** Denominators by level: halves and quarters first, the awkward ones last. */
 const NAME_PARTS: readonly (readonly number[])[] = [
@@ -43,19 +35,19 @@ const name: Skill = {
     const thing = ref(`thing.${look}`);
     return {
       story: say('sk.frac.name', { thing }),
-      model: strip(look, [bar(parts, marked, { label: 'fraction', labelSlot: 'top' })]),
+      model: strip(look, [bar(parts, marked, { label: 'fraction', labelSlot: 'f' })]),
       steps: [
         step([frac('_', '?')], parts, {
           ask: say('sk.frac.name.parts', { thing }),
           hint: say('sk.frac.name.parts.hint'),
           slips: [slip(marked, 'sk.frac.name.parts.slip', { n: marked })],
-          slot: 'bottom',
+          slot: 'f.d',
         }),
         step([frac('?', parts)], marked, {
           ask: say('sk.frac.name.marked'),
           hint: say('sk.frac.name.marked.hint'),
           slips: [slip(parts - marked, 'sk.frac.name.marked.slip', { n: parts - marked })],
-          slot: 'top',
+          slot: 'f.n',
         }),
       ],
     };
@@ -117,7 +109,11 @@ const ofAmount: Skill = {
     const asked = sum(frac(n, d), word('word.of'), ...head);
     const pieceSum = small([...head, ':', d], one);
     const timesSum = small([n, '×', fmt(one, places)], answer);
-    const model = strip(look, [bar(d, n)], { whole, places, unit: money ? '€' : '', partSlots: true });
+    const unit = money ? '€' : '';
+    // the whole amount over the whole bar, one piece's amount under the first piece, the answer under the coloured ones
+    const notes = [note(0, d, whole, { places, unit }), note(0, 1, 'p', { side: 'under', places, unit })];
+    if (n > 1) notes.push(note(0, n, 'sum', { side: 'under', places, unit }));
+    const model = strip(look, [bar(d, n)], notes);
     const oneSlip = slip(one, 'sk.frac.of.one.slip', { n, d });
     if (support === 'see') {
       const first = step(sum(...head, ':', d), one, {

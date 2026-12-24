@@ -16,63 +16,11 @@ import type { Exercise, Model } from '../../src/core/skills/types';
 import { en } from '../../src/i18n/en';
 import { nl } from '../../src/i18n/nl';
 import { eventsOf, finish, hint, open, right, view, wrong } from '../sim/drive';
+import { describeSkills, SEEDS } from '../sim/skillcheck';
 
 vi.setConfig({ testTimeout: 60_000 });
 
-const SEEDS = 150;
-
-/** Every exercise a skill can make at its levels: both ways of asking, many seeds. */
-function* everyExercise(): Generator<{ id: string; level: number; item: string; ex: Exercise }> {
-  for (const skill of SKILLS.values()) {
-    for (let level = 1; level <= skill.levels; level++) {
-      for (const support of ['see', 'bare'] as const) {
-        for (let seed = 0; seed < SEEDS; seed++) {
-          const item = skillItem(skill.id, level, support, seed);
-          yield { id: skill.id, level, item, ex: exerciseOf(item) };
-        }
-      }
-    }
-  }
-}
-
-/** Every slot a picture has: where a typed number can appear. */
-function slotsOf(model: Model | null): Set<string> | null {
-  if (!model) return null;
-  const out = new Set<string>();
-  switch (model.type) {
-    case 'strip':
-      out.add('top').add('bottom').add('sum');
-      for (const b of model.bars) if (b.labelSlot) out.add(b.labelSlot);
-      if (model.scale?.partSlots) out.add('p');
-      break;
-    case 'table':
-      for (const col of model.cols) for (const c of col) if ('slot' in c) out.add(c.slot);
-      for (const a of model.arrows) if (a.slot) out.add(a.slot);
-      break;
-    case 'line':
-      for (const m of model.marks) if (m.slot) out.add(m.slot);
-      for (const j of model.jumps) if (j.slot) out.add(j.slot);
-      break;
-    case 'place':
-      for (const r of model.rows) if (r.slot) out.add(r.slot);
-      break;
-    case 'written':
-      out.add('a');
-      for (let i = 0; i < model.width; i++) out.add(`a${i}`).add(`c${i}`);
-      for (const l of model.lines) out.add(l.slot);
-      break;
-    case 'grid':
-      for (const l of model.lengths) if (l.slot) out.add(l.slot);
-      out.add('area').add('around');
-      break;
-    case 'chart':
-      for (const s of model.slots) if (s) out.add(s);
-      break;
-    default:
-      out.add('answer');
-  }
-  return out;
-}
+describeSkills('all skills', [...SKILLS.values()], { nl, en });
 
 describe('numbers the workbook way', () => {
   it('writes a comma for decimals and sets thousands apart from five digits on', () => {
@@ -100,78 +48,6 @@ describe('numbers the workbook way', () => {
   });
 });
 
-describe('every exercise of every skill', () => {
-  it('has steps a number can complete, written the workbook way', () => {
-    for (const { item, ex } of everyExercise()) {
-      expect(ex.steps.length, item).toBeGreaterThan(0);
-      for (const st of ex.steps) {
-        expect(Number.isFinite(st.expected) && st.expected >= 0, `${item} expects ${st.expected}`).toBe(true);
-        // a decimal is exactly the number a player types for it
-        expect(st.expected, item).toBe(Number(st.expected.toFixed(st.places)));
-        expect(st.places, item).toBeLessThanOrEqual(3);
-        expect(st.tokens.length, item).toBeGreaterThan(0);
-        expect(st.tokens.filter(hasBox).length, `${item} boxes`).toBeLessThanOrEqual(1);
-        expect(st.tokens.join(' '), item).not.toMatch(/÷|\*|\d\.\d\d?\b(?!\d{3})/);
-        for (const sm of st.hint.steps) {
-          expect(Number.isFinite(sm.expected) && sm.expected >= 0, `${item} small step`).toBe(true);
-          expect(sm.tokens.length, item).toBeGreaterThan(0);
-        }
-        for (const sl of st.slips) expect(same(sl.typed, st.expected), `${item} slip`).toBe(false);
-      }
-    }
-  });
-
-  it('is the same exercise for the same item, and puts its numbers in slots the picture has', () => {
-    for (const { item, ex } of everyExercise()) {
-      const ref = readSkillItem(item);
-      expect(ref, item).not.toBeNull();
-      const skill = skillOf(ref?.skill ?? '');
-      const again = skill.make(
-        ref?.level ?? 1,
-        ref?.support ?? 'bare',
-        createRng(`${ref?.skill}:${ref?.level}:${ref?.support}:${ref?.seed}`),
-      );
-      expect(again, item).toEqual(ex);
-      const slots = slotsOf(ex.model);
-      for (const st of ex.steps)
-        if (st.slot && slots) expect(slots.has(st.slot), `${item} slot ${st.slot}`).toBe(true);
-    }
-  });
-
-  it('says everything in both languages, with the same blanks filled', () => {
-    const missing = new Set<string>();
-    const check = (say: { key: string; params?: Record<string, string | number> } | null, item: string) => {
-      if (!say) return;
-      for (const table of [nl, en] as Record<string, string>[]) {
-        const text = table[say.key];
-        if (text === undefined) {
-          missing.add(say.key);
-          continue;
-        }
-        for (const m of text.matchAll(/\{(\w+)\}/g))
-          expect(say.params?.[m[1] as string], `${item}: ${say.key} needs {${m[1]}}`).toBeDefined();
-      }
-      for (const value of Object.values(say.params ?? {}))
-        if (typeof value === 'string' && value.startsWith('@')) {
-          if ((nl as Record<string, string>)[value.slice(1)] === undefined) missing.add(value.slice(1));
-          if ((en as Record<string, string>)[value.slice(1)] === undefined) missing.add(value.slice(1));
-        }
-    };
-    for (const { item, ex } of everyExercise()) {
-      check(ex.story, item);
-      for (const st of ex.steps) {
-        check(st.ask, item);
-        check(st.hint.say, item);
-        for (const sl of st.slips) check(sl.say, item);
-        for (const tk of st.tokens)
-          if (tk.startsWith('w:') && (nl as Record<string, string>)[tk.slice(2)] === undefined)
-            missing.add(tk.slice(2));
-      }
-    }
-    expect([...missing].sort()).toEqual([]);
-  });
-});
-
 describe('fractions', () => {
   it('names a fraction by its pieces: the bottom number first, then the top', () => {
     for (let seed = 0; seed < SEEDS; seed++) {
@@ -192,11 +68,14 @@ describe('fractions', () => {
       for (const level of [1, 2, 3, 4]) {
         const see = exerciseOf(skillItem('frac.of', level, 'see', seed));
         const model = see.model;
-        if (model?.type !== 'strip' || !model.scale) throw new Error('a fraction of an amount has its strip');
+        const over = model?.type === 'strip' ? model.notes.find((x) => x.side === 'over') : undefined;
+        if (model?.type !== 'strip' || !over || over.n === null)
+          throw new Error('a fraction of an amount has its strip');
         const [b] = model.bars;
         const n = b?.marked ?? 0;
         const d = b?.parts ?? 1;
-        const { whole, places } = model.scale;
+        const whole = over.n;
+        const places = over.places;
         expect(see.steps[0]?.expected, `level ${level} seed ${seed}`).toBe(round(whole / d, places));
         expect(see.steps.at(-1)?.expected, `level ${level} seed ${seed}`).toBe(
           round((whole / d) * n, places),
