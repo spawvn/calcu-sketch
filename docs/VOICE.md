@@ -89,4 +89,6 @@ A first try goes wrong more often for a short hint that starts with a short word
 
 - A speech recogniser heard the right words in every clip that is packed, by the strict rule above. One clip of the Dutch story was accepted by hand: the recogniser writes "hebt de" where the line has "hebt het".
 - The game was played in Chromium and WebKit with the recorded voice: lines play from their files, with and without a network, and each file is fetched once (`tests/e2e/recorded-voice.spec.ts`).
+- On the simulated iPad (iOS 27.3, Safari) the whole voice was fetched and kept, the test line on the page for grown-ups played to its end, and it played again with the server stopped. The simulator's graphics process falls over while a render is running on the same Mac: check on the simulator with the render stopped.
+- Not checked: how it sounds, and how loud it is beside the sound effects, on a real iPad. Nobody has heard it there yet.
 - Nobody has listened to all of the clips. A clip can have the right words and still sound odd: a strange stress, a breath, a change of tone. If one does, change its seed (delete its `.wav` and its entry in `check.json`, and add it to `redo.json`), or reword the line.
