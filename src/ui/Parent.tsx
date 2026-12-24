@@ -39,7 +39,7 @@ import {
   updateSettings,
   writeFailed,
 } from '../app/services';
-import { layout } from '../app/state';
+import { debugOn, layout } from '../app/state';
 import { updateNow } from '../app/update';
 import { chapterReached } from '../core/backpages';
 import { GROUPS } from '../core/journey';
@@ -49,7 +49,7 @@ import { type Key, lang, t } from '../i18n';
 import { APP_VERSION, deviceReport } from '../platform/device';
 import { updateReady } from '../platform/pwa';
 import { copyText } from '../platform/share';
-import { listVoices, speak, type VoiceInfo } from '../platform/speech';
+import { DEVICE_VOICE, listVoices, speak, type VoiceInfo } from '../platform/speech';
 import type { SnapshotNote } from '../platform/storage';
 import { lastSpeed, type SpeedResult, type SpeedScene } from '../scenes/speed';
 import { SkButton } from './Button';
@@ -504,6 +504,9 @@ export function Parent({ stage }: { stage: Stage }) {
                 onChange={(e) => updateSettings({ voiceName: (e.target as HTMLSelectElement).value || null })}
               >
                 <option value="">{t('parent.sound.auto')}</option>
+                {(debugOn || settings.value.voiceName === DEVICE_VOICE) && (
+                  <option value={DEVICE_VOICE}>{t('parent.sound.device')}</option>
+                )}
                 {voices
                   .filter((v) => v.lang.toLowerCase().startsWith(lang.value))
                   .map((v) => (
@@ -513,6 +516,9 @@ export function Parent({ stage }: { stage: Stage }) {
                   ))}
               </select>
             </label>
+          )}
+          {settings.value.voiceName === DEVICE_VOICE && (
+            <p data-testid="voice-device-why">{t('parent.sound.device.why')}</p>
           )}
           <div class="prow">
             <span class="plabel">{t('parent.sound.rate')}</span>

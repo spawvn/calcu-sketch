@@ -338,6 +338,9 @@ export const en = {
     'Music: a quiet tune that gains an instrument with every colour won back. A computer wrote it and no person has heard it yet, which is why it stays off until someone switches it on here.',
   'parent.sound.which': 'Voice',
   'parent.sound.auto': 'Chosen by the game',
+  'parent.sound.device': 'Chosen by this device (trial)',
+  'parent.sound.device.why':
+    'A trial: the game only names the language, and the device takes its own voice. On an iPad you choose it in Settings, under Accessibility, Spoken Content, Voices. A better voice can be downloaded there too. Then tap the speech test below and listen whether the voice sounds different.',
   'pages.wake': 'Bring to life',
   'pages.alive': 'Alive!',
   'pages.story': 'Drawn for your adventure',
