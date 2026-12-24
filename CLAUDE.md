@@ -37,4 +37,5 @@ An offline iPad web app: a drawing-and-maths adventure for children of about 9 t
 - `src/draw/`: strokes, capture, tools, living drawings.
 - `src/mechanics/`: the two maths verbs, Stamp and Cut & Share.
 - `src/scenes/`, `src/ui/`, `src/platform/`, `src/i18n/`, `src/content/`: see `docs/PLAN.md` §6.2.
+- `public/voice/`, `scripts/voice/`: Stip's recorded voice and the scripts that make it. After a change to a spoken line, its sound has to be made again: see `docs/VOICE.md`.
 - `tests/`: unit tests, simulated learners, end-to-end tests.

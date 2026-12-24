@@ -518,7 +518,7 @@ Squash and stretch, anticipation and overshoot on everything that moves. Ink spl
 
 ### 5.3 Sound and voice
 
-- **Voice:** the iPad's own speech, in the chosen language. Characters differ by pitch and pace (Stip high and quick, the Evil Eraser low and slow). Every line is also a caption. The parent can pick among installed voices and set the speed. The game never cuts the voice off by itself: where the page moves on after a line, it waits for the voice to finish (a tap on the page ends the wait), and a line that follows another of its own accord, such as the next sum's question behind "Well done!", is read when the line before it is over. What the player does cuts in at once: an answer, a tap, a new screen. A voice that never reports its end does not hold the page up. The voice is given words where the caption has signs it does not know (`156 : 4` is said as "156 gedeeld door 4", `3/4` as "drie vierde"); the caption keeps the signs of the workbook.
+- **Voice:** Stip has a recorded voice, made by a computer and played from sound files that the game fetches after its start and keeps on the device ([VOICE.md](VOICE.md)). It says the words of a line and leaves the numbers of a sum on the page: "Bijna!" and "Hoeveel blijft er over?" are said, `156 : 4 = 39` is read by the player. The iPad's own speech is the other voice: it reads everything, numbers too, in a language the recorded voice has no lines in or when a grown-up picks it, and for it the parent can pick among installed voices and set the speed. Every line is also a caption. The game never cuts the voice off by itself: where the page moves on after a line, it waits for the voice to finish (a tap on the page ends the wait), and a line that follows another of its own accord, such as the next sum's question behind "Well done!", is read when the line before it is over. What the player does cuts in at once: an answer, a tap, a new screen. A voice that never reports its end does not hold the page up. The voice is given words where the caption has signs it does not know (`156 : 4` is said as "156 gedeeld door 4", `3/4` as "drie vierde"); the caption keeps the signs of the workbook.
 - **Sound effects:** synthesized in code, soft and papery: pencil scratch, stamp thump, ink plop, page turn, a small chime for a first-try answer. No buzzer for wrong answers; a curious "hm?" instead.
 - **Music:** a quiet generated loop that gains one instrument per colour won back. I cannot listen to it, so it ships **off** until someone has listened to it (§9.3).
 
@@ -530,7 +530,7 @@ Sample lines:
 
 | | Nederlands | English |
 |---|---|---|
-| Stip arrives | "Psst! Hier beneden. Nee, lager. Ik ben de stip." | "Psst! Down here. No, lower. I'm the dot." |
+| Stip arrives | "Hé! Hier beneden. Nee, lager. Ik ben de stip." | "Hey! Down here. No, lower. I'm the dot." |
 | Stip, modest as ever | "De laatste druppel kleur van het hele land. Heel zeldzaam. Heel knap." | "Last drop of colour in the whole land. Very rare. Very handsome." |
 | The land | "Dit land is zo plat als een vel papier. Omdat het een vel papier ís." | "This land is as flat as a sheet of paper. Because it IS a sheet of paper." |
 | 40 for 6 × 7 | "Oeh, bijna! Er zijn nog plekken leeg. Hoeveel zijn het er samen?" | "Ooh, almost! Some seats are still empty. How many is that altogether?" |

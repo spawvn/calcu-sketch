@@ -1,0 +1,81 @@
+# Stip's recorded voice
+
+Stip talks with a recorded voice. This page says what the voice is, how the game uses it, and how the sound files are made. The decisions behind it are entries 222 to 224 of [DECISIONS.md](DECISIONS.md).
+
+## What the voice is
+
+The voice was made by a computer. No person spoke it, and it copies no person's voice.
+
+- **The model** is [VoxCPM2](https://github.com/OpenBMB/VoxCPM) by OpenBMB, under the Apache-2.0 licence. It runs on a Mac; nothing is sent to an outside service.
+- **The voice itself** was made from a written description: "a friendly young man with a light, warm, upbeat voice, kind and enthusiastic, speaking clearly to children". The model spoke one line with that description. That clip is `scripts/voice/stip.wav`.
+- **Every other line** is made by handing the model that clip together with the text, so the voice stays the same. The same clip serves Dutch and English.
+
+The model's makers ask that speech made with it is marked as made by a computer. The page for grown-ups says so beside the voice setting.
+
+## What the voice says
+
+The voice has a sound file for a piece of text. It has none for a number that changes from sum to sum. So:
+
+- **A line that is always the same** is one sound file, whole. Where such a line has a number in it ("936 on his belly"), the number is written out for the model in `scripts/voice/said-as.ts`.
+- **A line with numbers that change** is cut into its sentences. The sentences without a number are said, and those that follow one another are said in one breath. "Bijna! 156 : 4 = 39. Hoeveel blijft er over?" is said as "Bijna!" and "Hoeveel blijft er over?", and the sum stays on the page for the player to read.
+- **A story of a sum** is told whole or not at all. A story with a number in it is on the page, and the voice only asks the question.
+- **A question that is all numbers** ("6 rijen van 14.") is asked in a few words of the voice's own: `voice.ask.1` to `voice.ask.5` in the language files.
+- **Anything else that is all numbers** is a caption without a voice.
+
+The rule for cutting a line is `src/i18n/clips.ts`. The game and the scripts below both use it, so they agree on what a piece is. A sound file is named after a hash of its text (`clipId`), and a line whose text changes simply has no file until one is made.
+
+The device's own voice is still there. It reads everything, numbers too, and a grown-up can pick it on the page for grown-ups. It is also what talks in a language the recorded voice has no lines in.
+
+## Where the files are
+
+`public/voice/<lang>/` holds a few `.aac` files of at most about 1.5 MB, and `index.json`, which says which run of bytes in which file is which piece and how long it takes to say.
+
+- `index.json` is on the offline list and comes with the game.
+- The sound files are not on the offline list: together they are many times the size of the game. The game fetches them itself after its start, one after another, and keeps them in a cache of its own (`src/platform/voice.ts`). A line whose file is not there yet is fetched when it is first needed; a line that cannot be fetched is a caption without a voice.
+- A file's name carries a hash of its content. A file that did not change is not fetched again, and files that are no longer on the list are dropped.
+
+The page for grown-ups says how much of the voice is on the device.
+
+## Making the sound files
+
+This needs a Mac with an Apple chip and about 6 GB of free memory. The tools live in a folder that git ignores, here called `private/voice-lab`:
+
+- a Python environment with `mlx-audio`, `soundfile` and `numpy`
+- the model `mlx-community/VoxCPM2-8bit` (about 3.2 GB) and the speech recogniser `mlx-community/whisper-large-v3-turbo-asr-fp16` (about 1.6 GB), which the scripts download into `hf/` in the folder they are run from
+
+The full-precision build of the model needs more than 12 GB on a Mac. The 8-bit build stays near 6 GB. `capped.sh` stops a script whose memory goes over a cap.
+
+The steps, for Dutch (`en` for English):
+
+```bash
+# 1. list every piece the voice can say
+npx vite-node scripts/voice/lines.ts nl private/voice-lab/lines-nl.json 60
+
+# 2. make a sound file for every piece that has none yet (hours; it can be stopped and started again)
+cd private/voice-lab
+../../scripts/voice/capped.sh 8000 .venv-mlx/bin/python ../../scripts/voice/render.py lines-nl.json clips
+
+# 3. listen to every new file with a speech recogniser
+../../scripts/voice/capped.sh 8000 .venv-mlx/bin/python ../../scripts/voice/check.py lines-nl.json clips
+
+# 4. make the ones that came out wrong again, and listen again; repeat until nothing is left to make
+../../scripts/voice/capped.sh 8000 .venv-mlx/bin/python ../../scripts/voice/render.py lines-nl.json clips --redo clips/nl/redo.json
+../../scripts/voice/capped.sh 8000 .venv-mlx/bin/python ../../scripts/voice/check.py lines-nl.json clips
+
+# 5. pack the files that are right into public/voice
+.venv-mlx/bin/python ../../scripts/voice/pack.py lines-nl.json clips ../../public/voice
+```
+
+What each script does:
+
+- **`lines.ts`** lists the pieces. The lines of the story, the play screen, the tower, the homework and the map come from the language files. The lines of the journeys are found by making exercises of every skill, level and kind of support with many seeds, and collecting every question, hint and wrong-answer line. Text is written the way the model has to be given it: signs as words (`src/i18n/spoken.ts`) and units in full (`scripts/voice/for-model.ts`).
+- **`render.py`** makes one sound file per piece. A piece that has its file is left alone.
+- **`check.py`** has Whisper write out what it hears in each file and lays that beside the text. A file is right when at least 90% of the letters match and its pace is that of speech. A file that is not right is made again with another seed, up to four times, and the try that matches best is kept. A piece that never comes out right gets no sound file. `--accept` marks a piece a person has looked at and found right.
+- **`pack.py`** trims each clip to its speech, brings all clips to one loudness, stores them as AAC (mono, 24 kHz, about 32 kbit/s) and lays them end to end in the files the game loads.
+
+After a change to the text of the game, steps 1 to 5 make only what is new.
+
+## What was checked, and what was not
+
+- A speech recogniser heard the right words in every clip that is packed.
+- Nobody has listened to all of the clips. A clip can have the right words and still sound odd: a strange stress, a breath, a change of tone. If one does, change its seed (delete its `.wav` and its entry in `check.json`, and add it to `redo.json`), or reword the line.

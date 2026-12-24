@@ -29,7 +29,7 @@ _Updated 2026-12-24 CET_
     - After the third page of a day Stip yawns on the map and suggests keeping the rest for tomorrow. It is a suggestion.
     - "Bring to life": every still picture on the player's own pages has a button; three sums later the drawing walks to the middle of the page, draws itself again and opens its eyes.
     - Pages turn over the spiral binding (not when the device asks for less motion).
-    - Captions for every line, read by the device voice when there is one; sound effects made in code. Sound and voice can be turned off on the grown-ups page, and a voice chosen.
+    - Captions for every line, read out by Stip's recorded voice or by the device voice; sound effects made in code. Sound and voice can be turned off on the grown-ups page, and a voice chosen.
     - A waiting update is put in on the cover, or on the map when it has nothing new to show, and comes back to the same screen.
     - The release list opens the prologue and chapter 1.
   - **M3 finished** with the save format's independent review folded in (decisions 54 to 66): a failed write is owed and retried and a ribbon says so; a closed connection is reopened; one answer is one transaction; a page counts from its last answer; a side page no longer costs a half-done story page; the game never starts empty over data it cannot open or read; snapshots cannot be pushed out by a wrong clock; a backup carries the schema on disk and the name of its game; undo of an import can itself be undone.
@@ -56,6 +56,7 @@ _Updated 2026-12-24 CET_
 - **Food in place of ink monsters:** what is cut up and shared out on the division pages is food (a cake, a bar of chocolate, a loaf; pancakes and cheese for the boats), the ones who get it are the player's own creatures with a plate each, and nothing with a face is cut except the Evil Eraser, who is rubber. The Monster Workshop feeds its monster a cake where it used to cut its ink ([DECISIONS.md](DECISIONS.md), 203 to 208). The milestones above and the log below still speak of monsters, ink and flowerbeds where they tell what was built at the time.
 - **The journeys of groups 6, 7 and 8** (24 December 2026, a second unattended run; merged into `main` that night): a button on the cover asks for the player's group and opens that group's journey, with a place for each line of the school year and 200 pages in all (53, 76 and 71). 54 skills in eight families, ten kinds of picture, one to three stars a page, progress stored beside the old save. Plan: [GROUPS.md](GROUPS.md); what was built and how it was checked: [HANDOVER.md](HANDOVER.md), section 9; choices: [DECISIONS.md](DECISIONS.md), 210 to 216. All eight lines are on the release list. Later that day the seven pages that had no picture got one: a sum worked out line by line, a number in digit cards and the empty number line (217 and 218).
 - **The voice** (24 December 2026): it is no longer cut off (a line ends when the voice has said it, not after a guessed reading time), and it says the signs of a sum in words ("156 gedeeld door 4"); see [DECISIONS.md](DECISIONS.md) entries 219 and 220.
+- **Stip's recorded voice** (24 December 2026): Stip talks from sound files made by a speech model, and says the words of a line while the numbers of a sum stay on the page; the device voice is the other choice on the grown-ups page. See [VOICE.md](VOICE.md) and [DECISIONS.md](DECISIONS.md) entries 222 to 224. VOICE_STATE
 - **Next:** play by real players of the three groups: [HANDOVER.md](HANDOVER.md), sections 1 and 9.
 
 ## Carried forward from the save-format review
@@ -80,7 +81,7 @@ Things the simulator and the desktop browsers cannot settle. They go into the fi
 - Whether the Pencil in use reports pressure (the game works either way, and decides by itself).
 - Whether a resting palm is ignored well enough: the rule is "after the first pen stroke, a touch wider than 80 points is a palm, and fingers do not draw while the pen latch is on". The width of a real palm contact is a guess until measured.
 - Line latency with the Pencil, and frame times with many living drawings on screen.
-- The voices that are really installed, and how they sound.
+- How Stip's recorded voice sounds on the device: its loudness beside the sound effects, how promptly a line starts, and any line that sounds odd. And the device's own voices: which are installed, and how they sound.
 - The band along the bottom of the installed app (see decision 32).
 
 ## Ledger

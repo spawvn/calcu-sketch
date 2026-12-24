@@ -59,3 +59,5 @@ This repository and its site are public, so nothing about a real player belongs 
 ## Licence
 
 None chosen yet.
+
+Stip's voice (`public/voice`, `scripts/voice/stip.wav`) was made by a computer with [VoxCPM2](https://github.com/OpenBMB/VoxCPM), an open speech model under the Apache-2.0 licence. No person spoke it and no person's voice is copied. How it is made is in [docs/VOICE.md](docs/VOICE.md).
