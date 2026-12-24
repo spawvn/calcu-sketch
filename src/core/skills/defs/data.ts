@@ -97,18 +97,17 @@ const slotAt = (model: ChartModel, i: number): string => {
   return name;
 };
 
+/** Halfway between two lines is a whole number; on an axis in fives every value is on a line. */
+const halfway = (every: number): boolean => every > 0 && every % 2 === 0;
+
 /** Reading one value: which mistakes there are depends on the axis. */
 function readSlips(values: readonly number[], i: number, every: number) {
   const v = values[i]!;
+  const half = halfway(every) ? [v - every / 2, v + every / 2] : [];
+  const near = every > 0 ? [...half, v - every, v + every] : [];
+  const line = halfway(every) ? 'sk.data.slip.line' : 'sk.data.slip.whole';
   return [
-    ...(every > 0
-      ? [
-          slip(v - every / 2, 'sk.data.slip.line', { n: every }),
-          slip(v + every / 2, 'sk.data.slip.line', { n: every }),
-          slip(v - every, 'sk.data.slip.line', { n: every }),
-          slip(v + every, 'sk.data.slip.line', { n: every }),
-        ]
-      : []),
+    ...near.map((x) => slip(x, line, { n: every })),
     ...values.filter((_, j) => j !== i).map((x) => slip(x, 'sk.data.slip.other')),
   ];
 }
@@ -116,12 +115,14 @@ function readSlips(values: readonly number[], i: number, every: number) {
 function readValue(rng: Rng): Exercise {
   const { labels, values, step, model } = survey(rng, AXES, rng.int(4, 5), 0.2);
   const [i, j] = rng.shuffle(values.map((_, n) => n)) as [number, number];
+  const barHint = halfway(step) ? 'sk.data.read.bar.hint' : 'sk.data.read.bar.whole.hint';
   const ask = (n: number): ExStep =>
     boxStep(['?'], values[n]!, {
       ask: say('sk.data.read', { name: named(labels[n]!) }),
-      hint: step > 0 ? say('sk.data.read.bar.hint', { n: step }) : say('sk.data.read.table.hint'),
+      hint: step > 0 ? say(barHint, { n: step }) : say('sk.data.read.table.hint'),
       slips: readSlips(values, n, step),
-      slot: slotAt(model, n),
+      // a cell of a table with a slot is an empty box: the number to read would be gone
+      slot: step > 0 ? slotAt(model, n) : null,
     });
   return {
     story: say(step > 0 ? 'sk.data.story.bar' : 'sk.data.story.table'),
@@ -216,7 +217,8 @@ function pictures(rng: Rng): Exercise {
             ? [small([wholes, '×', per], wholes * per), half, small([wholes * per, '+', per / 2], v)]
             : [half],
         slips: [
-          slip(wholes, 'sk.data.picture.slip.count', { n: per }),
+          // with only half a picture, 0 is the half one left out
+          ...(wholes > 0 ? [slip(wholes, 'sk.data.picture.slip.count', { n: per })] : []),
           slip(wholes + 1, 'sk.data.picture.slip.count', { n: per }),
           slip((wholes + 1) * per, 'sk.data.picture.slip.half'),
           slip(wholes * per, 'sk.data.picture.slip.nohalf'),
@@ -387,6 +389,13 @@ function percentSmall(p: number, all: number): SmallStep[] {
   return out;
 }
 
+/** What to do with 10% depends on the percentage: a number of times, half of it, or both. */
+function tenSlip(p: number, all: number) {
+  if (p === 5) return slip(all / 10, 'sk.data.pie.slip.ten.half');
+  if (p % 10 === 5) return slip(all / 10, 'sk.data.pie.slip.ten.five', { p });
+  return slip(all / 10, 'sk.data.pie.slip.ten');
+}
+
 /** A circle graph in percentages of a group. */
 function circle(rng: Rng): Exercise {
   const theme = rng.pick(SURVEYS);
@@ -413,11 +422,14 @@ function circle(rng: Rng): Exercise {
         slip(p, 'sk.data.pie.slip.percent'),
         slip(all - answer, 'sk.data.pie.slip.others'),
         slip(all / p, 'sk.data.pie.slip.divide'),
-        ...(p === 10 ? [] : [slip(all / 10, 'sk.data.pie.slip.ten')]),
+        ...(p === 10 ? [] : [tenSlip(p, all)]),
       ],
     });
   };
-  const [i, j] = rng.shuffle(values.map((_, n) => n)) as [number, number];
+  const order = rng.shuffle(values.map((_, n) => n));
+  const i = order[0]!;
+  // a slice of another size: two equal slices would be the same sum twice
+  const j = order.find((n) => values[n] !== values[i])!;
   const story = say('sk.data.story.pie', { n: all });
   if (rng.chance(0.5)) return { story, model, steps: [amount(i), amount(j)] };
   const others = values.filter((_, n) => n !== i);
@@ -464,14 +476,18 @@ const read: Skill = {
 // ---------------------------------------------------------------------------------------------------------
 // The average
 
-/** Whole numbers with a whole average: `m` and the distances from it, which even out. */
-function around(m: number, n: number, spread: number, grain: number, rng: Rng): number[] {
+/**
+ * Whole numbers with a whole average: `m` and the distances from it, which even out. With `lastOff` the last
+ * number is not the average itself.
+ */
+function around(m: number, n: number, spread: number, grain: number, rng: Rng, lastOff = false): number[] {
   for (;;) {
     const off: number[] = [];
     for (let i = 1; i < n; i++) off.push(rng.int(-spread, spread) * grain);
     off.push(-total(off));
     const last = off[n - 1]!;
     if (Math.abs(last) > spread * grain || off.every((x) => x === 0)) continue;
+    if (lastOff && last === 0) continue;
     return off.map((x) => m + x);
   }
 }
@@ -508,8 +524,10 @@ function meanSum(level: number, rng: Rng): MeanSum {
       return { kind: 'pool', values: around(rng.int(30, 60) * 5, rng.int(4, 5), 12, 5, rng), places: 0 };
     return { kind, values: around(rng.int(9, 25), rng.int(4, 6), 7, 1, rng), places: 0 };
   }
-  if (rng.chance(0.4)) return { kind: 'grades', values: around(rng.int(6, 8), 4, 2, 1, rng), places: 0 };
-  return { kind, values: around(rng.int(8, 25), rng.int(3, 5), 6, 1, rng), places: 0 };
+  // the last one is the number to find: copying the average must not be right
+  if (rng.chance(0.4))
+    return { kind: 'grades', values: around(rng.int(6, 8), 4, 2, 1, rng, true), places: 0 };
+  return { kind, values: around(rng.int(8, 25), rng.int(3, 5), 6, 1, rng, true), places: 0 };
 }
 
 /** The step of an axis that keeps a graph to ten lines or fewer. */

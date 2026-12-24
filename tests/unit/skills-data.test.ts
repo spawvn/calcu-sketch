@@ -112,11 +112,76 @@ describe('reading graphs', () => {
     }
   });
 
+  it('leaves every number of a table written: a cell with a slot would hide what is asked', () => {
+    let tables = 0;
+    for (const { at, ex } of all('data.read')) {
+      const m = chartOf(ex);
+      if (m.kind !== 'table') continue;
+      tables++;
+      expect(
+        m.slots.every((s) => s === null),
+        at,
+      ).toBe(true);
+      for (const st of ex.steps) expect(st.slot, at).toBeNull();
+    }
+    expect(tables).toBeGreaterThan(0);
+  });
+
+  it('speaks of halfway only where a bar can end there', () => {
+    const lines = new Set<string>();
+    for (const { at, level, ex } of all('data.read')) {
+      const m = chartOf(ex);
+      if (level !== 1 || m.kind !== 'bar') continue;
+      for (const st of ex.steps) {
+        const says = [st.hint.say!.key, ...st.slips.map((s) => s.say.key)];
+        const halfway = says.some((k) => /halfway/i.test(dataEn[k as keyof typeof dataEn]));
+        expect(halfway, at).toBe(m.step % 2 === 0);
+        for (const s of st.slips) expect(Number.isInteger(s.typed), at).toBe(true);
+        for (const k of says) lines.add(k);
+      }
+    }
+    expect(lines).toContain('sk.data.slip.whole');
+  });
+
+  it('names a left-out half picture, also when there is no whole one', () => {
+    for (const { at, level, ex } of all('data.read')) {
+      if (level !== 3) continue;
+      const { per } = chartOf(ex).picture!;
+      const st = ex.steps[0]!;
+      const zero = st.slips.find((s) => s.typed === 0);
+      expect(zero?.say.key, at).toBe(st.expected < per ? 'sk.data.picture.slip.nohalf' : undefined);
+    }
+  });
+
+  it('asks two different sums of a circle, and says what is true of its 10%', () => {
+    const lines = new Set<string>();
+    for (const { at, level, ex } of all('data.read')) {
+      if (level !== 5) continue;
+      const [one, two] = ex.steps as [ExStep, ExStep];
+      if (one.ask!.key === two.ask!.key) expect(one.expected, at).not.toBe(two.expected);
+      for (const st of ex.steps)
+        for (const s of st.slips) {
+          const { key } = s.say;
+          if (!key.startsWith('sk.data.pie.slip.ten')) continue;
+          lines.add(key);
+          const times = st.expected / s.typed;
+          if (key === 'sk.data.pie.slip.ten') expect(Number.isInteger(times), at).toBe(true);
+          else if (key === 'sk.data.pie.slip.ten.half') expect(times, at).toBe(0.5);
+          else expect(times > 1 && Number.isInteger(times * 2) && !Number.isInteger(times), at).toBe(true);
+        }
+    }
+    expect(lines.size).toBe(3);
+  });
+
   it('has its titles and axes in both languages', () => {
     for (const { at, ex } of everyExercise(DATA_SKILLS, SEEDS)) {
       if (ex.model?.type !== 'chart') continue;
       for (const s of [ex.model.title, ex.model.axis])
         for (const table of [dataEn, dataNl]) expect(table, at).toHaveProperty([s!.key]);
+      // the painter writes the unit behind the axis itself
+      if (ex.model.unit)
+        for (const table of [dataEn, dataNl])
+          expect(table[ex.model.axis!.key as keyof typeof dataEn], at).not.toContain(ex.model.unit);
     }
   });
 });
@@ -152,6 +217,12 @@ describe('the average', () => {
       expect(known, at).toHaveLength(Number(p.n) - 1);
       expect(last(ex).expected, at).toBe(Number(p.n) * Number(p.m) - add(known));
       expect(last(ex).expected, at).toBeGreaterThan(0);
+      // copying the average from the story is a mistake with a name, never the answer
+      expect(last(ex).expected, at).not.toBe(Number(p.m));
+      expect(
+        last(ex).slips.map((s) => s.say.key),
+        at,
+      ).toContain('sk.data.missing.slip.mean');
       if (!m) continue;
       expect(m.hidden, at).toHaveLength(1);
       expect(m.slots[m.hidden[0]!], at).toBe(last(ex).slot);

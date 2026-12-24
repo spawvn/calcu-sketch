@@ -55,13 +55,13 @@ export const dataEn = {
   'sk.data.axis.book': 'number of books',
   'sk.data.axis.bike': 'number of bikes',
   'sk.data.axis.apple': 'number of apples',
-  'sk.data.axis.warm': 'degrees (°C)',
+  'sk.data.axis.warm': 'degrees',
   'sk.data.axis.pool': 'number of visitors',
-  'sk.data.axis.ride': 'distance (km)',
-  'sk.data.axis.mean.ride': 'distance (km)',
+  'sk.data.axis.ride': 'distance',
+  'sk.data.axis.mean.ride': 'distance',
   'sk.data.axis.mean.points': 'number of points',
   'sk.data.axis.mean.grades': 'mark',
-  'sk.data.axis.mean.money': 'amount (€)',
+  'sk.data.axis.mean.money': 'amount',
   'sk.data.axis.mean.pool': 'number of visitors',
 
   'sk.data.story.bar': 'Children were asked to choose one. The bar graph shows how many chose what.',
@@ -81,11 +81,15 @@ export const dataEn = {
   'sk.data.read.ride': 'How many km have been cycled by {t}?',
   'sk.data.read.bar.hint':
     'Go from the top of the bar straight to the numbers at the side. From one number to the next is {n}. Halfway is half of that.',
+  'sk.data.read.bar.whole.hint':
+    'Go from the top of the bar straight to the numbers at the side. From one number to the next is {n}.',
   'sk.data.read.table.hint': 'Find the word in the table. The number belongs to the same row.',
   'sk.data.read.line.hint':
     'Go straight up to the point, and from there to the numbers at the side. From one number to the next is {n}. Halfway is half of that.',
   'sk.data.slip.line':
     'Almost! Look at the numbers at the side: from one to the next is {n}. Is it on a line or halfway?',
+  'sk.data.slip.whole':
+    'Almost! Look again at the number where the bar ends. From one number to the next is {n}.',
   'sk.data.slip.other':
     'That number belongs to something else in the picture. Check the name below or beside it.',
   'sk.data.more': 'How many more children chose {a} than {b}?',
@@ -125,6 +129,8 @@ export const dataEn = {
   'sk.data.pie.slip.others': 'Those are all the other children. You need the ones in this slice.',
   'sk.data.pie.slip.divide': 'You divided by the percentage. First find 10%, and go on from there.',
   'sk.data.pie.slip.ten': 'That is 10%. How many times do you need that?',
+  'sk.data.pie.slip.ten.half': 'That is 10%. 5% is half of that.',
+  'sk.data.pie.slip.ten.five': 'That is 10%. How much is {p}% then? 5% is half of 10%.',
   'sk.data.pie.missing': 'One slice has no number. Which percentage chose {name}?',
   'sk.data.pie.missing.hint': 'All the slices together are 100%. Add the others and see what is missing.',
   'sk.data.pie.missing.slip': 'That is the other slices together. How much is missing to 100%?',
@@ -220,13 +226,13 @@ export const dataNl: Record<keyof typeof dataEn, string> = {
   'sk.data.axis.book': 'aantal boeken',
   'sk.data.axis.bike': 'aantal fietsen',
   'sk.data.axis.apple': 'aantal appels',
-  'sk.data.axis.warm': 'graden (°C)',
+  'sk.data.axis.warm': 'graden',
   'sk.data.axis.pool': 'aantal bezoekers',
-  'sk.data.axis.ride': 'afstand (km)',
-  'sk.data.axis.mean.ride': 'afstand (km)',
+  'sk.data.axis.ride': 'afstand',
+  'sk.data.axis.mean.ride': 'afstand',
   'sk.data.axis.mean.points': 'aantal punten',
   'sk.data.axis.mean.grades': 'cijfer',
-  'sk.data.axis.mean.money': 'bedrag (€)',
+  'sk.data.axis.mean.money': 'bedrag',
   'sk.data.axis.mean.pool': 'aantal bezoekers',
 
   'sk.data.story.bar':
@@ -244,14 +250,18 @@ export const dataNl: Record<keyof typeof dataEn, string> = {
   'sk.data.read.apple': 'Hoeveel appels zijn er op {name} geplukt?',
   'sk.data.read.warm': 'Hoeveel graden was het op {name}?',
   'sk.data.read.pool': 'Hoeveel bezoekers kwamen er op {name}?',
-  'sk.data.read.ride': 'Hoeveel km is er om {t} gefietst?',
+  'sk.data.read.ride': 'Hoeveel km is er tot {t} uur gefietst?',
   'sk.data.read.bar.hint':
     'Ga van de bovenkant van de staaf recht naar de getallen aan de zijkant. Van het ene getal naar het volgende is {n}. Halverwege is de helft daarvan.',
+  'sk.data.read.bar.whole.hint':
+    'Ga van de bovenkant van de staaf recht naar de getallen aan de zijkant. Van het ene getal naar het volgende is {n}.',
   'sk.data.read.table.hint': 'Zoek het woord in de tabel. Het getal hoort bij dezelfde rij.',
   'sk.data.read.line.hint':
     'Ga recht omhoog naar de punt, en van daar naar de getallen aan de zijkant. Van het ene getal naar het volgende is {n}. Halverwege is de helft daarvan.',
   'sk.data.slip.line':
     'Bijna! Kijk naar de getallen aan de zijkant: van het ene naar het volgende is {n}. Is het op een lijn of halverwege?',
+  'sk.data.slip.whole':
+    'Bijna! Kijk nog eens bij welk getal de staaf eindigt. Van het ene getal naar het volgende is {n}.',
   'sk.data.slip.other':
     'Dat getal hoort bij iets anders in de grafiek of tabel. Kijk goed welke naam erbij staat.',
   'sk.data.more': 'Hoeveel kinderen meer kozen {a} dan {b}?',
@@ -292,6 +302,8 @@ export const dataNl: Record<keyof typeof dataEn, string> = {
   'sk.data.pie.slip.others': 'Dat zijn alle andere kinderen. Je zoekt de kinderen in dit stuk.',
   'sk.data.pie.slip.divide': 'Je hebt gedeeld door het percentage. Zoek eerst 10% en ga van daar verder.',
   'sk.data.pie.slip.ten': 'Dat is 10%. Hoeveel keer heb je dat nodig?',
+  'sk.data.pie.slip.ten.half': 'Dat is 10%. 5% is de helft daarvan.',
+  'sk.data.pie.slip.ten.five': 'Dat is 10%. Hoeveel is dan {p}%? 5% is de helft van 10%.',
   'sk.data.pie.missing': 'Bij één stuk staat geen getal. Hoeveel procent koos {name}?',
   'sk.data.pie.missing.hint': 'Alle stukken samen zijn 100%. Tel de andere op en kijk wat er ontbreekt.',
   'sk.data.pie.missing.slip': 'Dat zijn de andere stukken samen. Hoeveel ontbreekt er tot 100%?',
@@ -309,7 +321,7 @@ export const dataNl: Record<keyof typeof dataEn, string> = {
   'sk.data.mean.ask': 'Wat is het gemiddelde?',
   'sk.data.mean.total': 'Eerst de optelsom. Hoeveel is het samen?',
   'sk.data.mean.total.hint': 'Tel ze één voor één op, of begin met twee die goed bij elkaar passen.',
-  'sk.data.mean.hint': 'Tel eerst alle getallen op. Deel dan door hoeveel het er zijn: {n}.',
+  'sk.data.mean.hint': 'Tel eerst alle getallen op. Deel het totaal dan door het aantal getallen: {n}.',
   'sk.data.mean.share.hint':
     'Verdeel het totaal eerlijk over alle {n}. Dan zouden alle staven even hoog zijn.',
   'sk.data.mean.slip.total': 'Dat is het totaal. Verdeel dat nu eerlijk over {n}.',
