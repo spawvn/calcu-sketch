@@ -3,6 +3,10 @@
  * They stand in wherever the player has not drawn something yet ("surprise me", a skipped prompt), and they
  * are what tests and screenshots use. Because they are plain marks, they behave exactly like a player's
  * drawing: they redraw themselves, shimmer, blink and move.
+ *
+ * Every prompt of the adventure has a doodle of its own: asked for a boat, "surprise me" draws a boat. Each
+ * has a few looks. The stand-in for a drawing that was never made is always the first of them, so a page
+ * looks the same every time it is opened; a surprise takes any of them, so one differs from the next.
  */
 import { createRng, type Rng } from '../core/rng';
 import { ellipsePts, type Pt, resample } from '../engine/sketch';
@@ -105,6 +109,16 @@ export interface Doodle {
   marks: Mark[];
   move: MoveStyle;
 }
+
+/** What a doodle looks like, leaving out the wobble of the hand: which tools and colours, in which order. */
+export const lookOf = (d: Doodle): string =>
+  d.marks.map((m) => (m.k === 's' ? `${m.tool}${m.c}` : m.k)).join(' ');
+
+/** Chooses among the looks of a doodle: the first for the stand-in, any of them for a surprise. */
+const chooser =
+  (rng: Rng, vary: boolean) =>
+  <T>(looks: readonly T[]): T =>
+    vary ? rng.pick(looks) : (looks[0] as T);
 
 // colours by palette index, in pairs that look good together: body, accent
 const COATS: readonly (readonly [number, number])[] = [
@@ -223,8 +237,25 @@ export function creature(seed: number | string): Doodle {
 }
 
 /** The stand-in hero: a small person with a big head, a striped jumper and the Magic Pencil. */
-export function hero(seed: number | string = 'hero'): Doodle {
+export function hero(seed: number | string = 'hero', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const [skin, hairC] = pick([
+    [14, 2],
+    [14, 5],
+    [14, 4],
+    [14, 0],
+    [2, 0],
+  ] as const);
+  const [jumperC, stripeC] = pick([
+    [3, 15],
+    [10, 5],
+    [7, 15],
+    [11, 12],
+    [4, 15],
+    [13, 5],
+  ] as const);
+  const legC = pick([10, 8, 11, 1]);
   const marks: Mark[] = [];
   const cx = 500;
   const head = ellipsePts(cx, 380, 118, 110, 22);
@@ -251,9 +282,9 @@ export function hero(seed: number | string = 'hero'): Doodle {
     [cx + 92, 268],
     [cx + 112, 352],
   ];
-  marks.push(scribble(rng, head, 14, 40, -0.4));
-  marks.push(line(rng, hair, 'marker', 2, 34));
-  marks.push(scribble(rng, jumper, 3, 40, 0));
+  marks.push(scribble(rng, head, skin, 40, -0.4));
+  marks.push(line(rng, hair, 'marker', hairC, 34));
+  marks.push(scribble(rng, jumper, jumperC, 40, 0));
   marks.push(
     line(
       rng,
@@ -262,7 +293,7 @@ export function hero(seed: number | string = 'hero'): Doodle {
         [cx + 96, 560],
       ],
       'marker',
-      15,
+      stripeC,
       20,
     ),
   );
@@ -274,11 +305,11 @@ export function hero(seed: number | string = 'hero'): Doodle {
         [cx + 100, 620],
       ],
       'marker',
-      15,
+      stripeC,
       20,
     ),
   );
-  marks.push(line(rng, legL, 'marker', 10, 34), line(rng, legR, 'marker', 10, 34));
+  marks.push(line(rng, legL, 'marker', legC, 34), line(rng, legR, 'marker', legC, 34));
   // the Magic Pencil, held up
   const pencil: Pt[] = [
     [cx + 150, 560],
@@ -369,8 +400,11 @@ export function hero(seed: number | string = 'hero'): Doodle {
 }
 
 /** What stands on the cover when no name was drawn: a star and a flourish. */
-export function nameDoodle(seed: number | string = 'name'): Doodle {
+export function nameDoodle(seed: number | string = 'name', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const starC = pick([5, 4, 12, 9, 6]);
+  const waveC = pick([3, 10, 11, 7, 13]);
   const star: Pt[] = [];
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -380,14 +414,31 @@ export function nameDoodle(seed: number | string = 'name'): Doodle {
   const wave: Pt[] = [];
   for (let i = 0; i <= 24; i++) wave.push([250 + i * 22, 640 + Math.sin(i * 0.9) * 22]);
   return {
-    marks: [scribble(rng, star, 5, 30, 0.3), loop(rng, star, INK, 10), line(rng, wave, 'pen', 3, 12)],
+    marks: [scribble(rng, star, starC, 30, 0.3), loop(rng, star, INK, 10), line(rng, wave, 'pen', waveC, 12)],
     move: 'wiggle',
   };
 }
 
 /** A little sailing boat, for the canals. */
-export function boat(seed: number | string = 'boat'): Doodle {
+export function boat(seed: number | string = 'boat', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const [hullC, sailC] = pick([
+    [2, 3],
+    [10, 5],
+    [3, 15],
+    [4, 9],
+    [11, 12],
+  ] as const);
+  // a surprise may fly a pennant from the mast
+  const pennant: Pt[] | null =
+    vary && rng.chance(0.5)
+      ? [
+          [496, 268],
+          [410, 296],
+          [496, 326],
+        ]
+      : null;
   const hull: Pt[] = [
     [240, 560],
     [760, 560],
@@ -405,19 +456,45 @@ export function boat(seed: number | string = 'boat'): Doodle {
   ];
   return {
     marks: [
-      scribble(rng, hull, 2, 34, 0.1),
-      scribble(rng, sail, 3, 30, 0.9),
+      scribble(rng, hull, hullC, 34, 0.1),
+      scribble(rng, sail, sailC, 30, 0.9),
+      ...(pennant ? [scribble(rng, pennant, hullC, 20, 0.2)] : []),
       loop(rng, hull, INK, 11),
       line(rng, mast, 'pen', INK, 11),
       loop(rng, sail, INK, 10),
+      ...(pennant ? [loop(rng, pennant, INK, 8)] : []),
     ],
     move: 'float',
   };
 }
 
 /** A fat little fish. */
-export function fish(seed: number | string = 'fish'): Doodle {
+export function fish(seed: number | string = 'fish', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const [bodyC, tailC] = pick([
+    [4, 4],
+    [5, 4],
+    [9, 10],
+    [12, 13],
+    [11, 12],
+    [8, 10],
+    [3, 5],
+  ] as const);
+  // a surprise may have stripes
+  const stripes: Pt[][] =
+    vary && rng.chance(0.5)
+      ? [
+          [
+            [480, 408],
+            [474, 592],
+          ],
+          [
+            [560, 416],
+            [556, 584],
+          ],
+        ]
+      : [];
   const body = blobRing(rng, 470, 500, 200, 118, 0.04);
   const tail: Pt[] = [
     [650, 500],
@@ -426,8 +503,9 @@ export function fish(seed: number | string = 'fish'): Doodle {
   ];
   return {
     marks: [
-      scribble(rng, body, 4, 34, 0.4),
-      scribble(rng, tail, 4, 30, 0.4),
+      scribble(rng, body, bodyC, 34, 0.4),
+      scribble(rng, tail, tailC, 30, 0.4),
+      ...stripes.map((st) => line(rng, st, 'marker', tailC, 22)),
       loop(rng, body, INK, 11),
       loop(rng, tail, INK, 10),
       eye(370, 470, 24),
@@ -436,9 +514,73 @@ export function fish(seed: number | string = 'fish'): Doodle {
   };
 }
 
-/** A wedge of cheese with holes: the snack for the climb. */
-export function snack(seed: number | string = 'snack'): Doodle {
+/** An apple with a stem and a leaf. */
+function apple(rng: Rng): Doodle {
+  const colour = rng.pick([3, 6, 5]);
+  const body = blobRing(rng, 500, 570, 195, 185, 0.04);
+  const stem: Pt[] = [
+    [500, 410],
+    [510, 345],
+    [536, 300],
+  ];
+  const leaf: Pt[] = [
+    [518, 352],
+    [590, 296],
+    [668, 312],
+    [596, 366],
+  ];
+  return {
+    marks: [
+      scribble(rng, body, colour, 40, -0.4),
+      scribble(rng, leaf, 7, 22, 0.5),
+      loop(rng, body, INK, 11),
+      line(rng, stem, 'pen', INK, 12),
+      loop(rng, leaf, INK, 9),
+    ],
+    move: 'wiggle',
+  };
+}
+
+/** A round biscuit with chips in it. */
+function cookie(rng: Rng): Doodle {
+  const [dough, chip] = rng.pick([
+    [4, 2],
+    [2, 0],
+    [5, 2],
+  ] as const);
+  const body = blobRing(rng, 500, 540, 215, 205, 0.03);
+  // each chip is one dab of the marker
+  const chips: Pt[][] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + rng.range(-0.3, 0.3);
+    const d = i % 2 ? rng.range(40, 70) : rng.range(110, 140);
+    const x = 500 + Math.cos(a) * d;
+    const y = 540 + Math.sin(a) * d;
+    chips.push([
+      [x - 8, y - 3],
+      [x + 8, y + 3],
+    ]);
+  }
+  return {
+    marks: [
+      scribble(rng, body, dough, 40, 0.3),
+      ...chips.map((c) => line(rng, c, 'marker', chip, rng.range(30, 40), 0.6)),
+      loop(rng, body, INK, 11),
+    ],
+    move: 'roll',
+  };
+}
+
+/**
+ * Something tasty for the climb. The stand-in is a wedge of cheese with holes, as befits the Cheese
+ * Mountains; a surprise can also be an apple or a biscuit.
+ */
+export function snack(seed: number | string = 'snack', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const kind = pick(['cheese', 'apple', 'cookie'] as const);
+  if (kind === 'apple') return apple(rng);
+  if (kind === 'cookie') return cookie(rng);
   const wedge: Pt[] = [
     [250, 660],
     [760, 660],
@@ -458,26 +600,44 @@ export function snack(seed: number | string = 'snack'): Doodle {
 }
 
 /** A flag on a pole, for the summit. */
-export function flag(seed: number | string = 'flag'): Doodle {
+export function flag(seed: number | string = 'flag', vary = false): Doodle {
   const rng = createRng(seed);
-  const cloth: Pt[] = [
-    [420, 250],
-    [720, 320],
-    [420, 420],
-  ];
+  const pick = chooser(rng, vary);
+  const clothC = pick([3, 10, 5, 7, 11, 12, 4]);
+  const cloth: Pt[] = pick([
+    // a pennant, or a banner with a swallowtail
+    [
+      [420, 250],
+      [720, 320],
+      [420, 420],
+    ],
+    [
+      [420, 250],
+      [730, 250],
+      [650, 335],
+      [730, 420],
+      [420, 420],
+    ],
+  ] as const).map(([x, y]) => [x, y] as Pt);
   const pole: Pt[] = [
     [410, 720],
     [410, 230],
   ];
   return {
-    marks: [scribble(rng, cloth, 3, 32, 0.3), line(rng, pole, 'pen', INK, 13), loop(rng, cloth, INK, 10)],
+    marks: [
+      scribble(rng, cloth, clothC, 32, 0.3),
+      line(rng, pole, 'pen', INK, 13),
+      loop(rng, cloth, INK, 10),
+    ],
     move: 'float',
   };
 }
 
 /** A tulip: a cup of petals on a stem with one leaf. */
-export function tulip(seed: number | string = 'tulip'): Doodle {
+export function tulip(seed: number | string = 'tulip', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const cupC = pick([3, 12, 5, 11, 4, 13]);
   const cup: Pt[] = [
     [400, 300],
     [450, 380],
@@ -501,7 +661,7 @@ export function tulip(seed: number | string = 'tulip'): Doodle {
   ];
   return {
     marks: [
-      scribble(rng, cup, 3, 34, 0.3),
+      scribble(rng, cup, cupC, 34, 0.3),
       scribble(rng, leaf, 7, 26, 0.8),
       line(rng, stem, 'pen', 7, 14),
       loop(rng, cup, INK, 10),
@@ -512,8 +672,16 @@ export function tulip(seed: number | string = 'tulip'): Doodle {
 }
 
 /** A scarecrow: a round head, a hat, and a coat on a cross of sticks. */
-export function scarecrow(seed: number | string = 'scarecrow'): Doodle {
+export function scarecrow(seed: number | string = 'scarecrow', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const [coatC, hatC] = pick([
+    [4, 2],
+    [10, 2],
+    [3, 1],
+    [7, 2],
+    [11, 1],
+  ] as const);
   const head = blobRing(rng, 500, 330, 70, 70, 0.03);
   const hat: Pt[] = [
     [410, 280],
@@ -537,8 +705,8 @@ export function scarecrow(seed: number | string = 'scarecrow'): Doodle {
   ];
   return {
     marks: [
-      scribble(rng, coat, 4, 34, 0.2),
-      scribble(rng, hat, 2, 30, 0.1),
+      scribble(rng, coat, coatC, 34, 0.2),
+      scribble(rng, hat, hatC, 30, 0.1),
       scribble(rng, head, 14, 30, 0.5),
       loop(rng, coat, INK, 10),
       loop(rng, head, INK, 10),
@@ -552,8 +720,10 @@ export function scarecrow(seed: number | string = 'scarecrow'): Doodle {
 }
 
 /** A key for the castle gate: a ring, a shaft and two teeth. */
-export function key(seed: number | string = 'key'): Doodle {
+export function key(seed: number | string = 'key', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const ringC = pick([5, 1, 4, 9, 12]);
   const ring = blobRing(rng, 330, 500, 110, 110, 0.03);
   const hole = blobRing(rng, 330, 500, 48, 48, 0.03);
   const shaft: Pt[] = [
@@ -570,7 +740,7 @@ export function key(seed: number | string = 'key'): Doodle {
   ];
   return {
     marks: [
-      scribble(rng, ring, 5, 34, 0.4),
+      scribble(rng, ring, ringC, 34, 0.4),
       loop(rng, ring, INK, 11),
       loop(rng, hole, INK, 9),
       line(rng, shaft, 'pen', INK, 14),
@@ -581,8 +751,16 @@ export function key(seed: number | string = 'key'): Doodle {
 }
 
 /** A crown with three points and a jewel. */
-export function crown(seed: number | string = 'crown'): Doodle {
+export function crown(seed: number | string = 'crown', vary = false): Doodle {
   const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const [bandC, jewelC] = pick([
+    [5, 3],
+    [5, 10],
+    [5, 7],
+    [4, 11],
+    [1, 9],
+  ] as const);
   const band: Pt[] = [
     [280, 640],
     [250, 380],
@@ -595,8 +773,8 @@ export function crown(seed: number | string = 'crown'): Doodle {
   const jewel = blobRing(rng, 500, 570, 36, 36, 0.03);
   return {
     marks: [
-      scribble(rng, band, 5, 36, 0.2),
-      scribble(rng, jewel, 3, 20, 0.6),
+      scribble(rng, band, bandC, 36, 0.2),
+      scribble(rng, jewel, jewelC, 20, 0.6),
       loop(rng, band, INK, 11),
       loop(rng, jewel, INK, 8),
     ],
@@ -604,19 +782,166 @@ export function crown(seed: number | string = 'crown'): Doodle {
   };
 }
 
-/** The built-in doodle for a prompt of the adventure, or a creature when the prompt has none of its own. */
-export function doodleFor(id: string, seed: number | string = id): Doodle {
-  if (id === 'hero') return hero(seed);
-  if (id === 'name') return nameDoodle(seed);
-  if (id === 'c2.boat') return boat(seed);
-  if (id === 'c2.fish') return fish(seed);
-  if (id === 'c3.snack') return snack(seed);
-  if (id === 'c3.flag') return flag(seed);
-  if (id === 'c4.tulip') return tulip(seed);
-  if (id === 'c4.scarecrow') return scarecrow(seed);
-  if (id === 'c5.key') return key(seed);
-  if (id === 'c5.crown') return crown(seed);
-  return creature(seed);
+/** A cow's spot: a lumpy blot, no two alike. */
+export function spot(seed: number | string = 'spot', vary = false): Doodle {
+  const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const colour = pick([0, 2, 1, 0, 11]);
+  const ring = blobRing(rng, 500, 520, rng.range(205, 250), rng.range(165, 200), 0.13);
+  return {
+    marks: [scribble(rng, ring, colour, 44, rng.range(-0.6, 0.6)), loop(rng, ring, INK, 11)],
+    move: 'wiggle',
+  };
+}
+
+/** A carrot, point down, with its green on top. */
+function carrot(rng: Rng): Doodle {
+  const body: Pt[] = [
+    [392, 420],
+    [440, 382],
+    [500, 370],
+    [560, 382],
+    [608, 420],
+    [590, 520],
+    [545, 680],
+    [505, 800],
+    [465, 680],
+    [410, 520],
+  ];
+  const leaves: Pt[][] = [
+    [
+      [492, 378],
+      [466, 300],
+      [416, 226],
+    ],
+    [
+      [500, 376],
+      [503, 288],
+      [498, 192],
+    ],
+    [
+      [508, 378],
+      [538, 300],
+      [590, 230],
+    ],
+  ];
+  const ridges: Pt[][] = [
+    [
+      [428, 498],
+      [490, 510],
+    ],
+    [
+      [506, 602],
+      [550, 592],
+    ],
+    [
+      [478, 692],
+      [510, 699],
+    ],
+  ];
+  return {
+    marks: [
+      ...leaves.map((l) => line(rng, l, 'marker', 6, 30)),
+      scribble(rng, body, 4, 36, 0.3),
+      ...leaves.map((l) => line(rng, l, 'pen', 7, 10)),
+      loop(rng, body, INK, 11),
+      ...ridges.map((r) => line(rng, r, 'pen', INK, 7)),
+    ],
+    move: 'hop',
+  };
+}
+
+/** A tomato with its little green crown. */
+function tomato(rng: Rng): Doodle {
+  const body = blobRing(rng, 500, 575, 215, 185, 0.03);
+  const crownOf: Pt[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 30 : 92;
+    crownOf.push([500 + Math.cos(a) * r, 408 + Math.sin(a) * r * 0.55]);
+  }
+  const stem: Pt[] = [
+    [500, 402],
+    [509, 336],
+  ];
+  return {
+    marks: [
+      scribble(rng, body, 3, 42, -0.4),
+      scribble(rng, crownOf, 7, 18, 0.2),
+      loop(rng, body, INK, 11),
+      loop(rng, crownOf, INK, 8),
+      line(rng, stem, 'pen', INK, 12),
+    ],
+    move: 'roll',
+  };
+}
+
+/** A pumpkin: wide, ribbed, with a stub of a stalk. */
+function pumpkin(rng: Rng): Doodle {
+  const body = blobRing(rng, 500, 585, 250, 178, 0.03);
+  const rib = (side: number): Pt[] => {
+    const pts: Pt[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const k = i / 4 - 1;
+      pts.push([500 + side * (78 + 56 * (1 - k * k)), 585 + k * 152]);
+    }
+    return pts;
+  };
+  const stalk: Pt[] = [
+    [476, 412],
+    [526, 412],
+    [534, 336],
+    [494, 326],
+  ];
+  return {
+    marks: [
+      scribble(rng, stalk, 7, 22, 0.1),
+      scribble(rng, body, rng.pick([4, 4, 5]), 44, 0.2),
+      loop(rng, stalk, INK, 9),
+      loop(rng, body, INK, 11),
+      line(rng, rib(-1), 'pen', INK, 8),
+      line(rng, rib(1), 'pen', INK, 8),
+    ],
+    move: 'roll',
+  };
+}
+
+/** Something from the vegetable garden. The stand-in is a carrot; a surprise can also be a tomato or a pumpkin. */
+export function vegetable(seed: number | string = 'vegetable', vary = false): Doodle {
+  const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const kind = pick(['carrot', 'tomato', 'pumpkin'] as const);
+  if (kind === 'tomato') return tomato(rng);
+  if (kind === 'pumpkin') return pumpkin(rng);
+  return carrot(rng);
+}
+
+/** The prompts that have a doodle of their own. Anything else (the helper, a free page, a monster) is a creature. */
+const OWN: Record<string, (seed: number | string, vary: boolean) => Doodle> = {
+  hero,
+  name: nameDoodle,
+  'c1.spot': spot,
+  'c1.vegetable': vegetable,
+  'c2.boat': boat,
+  'c2.fish': fish,
+  'c3.snack': snack,
+  'c3.flag': flag,
+  'c4.tulip': tulip,
+  'c4.scarecrow': scarecrow,
+  'c5.key': key,
+  'c5.crown': crown,
+};
+
+/** True when the prompt has a doodle of its own, so "surprise me" draws what the prompt asks for. */
+export const hasOwnDoodle = (id: string): boolean => Object.hasOwn(OWN, id);
+
+/**
+ * The built-in doodle for a prompt of the adventure, or a creature when the prompt has none of its own.
+ * `vary` is for a surprise: any of the doodle's looks instead of its first.
+ */
+export function doodleFor(id: string, seed: number | string = id, vary = false): Doodle {
+  const own = Object.hasOwn(OWN, id) ? OWN[id] : undefined;
+  return own ? own(seed, vary) : creature(seed);
 }
 
 /** A ready-made drawing for a prompt the player has not drawn yet, so no scene is ever empty. */

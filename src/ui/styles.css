@@ -8,6 +8,7 @@
   --pencil: #85817b;
   --coral: #ff6a3d;
   --green: #6fc24c;
+  --gold: #ffc93c;
   --ok: #8fdc78;
   --del: #ffe0d4;
   --note: #ffe873;
@@ -203,8 +204,9 @@ button:disabled {
   fill: rgba(255, 255, 255, 0.75);
 }
 
+/* gold on every page: a star is a prize, whatever colour the page paints in */
 .star-paint {
-  fill: var(--dab);
+  fill: var(--gold);
   animation: star-paint 0.4s;
 }
 

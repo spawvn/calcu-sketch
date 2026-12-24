@@ -11,7 +11,7 @@ _Updated 2026-12-24 CET_
   - The plan review by four independent readers, folded into [PLAN.md](PLAN.md).
   - **M1 Drawing studio and living drawings.** What the site at `https://spawvn.github.io/calcu-sketch/` now does:
     - A cover with two doors, the player's own name, hero and helper on it (stand-in doodles until they are drawn).
-    - A drawing studio: pen, marker, eraser, eyes, sixteen colours, three sizes, undo, redo, press-and-hold to clear, "surprise me" on an empty page. Lines take their width from speed, and from pressure once a pen has shown it has any. Once a pen is in use, fingers and palms are ignored on the page; a badge says so and releases it.
+    - A drawing studio: pen, marker, eraser, eyes, sixteen colours, three sizes, undo, redo, press-and-hold to clear, "surprise me" on an empty page (it draws what the page asks for: a boat for the boat, another one at each tap). Lines take their width from speed, and from pressure once a pen has shown it has any. Once a pen is in use, fingers and palms are ignored on the page; a badge says so and releases it.
     - Living drawings: they draw themselves, their lines boil gently, eyes blink and look, five ways of moving, reactions.
     - "My pages": a wall of free pages with thumbnails, save as a picture, press-and-hold to throw away.
     - Storage with a schema number, a migration runner, snapshots, and every stroke written when the pen lifts. A reload in the same instant loses nothing (tested in Chromium and WebKit).
