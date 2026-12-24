@@ -293,3 +293,95 @@ export function brace(
   ctx.stroke();
   ctx.restore();
 }
+
+/** How wide a label of mixed text and fractions ("+ 2/5", "1 1/2") comes out. */
+function richParts(text: string): { frac: [number, number] | null; text: string }[] {
+  return text.split(' ').map((part) => {
+    const m = /^(\d+)\/(\d+)$/.exec(part);
+    return m ? { frac: [Number(m[1]), Number(m[2])], text: part } : { frac: null, text: part };
+  });
+}
+
+export function richWidth(ctx: CanvasRenderingContext2D, label: string, size: number): number {
+  let w = 0;
+  for (const part of richParts(label)) {
+    if (part.frac)
+      w +=
+        Math.max(
+          widthOf(ctx, String(part.frac[0]), size * 0.72, 700),
+          widthOf(ctx, String(part.frac[1]), size * 0.72, 700),
+          size * 0.64,
+        ) + 8;
+    else w += widthOf(ctx, part.text, size, 700);
+    w += size * 0.28;
+  }
+  return Math.max(0, w - size * 0.28);
+}
+
+/**
+ * A label over a jump or beside a line, centred on (x, y): plain text, with every `a/b` in it written as a
+ * fraction with its bar.
+ */
+export function rich(
+  ctx: CanvasRenderingContext2D,
+  state: ModelState,
+  label: string,
+  x: number,
+  y: number,
+  size = 24,
+  color: string = INK,
+): void {
+  const parts = richParts(label);
+  let at = x - richWidth(ctx, label, size) / 2;
+  for (const part of parts) {
+    if (part.frac) {
+      const w =
+        Math.max(
+          widthOf(ctx, String(part.frac[0]), size * 0.72, 700),
+          widthOf(ctx, String(part.frac[1]), size * 0.72, 700),
+          size * 0.64,
+        ) + 8;
+      fraction(ctx, state, at + w / 2, y, { n: part.frac[0], d: part.frac[1] }, size * 0.8, color);
+      at += w;
+    } else {
+      const w = widthOf(ctx, part.text, size, 700);
+      text(ctx, part.text, at + w / 2, y, { size, color, weight: 700 });
+      at += w;
+    }
+    at += size * 0.28;
+  }
+}
+
+/** An arc from one point of a line to another with an arrowhead where it lands; returns its top. */
+export function arc(
+  ctx: CanvasRenderingContext2D,
+  xa: number,
+  xb: number,
+  y: number,
+  h: number,
+  o: { color?: string; width?: number; down?: boolean } = {},
+): { x: number; y: number } {
+  const dir = o.down ? 1 : -1;
+  const mx = (xa + xb) / 2;
+  const cy = y + dir * 2 * h;
+  ctx.save();
+  ctx.strokeStyle = o.color ?? INK;
+  ctx.fillStyle = o.color ?? INK;
+  ctx.lineWidth = o.width ?? 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(xa, y);
+  ctx.quadraticCurveTo(mx, cy, xb, y);
+  ctx.stroke();
+  // the head, along the way the arc comes in
+  const ang = Math.atan2(y - cy, xb - mx);
+  const s = 10;
+  ctx.beginPath();
+  ctx.moveTo(xb, y);
+  ctx.lineTo(xb - s * Math.cos(ang - 0.42), y - s * Math.sin(ang - 0.42));
+  ctx.lineTo(xb - s * Math.cos(ang + 0.42), y - s * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  return { x: mx, y: y + dir * h };
+}
