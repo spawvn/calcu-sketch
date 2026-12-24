@@ -309,7 +309,7 @@ export const ratioNl: Record<keyof typeof ratioEn, string> = {
   'sk.ratio.slip.minus': 'Je hebt er {i} af gehaald. Hier deel je door {i}.',
   'sk.ratio.slip.plus': 'Je hebt er {j} bij gedaan. Hier doe je keer {j}.',
   'sk.ratio.slip.timesdown': 'Je hebt keer {i} gedaan. Voor minder deel je juist door {i}.',
-  'sk.ratio.slip.few': 'Kijk naar de nullen: er mist er één.',
+  'sk.ratio.slip.few': 'Kijk naar de nullen: er ontbreekt er één.',
   'sk.ratio.slip.many': 'Kijk naar de nullen: er staat er één te veel.',
   'sk.ratio.slip.many.two': 'Kijk naar de nullen: er staan er twee te veel.',
   'sk.ratio.slip.shouldgrow': 'Je hebt gedeeld. Voor meer betaal je meer, dus doe je keer.',
