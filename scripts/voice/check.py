@@ -86,6 +86,25 @@ def words(n):
     return str(n)
 
 
+# One sound, two spellings. The recogniser writes "comma" for "komma", and "aare" is how the model is given
+# "are", the piece of land (for-model.ts).
+SAME = {"nl": [("comma", "komma"), ("aare", "are")], "en": []}
+# Words the voice turns into another word that is a letter or two away ("are" came out as "R", "A" and
+# "aarde"): in a long line that is within what may differ, so these have to be heard as themselves.
+MUST = {"nl": ["are"], "en": []}
+
+
+def same(text):
+    text = text.lower()
+    for a, b in SAME[lang]:
+        text = text.replace(a, b)
+    return text
+
+
+def said(word, text):
+    return re.search(rf"(?<![a-z]){word}(?![a-z])", same(text)) is not None
+
+
 def figures(text):
     """The numbers written in figures in a text: "1.000" and "1,000" are a thousand."""
     return [int(re.sub(r"\D", "", m)) for m in re.findall(r"\d+(?:[.,]\d{3})*", text)]
@@ -93,7 +112,7 @@ def figures(text):
 
 def norm(text):
     """Only the letters, in lower case and without accents; figures and the times sign as words."""
-    text = re.sub(r"(?<=\d)\s*[x×]\s*(?=\d)", " keer " if lang == "nl" else " times ", text.lower())
+    text = re.sub(r"(?<=\d)\s*[x×]\s*(?=\d)", " keer " if lang == "nl" else " times ", same(text))
     text = re.sub(r"\d+(?:[.,]\d{3})*", lambda m: words(int(re.sub(r"\D", "", m.group(0)))), text)
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c))
@@ -125,6 +144,7 @@ def match(want, heard):
         "letters": len(a),
         # a number that was heard and not asked for is a wrong clip, however well the rest matches
         "number": any(words(n) not in a for n in figures(heard)),
+        "missing": any(said(w, want) and not said(w, heard) for w in MUST[lang]),
     }
 
 
@@ -137,7 +157,8 @@ def ok(entry, piece):
     if entry.get("accepted"):
         return True
     pace = len(piece["say"]) / max(0.1, entry["secs"])
-    return not entry["number"] and entry["off"] <= allowed(entry["letters"]) and SLOWEST <= pace <= FASTEST
+    right = not entry["number"] and not entry.get("missing") and entry["off"] <= allowed(entry["letters"])
+    return right and SLOWEST <= pace <= FASTEST
 
 
 by_id = {p["id"]: p for p in lines["pieces"]}
@@ -209,5 +230,6 @@ if stale:
     print(f"  {len(stale)} of those to make again have new words")
 for i in wrong:
     e = state[i]
-    print(f"  {i} {e['off']} of {e['letters']} letters off, {e['secs']:.1f}s, tries {e['tries']}")
+    why = ", a word is missing" if e.get("missing") else ", a wrong number" if e["number"] else ""
+    print(f"  {i} {e['off']} of {e['letters']} letters off{why}, {e['secs']:.1f}s, tries {e['tries']}")
     print(f"     want:  {by_id[i]['say']}\n     heard: {e['heard']}")

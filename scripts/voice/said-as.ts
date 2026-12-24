@@ -3,6 +3,9 @@
  * The voice model reads words, not figures. A line that is not here is said in its pieces without a number.
  *
  * "zes-en-dertig" with its hyphens is on purpose: written as one word, the model said "zevenendertig".
+ *
+ * A piece of a journey line can be here as well, when the model says it wrong as it is written and a word
+ * spelled another way sounds the same: before the colon it said "honderdsten" as "honderd steen".
  */
 import type { Lang } from '../../src/i18n';
 
@@ -17,6 +20,8 @@ export const SAID_AS: Record<Lang, Record<string, string>> = {
     // the yawn is a sound, not a word: the caption has it, the voice says the rest
     '*gaaap* Van al dat verven word ik slaperig. Zullen we de rest voor morgen bewaren? Jij mag het zeggen.':
       'Van al dat verven word ik slaperig. Zullen we de rest voor morgen bewaren? Jij mag het zeggen.',
+    'Rond af op honderdsten: twee cijfers achter de komma.':
+      'Rond af op honderdste: twee cijfers achter de komma.',
   },
   en: {
     'See the number on his belly? 936. That is all the colour he rubbed out of Scribbleland.':

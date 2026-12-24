@@ -1,6 +1,6 @@
 # Stip's recorded voice
 
-Stip talks with a recorded voice. This page says what the voice is, how the game uses it, and how the sound files are made. The decisions behind it are entries 222 to 226 of [DECISIONS.md](DECISIONS.md).
+Stip talks with a recorded voice. This page says what the voice is, how the game uses it, and how the sound files are made. The decisions behind it are entries 222 to 227 of [DECISIONS.md](DECISIONS.md).
 
 ## What the voice is
 
@@ -70,7 +70,7 @@ What each script does:
 
 - **`lines.ts`** lists the pieces. The lines of the story, the play screen, the tower, the homework and the map come from the language files. The lines of the journeys are found by making exercises of every skill, level and kind of support with many seeds, and collecting every question, hint and wrong-answer line. Text is written the way the model has to be given it: signs as words (`src/i18n/spoken.ts`) and units in full (`scripts/voice/for-model.ts`).
 - **`render.py`** makes one sound file per piece. A piece that has its file is left alone.
-- **`check.py`** has Whisper write out what it hears in each file and lays that beside the text. The rule is strict: a short clip has to be heard letter for letter, a line of a sentence or two may differ in one letter, a long one in two or three, and the pace has to be that of speech. A number that was heard and not asked for is always wrong ("937" for "936"). A file that is not right is made again with another seed, up to five times in all, and the try that matches best is kept. What is still not right is listed at the end for a person to read: give the line other words, or mark it with `--accept` when it is the recogniser that is wrong. A piece that is neither right nor accepted gets no sound file.
+- **`check.py`** has Whisper write out what it hears in each file and lays that beside the text. The rule is strict: a short clip has to be heard letter for letter, a line of a sentence or two may differ in one letter, a long one in two or three, and the pace has to be that of speech. A number that was heard and not asked for is always wrong ("937" for "936"). One sound in two spellings counts as the same: the recogniser writes "comma" for "komma". A file that is not right is made again with another seed, up to five times in all, and the try that matches best is kept. What is still not right is listed at the end for a person to read: give the line other words, or mark it with `--accept` when it is the recogniser that is wrong. A piece that is neither right nor accepted gets no sound file.
 - **`pack.py`** trims each clip to its speech, brings all clips to one loudness, stores them as AAC (mono, 24 kHz, about 32 kbit/s) and lays them end to end in the files the game loads.
 
 After a change to the text of the game, steps 1 to 5 make only what is new. `scripts/voice/make.sh nl` runs steps 2 to 4 in one go. A clip is also made again when the words the model is given for it have changed (`said-as.ts`, `for-model.ts`) while its caption stayed the same.
@@ -82,13 +82,21 @@ Some words do not come out right however often they are made. Then the line gets
 - Sounds that are not words: "Psst!" and "Sst…" became "Hé!" and "Stil…".
 - One short word on its own: "Geland!" became "Je bent geland!", and "Boem! Meer verf!" became "Boem! Daar komt nog meer verf!".
 - Long number words: "negenhonderdzesendertig" was said as "zevenendertig". Written for the model as "negenhonderd zes-en-dertig" it comes out right.
+- A short order: "Schat eerst." became "Maak eerst een schatting.", and "Tel de tientallen nog eens.", in which the model ran two words together every time, became "Kijk nog eens naar de tientallen."
+
+Other words come out right when the model is given another spelling of them. The caption keeps the word as it is:
+
+- "tienduizendtallen" at the start of a line was a mush. The model is given "tien duizendtallen" (`for-model.ts`).
+- "are", the piece of land, came out as the English word, as "A" or as "aarde". The model is given "aare", and `check.py` wants that word heard whole: in a long line a wrong word of three letters is within the letters that may differ.
+- "honderdsten" before a colon came out as "honderd steen". For that one line the model is given "honderdste", which sounds the same (`said-as.ts`).
 
 A first try goes wrong more often for a short hint that starts with a short word ("Tel de twee sprongen op.") than for a line of the story: about one in three against one in fourteen. The second or third seed nearly always gets it.
 
 ## What was checked, and what was not
 
-- A speech recogniser heard the right words in every clip that is packed, by the strict rule above. One clip of the Dutch story was accepted by hand: the recogniser writes "hebt de" where the line has "hebt het".
+- A speech recogniser heard the right words in every clip that is packed, by the strict rule above: all 1,425 Dutch pieces. Three in four were right the first time, and none needed more than five tries once the words above were changed. Two were accepted by hand: the recogniser writes "hebt de" where the line has "hebt het", and "tiende of honderdste" for "tienden of honderdsten", whose last n nobody says.
 - The game was played in Chromium and WebKit with the recorded voice: lines play from their files, with and without a network, and each file is fetched once (`tests/e2e/recorded-voice.spec.ts`).
+- Two journey pages were played by hand in the production build: the opening line, the question, the line after a wrong answer and the hint each played from their file, and the sum stayed on the page.
 - On the simulated iPad (iOS 27.3, Safari) the whole voice was fetched and kept, the test line on the page for grown-ups played to its end, and it played again with the server stopped. The simulator's graphics process falls over while a render is running on the same Mac: check on the simulator with the render stopped.
 - Not checked: how it sounds, and how loud it is beside the sound effects, on a real iPad. Nobody has heard it there yet.
 - Nobody has listened to all of the clips. A clip can have the right words and still sound odd: a strange stress, a breath, a change of tone. If one does, change its seed (delete its `.wav` and its entry in `check.json`, and add it to `redo.json`), or reword the line.
