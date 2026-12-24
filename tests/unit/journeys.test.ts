@@ -137,6 +137,16 @@ describe('the journeys of groups 6 to 8', () => {
       expect(v.skill?.level, page.id).toBe(mine?.from);
     }
   });
+
+  it('opens every page with a picture on the sheet, for a player who is new to it', () => {
+    // A sum alone on its card leaves the page behind it empty. Every skill shows its level before it asks it bare.
+    const none: string[] = [];
+    for (const page of pages) {
+      const v = view(open(page, newLearner(), `first:${page.id}`));
+      if (!v.skill?.model) none.push(`${page.id} (${v.skill?.id} ${v.skill?.level} ${v.skill?.support})`);
+    }
+    expect(none).toEqual([]);
+  });
 });
 
 describe('progress through a journey', () => {
