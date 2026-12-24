@@ -234,7 +234,7 @@ export const percentNl: Record<keyof typeof percentEn, string> = {
   'sk.pct.read.rest.hint': 'Alles samen is 100%. Haal eraf wat je al weet.',
   'sk.pct.read.rest.slip': 'Dat is wat je al weet. Hoeveel ontbreekt er nog tot 100%?',
   'sk.pct.read.rest.one': 'Je hebt maar één van de twee delen eraf gehaald.',
-  'sk.pct.read.rest.ten': 'Dan kom je boven de 100% uit. Tel de tientallen nog eens.',
+  'sk.pct.read.rest.ten': 'Dan kom je boven de 100% uit. Kijk nog eens naar de tientallen.',
   'sk.pct.of.story': 'Hoeveel is {pct}% van {amount}?',
   'sk.pct.of.piece': '{each}% is één van de {parts} gelijke stukken. Hoeveel is dat?',
   'sk.pct.of.piece.hint': 'Verdeel het geheel over {parts} stukken.',

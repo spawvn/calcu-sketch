@@ -56,6 +56,19 @@ const SIGNS: Record<Lang, [RegExp, string][]> = {
   ],
 };
 
+/**
+ * Words the model stumbles over, spelled so that it gets them right; found by listening (check.py). Given
+ * "tienduizendtallen" at the start of a line it made a mush of the word, and "are", the piece of land, came
+ * out as the English word. check.py knows that "aare" is "are".
+ */
+const HARD: Record<Lang, [RegExp, string][]> = {
+  nl: [
+    [/(^|[^\p{L}])tienduizendtallen(?=$|[^\p{L}])/giu, '$1tien duizendtallen'],
+    [/(^|[^\p{L}])are(?=$|[^\p{L}])/giu, '$1aare'],
+  ],
+  en: [],
+};
+
 export function forModel(text: string, lang: Lang): string {
   let s = text;
   const units = UNITS[lang];
@@ -69,6 +82,7 @@ export function forModel(text: string, lang: Lang): string {
     return `${before}${power ? `${POWER[lang][power]} ` : ''}${word}`;
   });
   for (const [re, to] of SIGNS[lang]) s = s.replace(re, to);
+  for (const [re, to] of HARD[lang]) s = s.replace(re, to);
   // a word in capitals is spelled out letter by letter: "ZO gemeen" has to be "zo gemeen"
   s = s.replace(
     /(^|[^\p{L}])(\p{Lu}{2,})(?=$|[^\p{L}])/gu,

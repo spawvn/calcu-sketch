@@ -377,7 +377,7 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.times.carry': 'Achter de komma had je meer dan één hele. Die helen horen voor de komma.',
   'sk.dec.times.once': 'Het stuk achter de komma komt ook {n} keer voor.',
   'sk.dec.times.given': "Zonder komma's: {a} × {b} = {product}.",
-  'sk.dec.times.about': 'Schat eerst. Hoeveel is {a} × {b} ongeveer?',
+  'sk.dec.times.about': 'Maak eerst een schatting. Hoeveel is {a} × {b} ongeveer?',
   'sk.dec.times.about.hint': '{a} is ongeveer {ra} en {b} is ongeveer {rb}.',
   'sk.dec.times.comma': 'Waar komt de komma?',
   'sk.dec.times.comma.hint':
@@ -425,7 +425,7 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.div.smaller': 'Je hebt keer gedaan. De vraag is hoeveel keer {b} erin past.',
   'sk.dec.div.onlyone': 'Zo vaak past {b} in 1. Hoeveel keer past het in {a}?',
   'sk.dec.div.given': "Zonder komma's: {a} : {b} = {q}.",
-  'sk.dec.div.about': 'Schat eerst. {a} : {b} is ongeveer {ra} : {rb}.',
+  'sk.dec.div.about': 'Maak eerst een schatting. {a} : {b} is ongeveer {ra} : {rb}.',
   'sk.dec.div.about.hint': 'Dit is een som uit de tafels: hoeveel keer past {rb} in {ra}?',
   'sk.dec.div.comma': 'Waar komt de komma?',
   'sk.dec.div.comma.hint': 'Het is ongeveer {ra} : {rb}. Zet de komma zo dat je antwoord daar dichtbij ligt.',
