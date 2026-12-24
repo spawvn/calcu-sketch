@@ -237,7 +237,10 @@ describe('add.written', () => {
         const [a, b] = rowsOf(see);
         const carries = carriesPlus(a, b);
         see.steps.forEach((st, i) => {
-          const parts = [digit(a, i), digit(b, i), ...(carries.includes(i) ? [1] : [])];
+          const carry = carries.includes(i) ? [1] : [];
+          // under a digit with nothing below it no 0 is made up, when there is something else to add
+          const alone = i >= len(b) && carry.length > 0;
+          const parts = [digit(a, i), ...(alone ? [] : [digit(b, i)]), ...carry];
           expect(st.tokens, at).toEqual(parts.join(' + ').split(' '));
           expect(st.slot, at).toBe(`a${i}`);
         });
@@ -504,5 +507,110 @@ describe('the mistakes Stip knows', () => {
       }, 0);
       expect(bare.steps[0]?.slips[0]?.typed, at).toBe(lost);
     });
+  });
+});
+
+describe('what Stip says is true of the numbers', () => {
+  const hintOf = (st: ExStep | undefined) => st?.hint.say?.key;
+
+  it('a hint never only repeats the question', () => {
+    for (const skill of WRITTEN_SKILLS)
+      for (let level = 1; level <= skill.levels; level++)
+        each(skill.id, level, ({ at, see, bare }) => {
+          for (const st of [...see.steps, ...bare.steps])
+            if (st.hint.steps.length === 1) expect(st.hint.steps[0]?.tokens, at).not.toEqual(st.tokens);
+        });
+  });
+
+  it('filling up: names the minus sum, and a stop at a ten only when there is one', () => {
+    each('add.mental', 2, ({ at, see, bare }) => {
+      const [low, via, high] = see.model?.type === 'line' ? see.model.marks.map((m) => m.at) : [];
+      expect(see.story?.params, at).toEqual({ a: high, b: low });
+      expect(see.steps[2]?.ask?.params, at).toEqual({ a: high, b: low });
+      const stop = Math.ceil((low ?? 0) / 10 + 0.01) * 10 < (via ?? 0);
+      expect(hintOf(see.steps[0]), at).toBe(stop ? 'sk.add.fill.first.hint' : 'sk.add.fill.first.hint.near');
+      expect(
+        bare.steps[0]?.slips.map((s) => s.say.key),
+        at,
+      ).not.toContain('sk.sub.flip.slip');
+    });
+    for (const table of [writtenNl, writtenEn])
+      for (const key of ['sk.add.fill', 'sk.add.fill.both'] as const)
+        expect(table[key]).toContain('{a} − {b}');
+  });
+
+  it('adding whole amounts: passing 10 is only spoken of when the ones pass it', () => {
+    each('add.written', 1, ({ at, see }) => {
+      const ones = see.steps[2];
+      expect(hintOf(ones), at).toBe(
+        (ones?.expected ?? 0) > 10 ? 'sk.add.line.hint.ones' : 'sk.add.line.hint.small',
+      );
+    });
+  });
+
+  it('adding: a digit with nothing under it has its own question', () => {
+    let alone = 0;
+    each('add.written', 4, ({ at, see }) => {
+      const [, b] = rowsOf(see);
+      see.steps.forEach((st, i) => {
+        const own = st.ask?.key.startsWith('sk.add.col.alone') ?? false;
+        expect(own, at).toBe(i >= len(b));
+        if (own) alone++;
+      });
+    });
+    expect(alone).toBeGreaterThan(10);
+  });
+
+  it('taking away: the old digit gives the number that is named for it', () => {
+    let zeros = 0;
+    for (const level of [2, 3, 4])
+      each('sub.written', level, ({ at, see }) => {
+        const [a, b] = rowsOf(see);
+        see.steps.forEach((st, i) => {
+          for (const s of st.slips) {
+            expect(s.typed, at).toBeLessThan(10);
+            if (!s.say.key.startsWith('sk.sub.old')) continue;
+            expect(s.typed, at).toBe((digit(a, i) - digit(b, i) + 10) % 10);
+            expect(s.say.key === 'sk.sub.old.zero.slip', at).toBe(s.typed === 0);
+            if (s.typed === 0) zeros++;
+          }
+        });
+      });
+    expect(zeros).toBeGreaterThan(10);
+  });
+
+  it('taking away: the hint speaks of a 0 when the exchange goes across one', () => {
+    let across = 0;
+    for (const level of [2, 3, 4])
+      each('sub.written', level, ({ at, bare }) => {
+        const [a, b] = askedOf(bare);
+        // short at a place whose neighbour is a 0
+        const zero = shorts(a, b).some((i) => digit(a, i + 1) === 0);
+        expect(hintOf(bare.steps[0]), at).toBe(zero ? 'sk.sub.cijfer.hint.zero' : 'sk.sub.cijfer.hint');
+        if (zero) across++;
+      });
+    expect(across).toBeGreaterThan(10);
+  });
+
+  it('dividing: only bites that fit are spoken of, and parts only when there are any', () => {
+    for (const level of [1, 2, 3])
+      each('div.column', level, ({ at, see, bare }) => {
+        const [whole, by] = askedOf(bare);
+        expect(hintOf(bare.steps[0]), at).toBe(whole >= 100 * by ? 'sk.div.hint' : 'sk.div.hint.tens');
+        const m = pictureOf(see);
+        m.bites.forEach((b, i) => {
+          const st = see.steps[i];
+          expect(hintOf(st) === 'sk.div.bite.hint', at).toBe((st?.hint.steps.length ?? 0) > 0);
+          expect(hintOf(st) === 'sk.div.bite.hint.all', at).toBe(st?.expected === 0);
+          if (st?.ask?.key !== 'sk.div.bite.table') return;
+          // the bite it is made from stands in the helper table
+          const { k, unit } = st.ask.params as { k: number; unit: number };
+          expect(k * unit, at).toBe(b.times);
+          expect(
+            m.table.map((t) => t.times),
+            at,
+          ).toContain(unit);
+        });
+      });
   });
 });

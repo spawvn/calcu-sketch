@@ -21,17 +21,20 @@ export const writtenEn = {
   'sk.add.tens.hundred.slip': 'You passed a hundred. Look at the hundreds again.',
   'sk.add.tens.ones.slip': '{n} is {t} tens. You jumped {t} ones.',
   'sk.add.tens.whole.slip': 'You already jumped {m} of the {n}. Only the rest is left.',
-  'sk.add.fill': '{a} and {b} are close together. So fill up from {b}.',
+  'sk.add.fill': '{a} − {b}: these numbers are close together. So fill up from {b}.',
   'sk.add.fill.hint':
     'These numbers are close together. Fill up from {a} to {b}, with a stop at the hundred.',
   'sk.add.fill.first': 'How far is it from {a} to {b}?',
   'sk.add.fill.first.hint': 'Go to the next ten first. Then on to {b}.',
+  'sk.add.fill.first.hint.near': 'The next ten is already {b}. How many more do you need?',
   'sk.add.fill.then': 'And from {a} to {b}?',
   'sk.add.fill.then.hint': 'Look at what comes after the {a}.',
-  'sk.add.fill.both': 'How far is it from {b} to {a} in all?',
+  'sk.add.fill.both': 'Add the two jumps. How much is {a} − {b}?',
   'sk.add.fill.both.hint': 'Put the two jumps together.',
   'sk.add.fill.ten.slip': 'That is ten too many. Count on from the ten.',
   'sk.add.fill.half.slip': 'That is one jump, with {n} at one end. There are two jumps.',
+  'sk.add.fill.flip.slip':
+    'You always took the smaller digit from the larger. Fill up instead: how far is it from {a} to {b}?',
   'sk.add.clever.plus': '{near} is almost {round}. Add {round}. That is {off} too many, so take {off} off.',
   'sk.add.clever.minus':
     '{near} is almost {round}. Take away {round}. That is {off} too many, so put {off} back.',
@@ -42,10 +45,11 @@ export const writtenEn = {
   'sk.add.kolom': 'Start on the left, with the hundreds. Write the zeros down too.',
   'sk.add.kolom.hint': 'Add the hundreds, then the tens, then the ones. Then put those together.',
   'sk.add.kolom.lost.slip':
-    'Something got lost on the way. If a place comes to more than 9, one goes along to the place before it.',
+    'Something got lost on the way. Count every part in full, also when there is an extra hundred or ten in it.',
   'sk.add.line': 'The {place}: how many together?',
   'sk.add.line.hint': 'Add the digits of the {place} first. Then put the zeros back.',
   'sk.add.line.hint.ones': 'Does it go past 10? Then fill up to 10 first.',
+  'sk.add.line.hint.small': 'Start at {x} and add {y}.',
   'sk.add.zeros.slip': 'These are {place}. Write the zeros down too.',
   'sk.add.total': 'Put the lines together. How much is it?',
   'sk.add.total.hint': 'Start with the largest number, and add one line at a time.',
@@ -58,6 +62,9 @@ export const writtenEn = {
   'sk.add.col.hint': 'Add the digits that stand under each other at the {place}.',
   'sk.add.col.carry': 'The {place}, with the one you remembered. How many together?',
   'sk.add.col.carry.hint': 'Add the two digits first. Then add the small number above the column.',
+  'sk.add.col.alone': 'The {place}: nothing is added here. What do you write?',
+  'sk.add.col.alone.carry': 'The {place}: there is only one digit. Add what you remembered.',
+  'sk.add.col.alone.carry.hint': 'Nothing stands under the {x}. Just add the small number above the column.',
   'sk.add.carry.slip': 'You had {n} to remember. Add it too.',
   'sk.add.nocarry.slip': 'That is one too many. You had nothing to remember from the column before.',
   'sk.add.digit.slip': 'That is only the last digit. Type everything the {place} come to.',
@@ -84,6 +91,8 @@ export const writtenEn = {
   'sk.sub.cijfer': 'Start on the right, with the ones. Not enough? Then exchange.',
   'sk.sub.cijfer.hint':
     'Put the numbers under each other and start with the ones. Not enough? Exchange 1 from the next column for 10.',
+  'sk.sub.cijfer.hint.zero':
+    'Put the numbers under each other and start with the ones. Not enough? Exchange 1 from the next column for 10. Is there a 0? Then go one column further, and that 0 becomes a 9.',
   'sk.sub.col': 'The {place}: how many are left?',
   'sk.sub.col.hint': 'Take the bottom digit away from the top one: {y} off {x}.',
   'sk.sub.col.new.hint': 'The top digit is crossed out. Use the new one: take {y} off {x}.',
@@ -97,6 +106,7 @@ export const writtenEn = {
   'sk.sub.col.flip.slip':
     'You took {x} away from {y}. But the bottom digit comes off the top one. So exchange first.',
   'sk.sub.old.slip': 'That is one too many. Something was exchanged here: use the new digit.',
+  'sk.sub.old.zero.slip': 'You used the old digit. Something was exchanged here: use the new digit.',
   // times
   'sk.mul.kolom': '{m} × {n}. Start with the hundreds, and write the zeros down too.',
   'sk.mul.kolom.hint':
@@ -133,9 +143,14 @@ export const writtenEn = {
     'You did tens times tens and ones times ones. But each digit of the bottom number goes times the whole top number.',
   // dividing
   'sk.div.rest': 'rest',
-  'sk.div.see': 'Take bites of {by}, the largest one first. The table helps you.',
+  'sk.div.see':
+    'Take a bite off each time: a number of times {by}, the largest bite first. Work out what is left.',
   'sk.div.bite': 'Take a bite: {t} × {by} = {n}. How much is left?',
+  'sk.div.bite.table':
+    'Take a bite: {t} × {by} = {n}. That is {k} times as much as {unit} × {by}. How much is left?',
   'sk.div.bite.hint': 'Take {n} off. Do it in parts: first the largest part, then the rest.',
+  'sk.div.bite.hint.round': 'Take {n} off in one go.',
+  'sk.div.bite.hint.all': 'You take off exactly as much as there was.',
   'sk.div.total': 'How many times did you take {by} away in all?',
   'sk.div.total.hint': 'Look at the right, next to the bites. Add the times together.',
   'sk.div.total.slip': 'You missed the last bite. Add that one too.',
@@ -143,6 +158,8 @@ export const writtenEn = {
   'sk.div.fit': 'How many whole times does {by} fit?',
   'sk.div.hint':
     'Take big bites off: 100 times {by}, 10 times {by}, or a few of those at once. Then add up the times.',
+  'sk.div.hint.tens':
+    'Take big bites off: 10 times {by}, or a few tens at once. Then take smaller bites. Then add up the times.',
   'sk.div.last.slip': 'There is still something left that {by} fits into. Take one more bite.',
   'sk.div.rest.ask': 'How much is left that {by} no longer fits into?',
   'sk.div.rest.hint': 'Look at what was left after the last bite.',
@@ -173,17 +190,20 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
   'sk.add.tens.hundred.slip': 'Je ging over een honderdtal heen. Kijk nog eens naar de honderdtallen.',
   'sk.add.tens.ones.slip': '{n} is {t} tientallen. Jij sprong {t} eenheden.',
   'sk.add.tens.whole.slip': 'Je hebt van de {n} al {m} gesprongen. Alleen de rest moet nog.',
-  'sk.add.fill': '{a} en {b} liggen dicht bij elkaar. Vul dus aan vanaf {b}.',
+  'sk.add.fill': '{a} − {b}: deze getallen liggen dicht bij elkaar. Vul dus aan vanaf {b}.',
   'sk.add.fill.hint':
     'Deze getallen liggen dicht bij elkaar. Vul aan van {a} tot {b}, met een stop bij het honderdtal.',
   'sk.add.fill.first': 'Hoe ver is het van {a} naar {b}?',
   'sk.add.fill.first.hint': 'Ga eerst naar het volgende tiental. Dan door naar {b}.',
+  'sk.add.fill.first.hint.near': 'Het volgende tiental is al {b}. Hoeveel moet er nog bij?',
   'sk.add.fill.then': 'En van {a} naar {b}?',
   'sk.add.fill.then.hint': 'Kijk wat er na de {a} nog bij komt.',
-  'sk.add.fill.both': 'Hoe ver is het samen van {b} naar {a}?',
+  'sk.add.fill.both': 'Tel de twee sprongen op. Hoeveel is {a} − {b}?',
   'sk.add.fill.both.hint': 'Tel de twee sprongen bij elkaar op.',
   'sk.add.fill.ten.slip': 'Dat is tien te veel. Tel verder vanaf het tiental.',
   'sk.add.fill.half.slip': 'Dat is één sprong, met {n} aan één kant. Er zijn twee sprongen.',
+  'sk.add.fill.flip.slip':
+    'Je haalde steeds het kleinste cijfer van het grootste af. Vul liever aan: hoe ver is het van {a} naar {b}?',
   'sk.add.clever.plus':
     '{near} is bijna {round}. Tel er {round} bij op. Dat is {off} te veel, dus haal er {off} af.',
   'sk.add.clever.minus':
@@ -197,10 +217,11 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
   'sk.add.kolom.hint':
     'Tel de honderdtallen op, dan de tientallen, dan de eenheden. Tel daarna alles bij elkaar.',
   'sk.add.kolom.lost.slip':
-    'Er is onderweg iets kwijtgeraakt. Heb je er op een plaats meer dan 9, dan gaat er één mee naar de plaats ervoor.',
+    'Er is onderweg iets kwijtgeraakt. Tel elk stuk helemaal mee, ook als er een honderdtal of tiental extra in zit.',
   'sk.add.line': 'De {place}: hoeveel samen?',
   'sk.add.line.hint': 'Tel eerst de cijfers van de {place} op. Zet dan de nullen er weer achter.',
   'sk.add.line.hint.ones': 'Kom je over de 10? Vul dan eerst aan tot 10.',
+  'sk.add.line.hint.small': 'Begin bij {x} en tel er {y} bij.',
   'sk.add.zeros.slip': 'Dit zijn {place}. Schrijf de nullen ook op.',
   'sk.add.total': 'Tel de regels bij elkaar op. Hoeveel is het?',
   'sk.add.total.hint': 'Begin met het grootste getal en tel er steeds één regel bij.',
@@ -213,14 +234,18 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
   'sk.add.col.hint': 'Tel de cijfers op die bij de {place} onder elkaar staan.',
   'sk.add.col.carry': 'De {place}, met wat je hebt onthouden erbij. Hoeveel samen?',
   'sk.add.col.carry.hint': 'Tel eerst de twee cijfers op. Doe dan het kleine cijfer boven de kolom erbij.',
+  'sk.add.col.alone': 'De {place}: hier komt niets bij. Wat schrijf je op?',
+  'sk.add.col.alone.carry': 'De {place}: er staat maar één cijfer. Tel erbij wat je hebt onthouden.',
+  'sk.add.col.alone.carry.hint':
+    'Er staat niets onder de {x}. Doe alleen het kleine cijfer boven de kolom erbij.',
   'sk.add.carry.slip': 'Je moest nog {n} onthouden. Tel die er ook bij.',
   'sk.add.nocarry.slip': 'Dat is één te veel. Je had niets onthouden van de vorige kolom.',
   'sk.add.digit.slip': 'Dat is alleen het laatste cijfer. Typ alles wat je bij de {place} krijgt.',
   'sk.add.carry.lost.slip':
-    'Je bent het onthouden vergeten. Bij 10 of meer gaat er iets mee naar de volgende kolom.',
+    'Je bent vergeten wat je moest onthouden. Bij 10 of meer gaat er iets mee naar de volgende kolom.',
   // taking away
   'sk.sub.kolom':
-    'Begin links, bij de honderdtallen. Kom je ergens niet uit? Schrijf dan op hoeveel je tekort komt.',
+    'Begin links, bij de honderdtallen. Heb je ergens te weinig? Schrijf dan op hoeveel je tekort komt.',
   'sk.sub.kolom.hint': 'Werk per plaats, van links af. Wat je tekort komt, gaat er aan het eind af.',
   'sk.sub.line': 'De {place}: hoeveel blijft er over?',
   'sk.sub.line.hint': 'Haal {y} van {x} af.',
@@ -239,6 +264,8 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
   'sk.sub.cijfer': 'Begin rechts, bij de eenheden. Gaat het niet? Wissel dan in.',
   'sk.sub.cijfer.hint':
     'Zet de getallen onder elkaar en begin bij de eenheden. Gaat het niet? Wissel 1 van de volgende kolom in voor 10.',
+  'sk.sub.cijfer.hint.zero':
+    'Zet de getallen onder elkaar en begin bij de eenheden. Gaat het niet? Wissel 1 van de volgende kolom in voor 10. Staat daar een 0? Ga dan een kolom verder, en die 0 wordt een 9.',
   'sk.sub.col': 'De {place}: hoeveel blijven er over?',
   'sk.sub.col.hint': 'Haal het onderste cijfer van het bovenste af: {y} van de {x}.',
   'sk.sub.col.new.hint':
@@ -253,6 +280,8 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
   'sk.sub.col.flip.slip':
     'Je haalde {x} van {y} af. Maar het onderste cijfer gaat van het bovenste af. Dus eerst inwisselen.',
   'sk.sub.old.slip': 'Dat is één te veel. Hier is iets ingewisseld: reken met het nieuwe cijfer.',
+  'sk.sub.old.zero.slip':
+    'Je rekende met het oude cijfer. Hier is iets ingewisseld: reken met het nieuwe cijfer.',
   // times
   'sk.mul.kolom': '{m} × {n}. Begin bij de honderdtallen en schrijf de nullen ook op.',
   'sk.mul.kolom.hint':
@@ -275,7 +304,7 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
   'sk.mul.col.carry.hint': 'Doe eerst {m} × {d}. Tel dan de {n} erbij die je hebt onthouden.',
   'sk.mul.carry.slip': 'Je moest nog {n} onthouden. Tel die er ook bij.',
   'sk.mul.early.slip': 'Je telde de {n} er te vroeg bij. Eerst keer, dan de {n} erbij.',
-  'sk.mul.carry.lost.slip': 'Je bent het onthouden vergeten. Tel het erbij in de volgende kolom.',
+  'sk.mul.carry.lost.slip': 'Je bent vergeten wat je moest onthouden. Tel het erbij in de volgende kolom.',
   'sk.mul.two': '{m} × {n}. Eerst de eenheden van {m}, dan de tientallen.',
   'sk.mul.two.hint': 'Maak er twee sommen van: {o} × {n} en {t} × {n}. Tel ze dan op.',
   'sk.mul.two.ones': 'De eerste regel: keer {o}. Hoeveel is het?',
@@ -290,9 +319,14 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
     'Je deed tientallen keer tientallen en eenheden keer eenheden. Maar elk cijfer van het onderste getal gaat keer het hele bovenste getal.',
   // dividing
   'sk.div.rest': 'rest',
-  'sk.div.see': 'Neem happen uit de tafel van {by}, de grootste eerst. De hulptabel helpt je.',
+  'sk.div.see':
+    'Haal er steeds een hap af: een aantal keer {by}, de grootste hap eerst. Reken uit wat er overblijft.',
   'sk.div.bite': 'Neem een hap: {t} × {by} = {n}. Hoeveel blijft er over?',
+  'sk.div.bite.table':
+    'Neem een hap: {t} × {by} = {n}. Dat is {k} keer zoveel als {unit} × {by}. Hoeveel blijft er over?',
   'sk.div.bite.hint': 'Haal {n} eraf. Doe het in stukken: eerst het grootste stuk, dan de rest.',
+  'sk.div.bite.hint.round': 'Haal {n} er in één keer af.',
+  'sk.div.bite.hint.all': 'Je haalt er precies evenveel af als er nog was.',
   'sk.div.total': 'Hoeveel keer heb je {by} er samen afgehaald?',
   'sk.div.total.hint': 'Kijk rechts, naast de happen. Tel op hoeveel keer het was.',
   'sk.div.total.slip': 'Je bent de laatste hap vergeten. Tel die er ook bij.',
@@ -300,6 +334,8 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
   'sk.div.fit': 'Hoeveel hele keren past {by} erin?',
   'sk.div.hint':
     'Haal er grote happen af: 100 keer {by}, 10 keer {by}, of een paar daarvan tegelijk. Tel dan op hoeveel keer het was.',
+  'sk.div.hint.tens':
+    'Haal er grote happen af: 10 keer {by}, of een paar keer 10 tegelijk. Neem daarna kleinere happen. Tel dan op hoeveel keer het was.',
   'sk.div.last.slip': 'Er is nog iets over waar {by} in past. Neem nog een hap.',
   'sk.div.rest.ask': 'Hoeveel is er over waar {by} niet meer in past?',
   'sk.div.rest.hint': 'Kijk wat er na de laatste hap nog over was.',

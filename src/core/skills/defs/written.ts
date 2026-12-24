@@ -184,7 +184,8 @@ function tensInTheHead(support: Support, rng: Rng): Exercise {
     const steps = passes
       ? inTwo
         ? jumps
-        : [small([start, sign, tens], end)]
+        : // up to the last ten before the hundred, and then the ten that passes it: 268 + 30, 298 + 10
+          [small([start, sign, tens - 10], end - way * 10), small([end - way * 10, sign, 10], end)]
       : [...jumps, small([hundreds, '+', low + way * tens], end)];
     return bare(
       step(sum(start, sign, tens), end, {
@@ -264,7 +265,7 @@ function fillingUp(support: Support, rng: Rng): Exercise {
         hint: say('sk.add.fill.hint', { a: low, b: high }),
         small: [toVia, toHigh, both],
         slips: [
-          slip(flipped(high, low), 'sk.sub.flip.slip'),
+          slip(flipped(high, low), 'sk.add.fill.flip.slip', { a: low, b: high }),
           slip(before, 'sk.add.fill.half.slip', { n: via }),
           slip(after, 'sk.add.fill.half.slip', { n: via }),
         ],
@@ -290,7 +291,8 @@ function fillingUp(support: Support, rng: Rng): Exercise {
     steps: [
       step(toVia.tokens, before, {
         ask: say('sk.add.fill.first', { a: low, b: via }),
-        hint: say('sk.add.fill.first.hint', { b: via }),
+        // from 493 the next ten is the hundred itself: no stop on the way
+        hint: say(before > 10 ? 'sk.add.fill.first.hint' : 'sk.add.fill.first.hint.near', { b: via }),
         slips: [slip(before + 10, 'sk.add.fill.ten.slip')],
         slot: 'j0',
       }),
@@ -360,14 +362,17 @@ const mental: Skill = {
 // Adding
 
 /** What each column of a + b comes to, the ones first, with what is carried into it. */
-function columnsOfPlus(a: number, b: number): { x: number; y: number; carry: number; total: number }[] {
+function columnsOfPlus(
+  a: number,
+  b: number,
+): { x: number; y: number; under: boolean; carry: number; total: number }[] {
   const xs = digitsOf(a);
   const ys = digitsOf(b);
   let carry = 0;
   return Array.from({ length: Math.max(xs.length, ys.length) }, (_, i) => {
     const x = xs[i] ?? 0;
     const y = ys[i] ?? 0;
-    const col = { x, y, carry, total: x + y + carry };
+    const col = { x, y, under: i < ys.length, carry, total: x + y + carry };
     carry = Math.floor(col.total / 10);
     return col;
   });
@@ -426,7 +431,12 @@ function addKolom(a: number, b: number, see: boolean): Exercise {
         const y = ys[i] ?? 0;
         return step(sum(x, '+', y), p, {
           ask: say('sk.add.line', { place: placeOf(place) }),
-          hint: place > 0 ? say('sk.add.line.hint', { place: placeOf(place) }) : say('sk.add.line.hint.ones'),
+          hint:
+            place > 0
+              ? say('sk.add.line.hint', { place: placeOf(place) })
+              : p > 10
+                ? say('sk.add.line.hint.ones')
+                : say('sk.add.line.hint.small', { x: Math.max(x, y), y: Math.min(x, y) }),
           small: place > 0 ? [small([x / unit, '+', y / unit], p / unit), small([x, '+', y], p)] : [],
           slips: [slip(p / unit, 'sk.add.zeros.slip', { place: placeOf(place) })],
           slot: `l${i}`,
@@ -446,8 +456,10 @@ function addKolom(a: number, b: number, see: boolean): Exercise {
 function addCijfer(a: number, b: number, see: boolean): Exercise {
   const cols = columnsOfPlus(a, b);
   const carried = cols.some((c) => c.carry > 0);
-  const tokensOf = (c: (typeof cols)[number]): string[] =>
-    joined(c.carry > 0 ? [c.x, c.y, c.carry] : [c.x, c.y], '+');
+  const tokensOf = (c: (typeof cols)[number]): string[] => {
+    if (c.carry === 0) return joined([c.x, c.y], '+');
+    return joined(c.under ? [c.x, c.y, c.carry] : [c.x, c.carry], '+');
+  };
   if (!see)
     return bare(
       step(sum(a, '+', b), a + b, {
@@ -468,12 +480,14 @@ function addCijfer(a: number, b: number, see: boolean): Exercise {
       if (c.carry > 0) slips.push(slip(c.x + c.y, 'sk.add.carry.slip', { n: c.carry }));
       if (c.total >= 10) slips.push(slip(c.total % 10, 'sk.add.digit.slip', { place }));
       if (i > 0 && c.carry === 0) slips.push(slip(c.total + 1, 'sk.add.nocarry.slip'));
-      return step(tokensOf(c), c.total, {
-        ask: say(c.carry > 0 ? 'sk.add.col.carry' : 'sk.add.col', { place }),
-        hint: say(c.carry > 0 ? 'sk.add.col.carry.hint' : 'sk.add.col.hint', { place }),
-        slips,
-        slot: `a${i}`,
-      });
+      let ask = say(c.carry > 0 ? 'sk.add.col.carry' : 'sk.add.col', { place });
+      let hint = say(c.carry > 0 ? 'sk.add.col.carry.hint' : 'sk.add.col.hint', { place });
+      if (!c.under) {
+        // the number underneath is a place shorter
+        ask = say(c.carry > 0 ? 'sk.add.col.alone.carry' : 'sk.add.col.alone', { place });
+        hint = say(c.carry > 0 ? 'sk.add.col.alone.carry.hint' : 'sk.sub.col.alone.hint', { x: c.x });
+      }
+      return step(tokensOf(c), c.total, { ask, hint, slips, slot: `a${i}` });
     }),
   };
 }
@@ -623,10 +637,11 @@ function minusKolom(a: number, b: number, see: boolean): Exercise {
 function minusCijfer(a: number, b: number, see: boolean): Exercise {
   const cols = columnsOfMinus(a, b);
   const answer = a - b;
+  const overZero = cols.some((c, i) => c.from !== null && c.from > i + 1);
   if (!see)
     return bare(
       step(sum(a, MINUS, b), answer, {
-        hint: say('sk.sub.cijfer.hint'),
+        hint: say(overZero ? 'sk.sub.cijfer.hint.zero' : 'sk.sub.cijfer.hint'),
         small: [
           ...cols.map((c) => small([c.top, MINUS, c.bottom], c.top - c.bottom)),
           together(answer, [a, MINUS, b]),
@@ -648,8 +663,12 @@ function minusCijfer(a: number, b: number, see: boolean): Exercise {
       const digit = c.top - c.bottom;
       const place = placeOf(i);
       const slips: Slip[] = [];
-      // an exchange for an earlier column was not looked at
-      if (c.before !== c.printed) slips.push(slip(digit + 1, 'sk.sub.old.slip'));
+      // an exchange for an earlier column was not looked at: one too many, or nothing left when the old digit
+      // is the same as the one under it (6 − 6, where 15 − 6 is asked)
+      if (c.before !== c.printed)
+        slips.push(
+          c.printed === c.bottom ? slip(0, 'sk.sub.old.zero.slip') : slip(digit + 1, 'sk.sub.old.slip'),
+        );
       if (c.from !== null)
         slips.push(slip(c.bottom - c.before, 'sk.sub.col.flip.slip', { x: c.before, y: c.bottom }));
       let ask = say('sk.sub.col', { place });
@@ -940,7 +959,7 @@ function divide(d: Division, see: boolean): Exercise {
   if (!see) {
     const first = step(rest > 0 ? sum(whole, ':', by, '=', '?') : sum(whole, ':', by), times, {
       ask: rest > 0 ? say('sk.div.fit', { by }) : null,
-      hint: say('sk.div.hint', { by }),
+      hint: say(times >= 100 ? 'sk.div.hint' : 'sk.div.hint.tens', { by }),
       small: [...bites.map((b) => small([b.from, MINUS, b.n], b.left)), small(add, times)],
       slips: [slip(times - lastBite, 'sk.div.last.slip', { by }), slip(bites.length, 'sk.div.count.slip')],
     });
@@ -956,20 +975,26 @@ function divide(d: Division, see: boolean): Exercise {
     );
   }
   const table = [1, 2, 10, 5, ...(times >= 100 ? [100] : [])].map((t) => ({ times: t, n: t * by }));
-  const steps = bites.map((b) =>
-    step(sum(b.from, MINUS, b.n), b.left, {
-      ask: say('sk.div.bite', { t: b.times, by, n: b.n }),
-      hint: say('sk.div.bite.hint', { n: b.n }),
-      small: b.left === 0 ? [] : minusInParts(b.from, b.n),
+  const steps = bites.map((b) => {
+    // 30 × 28 comes from the 10 × 28 of the helper table
+    const unit = 10 ** (lengthOf(b.times) - 1);
+    const k = b.times / unit;
+    const parts = b.left === 0 ? [] : minusInParts(b.from, b.n);
+    const inParts = parts.length > 0 ? 'sk.div.bite.hint' : 'sk.div.bite.hint.round';
+    return step(sum(b.from, MINUS, b.n), b.left, {
+      ask: say(unit > 1 && k > 1 ? 'sk.div.bite.table' : 'sk.div.bite', { t: b.times, by, n: b.n, k, unit }),
+      hint: say(b.left === 0 ? 'sk.div.bite.hint.all' : inParts, { n: b.n }),
+      small: parts,
       slips: b.left === 0 ? [] : minusSlips(b.from, b.n),
       slot: b.slot,
-    }),
-  );
+    });
+  });
   steps.push(
     step(add, times, {
       ask: say('sk.div.total', { by }),
       hint: say('sk.div.total.hint'),
-      small: runningSums(bites.map((b) => b.times)),
+      // with two bites the only small sum would be the question itself
+      small: bites.length > 2 ? runningSums(bites.map((b) => b.times)) : [],
       slips: [slip(bites.length, 'sk.div.count.slip'), slip(times - lastBite, 'sk.div.total.slip')],
       slot: 'a',
     }),
