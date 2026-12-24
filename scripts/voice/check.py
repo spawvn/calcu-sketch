@@ -87,8 +87,13 @@ def words(n):
 
 
 # One sound, two spellings. The recogniser writes "comma" for "komma", and "aare" is how the model is given
-# "are", the piece of land (for-model.ts).
-SAME = {"nl": [("comma", "komma"), ("aare", "are")], "en": []}
+# "are", the piece of land (for-model.ts). In English it writes the American spelling where the game has the
+# British one ("meters" for "metres": 143 clips of the first run were marked wrong for that alone), and it
+# writes "holes" for "wholes" and "root" for "route", which sound the same.
+SAME = {
+    "nl": [("comma", "komma"), ("aare", "are")],
+    "en": [("meter", "metre"), ("liter", "litre"), ("color", "colour"), ("wholes", "holes"), ("route", "root")],
+}
 # Words the voice turns into another word that is a letter or two away ("are" came out as "R", "A" and
 # "aarde"): in a long line that is within what may differ, so these have to be heard as themselves.
 MUST = {"nl": ["are"], "en": []}
