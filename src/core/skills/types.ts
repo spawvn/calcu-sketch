@@ -135,21 +135,61 @@ export interface PlaceModel {
 }
 
 /**
- * A sum written under each other (cijferen). Rows of digits, lined up on the ones or on the comma; the answer
- * row fills from its slots (`a0` is the rightmost digit), carries from `c1`, `c2` …
+ * A sum written under each other on squared paper, one digit a square (no dot for thousands). Three
+ * layouts share it:
+ *
+ * - `cijfer` with `digits` > 0 (+, − and × by one digit): from the right, a column a step. Slot `a<i>` is
+ *   column i of the answer row, i = 0 the rightmost. For + and × the typed number is what the column comes
+ *   to (12, or 26): the renderer writes its last digit in the answer row and the rest small above column
+ *   i + 1; the last column (i = digits − 1) writes all of its digits. For − the typed number is the digit.
+ * - lines and a total (`digits` 0, op +, − or ×): the rows, a line, then `lines` from top to bottom, each a
+ *   whole number in its own slot (`l0`, `l1` …), a second line, and the total in slot `a`. Used for
+ *   `kolom` +, − and ×, and for `cijfer` × by two digits (one line a digit of the multiplier, ones first).
+ * - dividing (op `:`, always `kolom`): `table` is the helper table, `bites` are taken off one by one, slot
+ *   `r<i>` is what is left after bite i, slot `a` the times together, slot `rest` the rest.
+ *
+ * Everything is lined up on the rightmost column: the ones, or the last place behind the comma. The sign
+ * stands at the right-hand end of the line under the numbers it works on: `op` at the first line, always a
+ * `+` at the second (the lines are put together), a `−` under every bite.
  */
 export interface WrittenModel {
   type: 'written';
-  op: '+' | '-' | '×' | ':';
-  rows: string[];
-  /** Digits behind the comma in the layout. */
+  form: 'kolom' | 'cijfer';
+  op: '+' | '−' | '×' | ':';
+  /**
+   * The numbers of the sum, from top to bottom. × has the number that is multiplied on top and the multiplier
+   * under it (6 × 284: 284, then 6). Dividing has the number to divide and the divisor, written in a row:
+   * `3732 : 23 =`, with the answer (slot `a`, then "rest" and slot `rest`) behind it once it is typed.
+   */
+  rows: { n: number; places: number }[];
+  /** Digits behind the comma in the layout; every row and the answer line up on that comma. 0: whole numbers. */
   places: number;
-  /** How many answer digits, the comma not counted. */
+  /** Digit columns the layout needs, places behind the comma included, the comma itself and the sign not. */
   width: number;
-  /** The whole answer is one slot (`a`), not a digit at a time. */
-  whole: boolean;
-  /** Extra lines of a multiplication (the partial products) or a long division, each a slot. */
-  lines: { slot: string; shift: number }[];
+  /** Answer columns with a slot of their own, `a0` to `a<digits − 1>`. 0: the answer is one number, slot `a`. */
+  digits: number;
+  /**
+   * What is exchanged (inwisselen) in a `cijfer` subtraction. When the step of column `at` begins, the digit
+   * in each column of `now` is struck through and `n` written small above it (in place of an earlier one):
+   * 432 − 263 has `{ at: 0, now: [0 → 12, 1 → 2] }` and `{ at: 1, now: [1 → 12, 2 → 3] }`.
+   */
+  swaps: { at: number; now: { col: number; n: number }[] }[];
+  /**
+   * The lines between the rows and the total. `minus`: a shortage; the typed number is positive and the
+   * renderer writes a − before it. `beside`: the small sum written to the left of the line (`6 × 200`), as
+   * tokens, or null.
+   */
+  lines: { slot: string; minus: boolean; beside: string[] | null }[];
+  /** The helper table of a division: `times` over `n`, in the order of the workbooks (1, 2, 10, 5, 100). */
+  table: { times: number; n: number }[];
+  /**
+   * The bites of a division. A bite is written when what is left before it is known (the first one at once):
+   * `n` under the number, `times ×` at the right, a line, and then what is left in `slot`. Under the last one
+   * the times are added up on the right.
+   */
+  bites: { times: number; n: number; slot: string }[];
+  /** The slot of the rest behind the answer, or null when the division comes out exactly. */
+  rest: string | null;
 }
 
 /** Squared paper: figures on a grid, with or without the squares showing. */

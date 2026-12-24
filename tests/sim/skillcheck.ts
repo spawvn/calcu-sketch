@@ -74,9 +74,11 @@ export function slotsOf(model: Model | null): Set<string> {
       for (const r of model.rows) if (r.slot) out.add(r.slot);
       break;
     case 'written':
-      out.add('a');
-      for (let i = 0; i < model.width; i++) out.add(`a${i}`).add(`c${i}`);
+      if (model.digits === 0) out.add('a');
+      for (let i = 0; i < model.digits; i++) out.add(`a${i}`);
       for (const l of model.lines) out.add(l.slot);
+      for (const b of model.bites) out.add(b.slot);
+      if (model.rest) out.add(model.rest);
       break;
     case 'grid':
       for (const l of model.lengths) if (l.slot) out.add(l.slot);
