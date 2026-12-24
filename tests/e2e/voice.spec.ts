@@ -120,6 +120,8 @@ test.describe('the voice', () => {
     for (let i = 1; i < said.length; i++) {
       expect(said[i]?.start).toBeGreaterThanOrEqual(said[i - 1]?.end ?? Number.POSITIVE_INFINITY);
     }
+    // and the voice was given words, not the signs of a sum it cannot say
+    expect(said.map((r) => r.text).filter((text) => /−|≈|\d\/\d|(^|\s):\s/.test(text))).toEqual([]);
     expect(wrong).toEqual([]);
   });
 

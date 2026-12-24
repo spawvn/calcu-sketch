@@ -9,6 +9,7 @@
  */
 import { signal } from '@preact/signals';
 import { type Key, lang, type Params, t } from '../i18n';
+import { spoken } from '../i18n/spoken';
 import { longestMs, speak, stopSpeaking } from '../platform/speech';
 import { settings } from './services';
 
@@ -91,14 +92,16 @@ function read(text: string, who: Caption['who'], quiet: boolean): Promise<void> 
   // A line without a voice changes the caption only. Said in turn, it leaves the voice to finish.
   if (silent) return Promise.resolve();
   const rate = (who === 'stip' ? 1.05 : 0.9) * s.voiceRate;
+  // the voice gets words where the caption has signs: "156 gedeeld door 4" for "156 : 4"
+  const words = spoken(text, lang.peek());
   const start = (): Promise<unknown> =>
-    speak(text, {
+    speak(words, {
       lang: lang.peek(),
       pitch: who === 'stip' ? 1.45 : 0.6,
       rate,
       voiceName: s.voiceName,
     }).catch(() => {});
-  voiceUntil = Math.max(performance.now(), behind ? voiceUntil : 0) + longestMs(text, rate);
+  voiceUntil = Math.max(performance.now(), behind ? voiceUntil : 0) + longestMs(words, rate);
   // at once where it cuts in: the first line of all must be said inside the tap that allowed the voice
   const said = behind ? voice.then(() => (mine === turn ? start() : undefined)) : start();
   voice = said;

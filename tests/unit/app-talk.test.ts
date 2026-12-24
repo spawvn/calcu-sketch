@@ -131,6 +131,13 @@ describe('the voice and the lines it reads', () => {
     expect(voiceLeftMs()).toBeLessThanOrEqual(1000 + 'Ja!'.length * 100);
   });
 
+  it('gives the voice words for the signs of a sum, and leaves the caption as it is', async () => {
+    void sayText('Hoeveel is 156 : 4? En 3/4 van 20 − 5?');
+    await settle();
+    expect(said()).toEqual(['Hoeveel is 156 gedeeld door 4? En 3 4e van 20 min 5?']);
+    expect(caption.peek()?.text).toBe('Hoeveel is 156 : 4? En 3/4 van 20 − 5?');
+  });
+
   it('waits for nothing when the voice is switched off', async () => {
     settings.value = { ...settings.peek(), voice: false };
     void sayText('Goed zo!');
