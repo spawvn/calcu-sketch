@@ -47,17 +47,22 @@ const table = (
   unit: string,
   cols: [Cell, Cell][],
   arrows: [from: number, to: number, op: '×' | ':', by: number][],
+  label = unit === '€' ? 'sk.pct.row.money' : 'sk.pct.row.amount',
 ): TableModel => ({
   type: 'table',
   rows: [
     { label: say('sk.pct.row.percent'), unit: '%' },
-    { label: say(unit === '€' ? 'sk.pct.row.price' : 'sk.pct.row.amount'), unit },
+    { label: say(label), unit },
   ],
   cols,
   arrows: arrows
     .filter(([, , , by]) => by > 1)
     .map(([from, to, op, by]) => ({ from, to, op, by, slot: null })),
 });
+
+/** What one piece may be, without a whole of 100: there the percentage itself would be the answer. */
+const notHundred = (parts: number, pieces: readonly number[]): number[] =>
+  pieces.filter((one) => parts * one !== 100);
 
 /** Things with a price, for sales. */
 const GOODS = ['thing.ajacket', 'thing.askateboard', 'thing.ahelmet', 'thing.atent', 'thing.alamp'] as const;
@@ -159,8 +164,8 @@ const pctOf = (pct: number, unit: string[], amount: string): string[] => [
 function throughOne(see: boolean, rng: Rng): Exercise {
   const pct = rng.pick([2, 3, 4, 6, 7, 8, 9, 12, 13]);
   const money = rng.chance(0.4);
-  // money: tens of euros, so that 1% has cents in it; else round hundreds
-  const one = money ? rng.int(12, 98) * 10 : rng.pick([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 20, 25, 30]);
+  // money: tens of euros, so that 1% has cents in it; else round hundreds, from 200
+  const one = money ? rng.int(12, 98) * 10 : rng.pick([2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 20, 25, 30]);
   const places = money ? 2 : 0;
   const unit = money ? ['€'] : [];
   const text = (v: number): string => (money ? euroText(v) : fmt(v));
@@ -322,9 +327,12 @@ const ofAmount: Skill = {
     const pct = level === 1 ? rng.pick([50, 25, 10]) : rng.pick([20, 75, 30, 40, 60, 70, 80, 90, 5, 15]);
     const { parts, n, each } = cutOf(pct);
     const one = rng.pick(
-      parts >= 10
-        ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50]
-        : [5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100],
+      notHundred(
+        parts,
+        parts >= 10
+          ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50]
+          : [5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100],
+      ),
     );
     const whole = parts * one;
     const answer = n * one;
@@ -411,8 +419,11 @@ const part: Skill = {
           : d === 8 && rng.chance(0.6)
             ? 'frac'
             : 'of';
-    const k =
-      form === 'of' ? (d >= 20 ? rng.int(1, 4) : rng.int(level === 3 ? 3 : 2, level === 3 ? 18 : 12)) : 1;
+    const times = (): number =>
+      d >= 20 ? rng.int(1, 4) : rng.int(level === 3 ? 3 : 2, level === 3 ? 18 : 12);
+    let k = form === 'of' ? times() : 1;
+    // out of 100 the answer would stand in the story
+    while (d * k === 100) k = times();
     const [piece, whole] = [n * k, d * k];
     const each = dec(d === 8 ? 125 : (100 / d) * 10, 1);
     const answer = dec(d === 8 ? 125 * n : (100 / d) * n * 10, 1);
@@ -421,18 +432,17 @@ const part: Skill = {
       form === 'frac'
         ? [frac(n, d)]
         : [String(piece), word(form === 'in' ? 'word.inevery' : 'word.outofthe'), String(whole)];
-    const story = say(
-      form === 'in' ? 'sk.pct.part.in' : form === 'frac' ? 'sk.pct.part.frac' : 'sk.pct.part.of',
-      {
-        part: piece,
-        whole,
-      },
-    );
+    // "1 op de 5 is", "2 op de 5 zijn"
+    const story = say(`sk.pct.part.${form}${form !== 'frac' && piece === 1 ? '.one' : ''}`, {
+      part: piece,
+      whole,
+    });
+    const number = form === 'frac' ? 'sk.pct.part.number.frac' : 'sk.pct.part.number';
     const slips = [
-      slip(piece, 'sk.pct.part.number', { whole }),
+      slip(piece, number, { whole }),
       slip(dec(1000 - answer * 10, 1), 'sk.pct.part.rest'),
       ...(n > 1 ? [slip(each, 'sk.pct.part.one', { n })] : []),
-      slip(whole, 'sk.pct.part.number', { whole }),
+      slip(whole, number, { whole }),
     ];
     if (!see)
       return {
@@ -441,7 +451,10 @@ const part: Skill = {
         steps: [
           put([...asked, '=', '?', '%'], answer, {
             places,
-            hint: say(k > 1 ? 'sk.pct.part.hint' : 'sk.pct.part.hint.pieces', { n, d, part: piece, whole }),
+            hint: say(
+              k > 1 ? 'sk.pct.part.hint' : n > 1 ? 'sk.pct.part.hint.pieces' : 'sk.pct.part.piece.hint',
+              { n, d, part: piece, whole },
+            ),
             small: [small([100, ':', d], each), ...(n > 1 ? [small([n, '×', each], answer)] : [])],
             slips,
           }),
@@ -492,7 +505,7 @@ const part: Skill = {
 function priceFor(level: number, pct: number, rng: Rng): number {
   const { parts } = cutOf(pct);
   for (;;) {
-    const cents = level === 3 ? rng.int(5, 240) * 50 : parts * rng.int(1, 80) * 100;
+    const cents = level === 3 ? rng.int(30, 240) * 50 : parts * rng.int(1, 80) * 100;
     if (level < 3 && (cents < 2000 || cents > 40000 || cents % 500 !== 0)) continue;
     const off = (cents * pct) / 100;
     if (!Number.isInteger(off)) continue;
@@ -589,7 +602,7 @@ const price: Skill = {
         'plain',
         [bar(parts, n)],
         [
-          note(0, parts, eur(old), { unit: '€' }),
+          note(0, parts, eur(old), { unit: '€', places: Number.isInteger(eur(old)) ? 0 : 2 }),
           ...(viaTen ? [note(0, tenParts, 'ten', money)] : []),
           note(0, n, 'off', money),
           note(n, parts, 'now', money),
@@ -620,7 +633,10 @@ const rate: Skill = {
     );
     const { parts, n, each } = cutOf(pct);
     const one = rng.pick(
-      shopPieces(parts, [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 22, 25, 30, 40, 50, 60, 80, 100]),
+      notHundred(
+        parts,
+        shopPieces(parts, [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 22, 25, 30, 40, 50, 60, 80, 100]),
+      ),
     );
     const old = parts * one;
     const diff = n * one;
@@ -629,6 +645,9 @@ const rate: Skill = {
     const money = !rise || rng.chance(0.5);
     const unit = money ? ['€'] : [];
     const places = money ? 2 : 0;
+    // what the old and the new number are called: a price, or a number of people
+    const what = money ? 'price' : 'count';
+    const names = { old: ref(`sk.pct.rate.old.${what}`), new: ref(`sk.pct.rate.new.${what}`) };
     const diffTokens = rise
       ? [...unit, String(now), '−', ...unit, String(old)]
       : [...unit, String(old), '−', ...unit, String(now)];
@@ -639,16 +658,18 @@ const rate: Skill = {
           : [small([old, ':', diff], parts), small([100, ':', parts], pct)]
         : [small([old, ':', parts], one), small([diff, ':', one], n), small([n, '×', each], pct)];
     const slips = [
-      slip(diff, 'sk.pct.rate.euros'),
-      slip(Math.round((diff / now) * 100000) / 1000, 'sk.pct.rate.new'),
-      slip(rise ? 100 + pct : 100 - pct, rise ? 'sk.pct.rate.all' : 'sk.pct.rate.left'),
+      slip(diff, 'sk.pct.rate.euros', names),
+      slip(Math.round((diff / now) * 100000) / 1000, 'sk.pct.rate.new', names),
+      slip(rise ? 100 + pct : 100 - pct, rise ? 'sk.pct.rate.all' : 'sk.pct.rate.left', names),
     ];
     const story = say(rise ? (money ? 'sk.pct.rate.up' : 'sk.pct.rate.visitors') : 'sk.pct.rate.down', {
       thing: ref(rng.pick(GOODS)),
       old: fmt(old),
       now: fmt(now),
     });
-    const ask = say(rise ? 'sk.pct.rate.ask.up' : 'sk.pct.rate.ask.down');
+    const ask = say(
+      rise ? (money ? 'sk.pct.rate.ask.up' : 'sk.pct.rate.ask.visitors') : 'sk.pct.rate.ask.down',
+    );
     if (!see)
       return {
         story,
@@ -669,7 +690,7 @@ const rate: Skill = {
             pct,
             {
               ask,
-              hint: say('sk.pct.rate.hint'),
+              hint: say('sk.pct.rate.hint', names),
               small: [small(diffTokens, diff), ...smalls],
               slips,
             },
@@ -688,7 +709,7 @@ const rate: Skill = {
       steps.push(
         put([...pctOf(each, unit, fmt(old)), '=', ...unit, '?'], one, {
           places,
-          ask: say('sk.pct.rate.piece', { each }),
+          ask: say('sk.pct.rate.piece', { each, ...names }),
           hint: say('sk.pct.of.piece.hint', { parts }),
           slot: 'one',
         }),
@@ -696,7 +717,7 @@ const rate: Skill = {
     steps.push(
       put([...unit, String(diff), word('word.of'), ...unit, fmt(old), '=', '?', '%'], pct, {
         ask,
-        hint: n > 1 ? say('sk.pct.rate.pieces.hint', { each }) : say('sk.pct.rate.part.hint'),
+        hint: n > 1 ? say('sk.pct.rate.pieces.hint', { each }) : say('sk.pct.rate.part.hint', names),
         small: n > 1 ? smalls.slice(1) : smalls,
         slips,
         slot: 'pct',
@@ -752,7 +773,8 @@ function growth(level: number, see: boolean, rng: Rng): Exercise {
     small([...amount(old), ':', parts], one),
     ...(n > 1 ? [small([n, '×', ...amount(one)], extra)] : []),
   ].filter(() => pct % 100 !== 0);
-  if (pct % 100 === 0) extraSmalls.push(small([pct / 100, '×', ...amount(old)], extra));
+  // 100% is the old amount itself: nothing to work out
+  if (pct % 100 === 0 && pct > 100) extraSmalls.push(small([pct / 100, '×', ...amount(old)], extra));
   const slips = [
     slip(extra, 'sk.pct.over.extra'),
     slip(old + pct, 'sk.pct.over.number', { pct }),
@@ -796,7 +818,14 @@ function growth(level: number, see: boolean, rng: Rng): Exercise {
       put([String(pct), '%', word('word.of'), ...amount(old), ...box], extra, {
         places,
         ask: say('sk.pct.over.extra.ask', { pct }),
-        hint: say(pct >= 100 ? 'sk.pct.over.extra.hint' : 'sk.pct.of.hint.one', { pct, parts }),
+        hint: say(
+          pct === 100
+            ? 'sk.pct.over.extra.same'
+            : pct > 100
+              ? 'sk.pct.over.extra.hint'
+              : 'sk.pct.of.hint.one',
+          { pct, parts },
+        ),
         small: extraSmalls,
         slot: 'extra',
       }),
@@ -824,13 +853,16 @@ const over: Skill = {
     const pct = rng.pick([110, 120, 125, 150, 150, 200, 200, 250, 300]);
     const { parts, n, each } = cutOf(pct);
     const one = rng.pick(
-      parts === 10 ? [2, 3, 4, 5, 6, 8, 10, 20, 30] : [5, 6, 7, 8, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60],
+      notHundred(
+        parts,
+        parts === 10 ? [2, 3, 4, 5, 6, 8, 10, 20, 30] : [5, 6, 7, 8, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60],
+      ),
     );
     const whole = parts * one;
     const answer = n * one;
     const slips = [
       slip(answer - whole, 'sk.pct.over.first', { pct }),
-      slip(whole + pct, 'sk.pct.over.number', { pct }),
+      slip(whole + pct, 'sk.pct.over.number.of', { pct }),
       ...(parts > 1 ? [slip(one, 'sk.pct.of.piece.slip', { each, pct })] : []),
       slip(whole, 'sk.pct.over.whole', { pct }),
     ];
@@ -962,6 +994,7 @@ function oldPrice(see: boolean, rng: Rng): Exercise {
             [1, 2, '×', parts],
           ]
         : [[0, 1, '×', parts]],
+      'sk.pct.row.price',
     ),
     steps,
   };

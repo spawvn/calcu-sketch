@@ -173,6 +173,7 @@ describe('pct.of', () => {
       expect(PCTS[level - 1], at).toContain(pct / K);
       expect(int(st.expected) * 100 * K, at).toBe(pct * whole);
       expect(whole, at).toBeLessThanOrEqual(10_000 * K);
+      expect(whole, at).not.toBe(100 * K);
     }
   });
 });
@@ -187,6 +188,34 @@ describe('pct.part', () => {
       if (level < 3) expect(Number.isInteger(st.expected), at).toBe(true);
       const f = st.tokens.map(readFrac).find(Boolean);
       if (f) expect([Number(f.n), Number(f.d)], at).toEqual([piece, whole]);
+      // out of 100 the answer would stand in the story
+      expect(whole, at).not.toBe(100);
+    }
+  });
+
+  it('says where a typed number stands: in the fraction, or in the story', () => {
+    let fractions = 0;
+    for (const { ex, at } of made('pct.part', [1, 2, 3])) {
+      const isFrac = ex.story?.key === 'sk.pct.part.frac';
+      if (isFrac) fractions++;
+      const { part, whole } = ex.story?.params ?? {};
+      for (const sl of last(ex).slips) {
+        if (!sl.say.key.startsWith('sk.pct.part.number')) continue;
+        expect([part, whole], at).toContain(sl.typed);
+        expect(sl.say.key, at).toBe(isFrac ? 'sk.pct.part.number.frac' : 'sk.pct.part.number');
+      }
+    }
+    expect(fractions).toBeGreaterThan(10);
+    for (const texts of [percentNl, percentEn]) {
+      expect(texts['sk.pct.part.number.frac']).not.toMatch(/verhaal|story/);
+      expect(texts['sk.pct.part.frac']).toContain('{part}/{whole}');
+    }
+  });
+
+  it('speaks of one ball or bicycle as one', () => {
+    for (const { ex, at } of made('pct.part', [1, 2, 3])) {
+      if (ex.story?.key === 'sk.pct.part.frac') continue;
+      expect(ex.story?.key.endsWith('.one'), at).toBe(ex.story?.params?.part === 1);
     }
   });
 });
@@ -206,6 +235,10 @@ describe('pct.price', () => {
       // whole euros first; at level 3 there are always cents in the new price
       expect(Number.isInteger(last(ex).expected), at).toBe(level < 3);
       expect(old, at).toBeLessThanOrEqual(400 * K);
+      expect(old, at).toBeGreaterThanOrEqual(15 * K);
+      // money in the picture has two places or none
+      if (ex.model?.type === 'strip')
+        for (const n of ex.model.notes) if (n.unit === '€') expect([0, 2], at).toContain(n.places);
       // giving the discount is the mistake to catch, unless it is as much as the new price
       if (pct !== 50)
         expect(
@@ -223,6 +256,7 @@ describe('pct.rate', () => {
       expect(last(ex).expected * old, at).toBe(Math.abs(old - now) * 100);
       expect(now > old, at).toBe(level === 3);
       expect(old >= 20 * K && old <= 600 * K, at).toBe(true);
+      expect(old, at).not.toBe(100 * K);
       expect(last(ex).expected % 5, at).toBe(0);
     }
   });
@@ -238,6 +272,12 @@ describe('pct.over', () => {
       const [pct, whole] = last(ex).tokens.filter(isNumber).map(read) as [number, number];
       expect(int(last(ex).expected) * 100 * K, at).toBe(pct * whole);
       expect(pct, at).toBeGreaterThan(100 * K);
+      expect(whole, at).not.toBe(100 * K);
+      // there is no old amount here that grows
+      expect(
+        last(ex).slips.map((s) => s.say.key),
+        at,
+      ).not.toContain('sk.pct.over.number');
     }
   });
 });
@@ -278,5 +318,13 @@ describe('pct.offer', () => {
       expect(count % take, at).toBe(0);
       expect(int(last(ex).expected) * 2 * take, at).toBe(count * half * param(ex, 'price'));
     }
+  });
+
+  it('says that every second one is half the price when there are more than two', () => {
+    for (const { ex, at } of made('pct.offer', [2]))
+      if (ex.story?.key === 'sk.pct.offer.buy.half')
+        expect(Number(ex.story.params?.count), at).toBeGreaterThan(2);
+    expect(percentNl['sk.pct.offer.buy.half']).toContain('elke tweede');
+    expect(percentEn['sk.pct.offer.buy.half']).toContain('every second one');
   });
 });
