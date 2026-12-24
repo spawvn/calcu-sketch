@@ -77,6 +77,7 @@ Nothing from the plan's never-cut list is missing: backup, migrations, both lang
 ## 5. Known to be imperfect
 
 - **The Dutch has not been read by a fluent Dutch reader.** Jokes and puns most of all.
+- **The top edge of the installed game can be blurred under the clock and the battery.** The system does that to what a Home Screen web app draws there. On iPadOS 27.3 its band is as tall as the status bar and the page of the sketchbook starts below it; before 27.3 the band reached lower, over the top of the page. What was measured, and what could be done for an iPad that cannot be updated: [STATUS.md](STATUS.md), "Open work".
 - **Below about 700 points of width** (a phone, a narrow Split View) the studio's toolbar gets cramped: everything is there and nothing overlaps, but buttons fall under 44 points. Not a target size.
 - **Speech bubbles** write a long line smaller (down to 14 px) rather than letting it run out. The longest lines, the boss introductions, are small on the play page in landscape.
 - **The first sums of a new game are deliberately easy** (`1 × 7`, `2 × 2`): they are the placement probes, and a player who knows the tables moves past them in a page or two. A grown-up can also tick the known tables on their page.
@@ -142,7 +143,7 @@ Portrait, and English:
 
 ## 8. Picking the work up again
 
-[CLAUDE.md](../CLAUDE.md) has the rules and the commands, [STATUS.md](STATUS.md) the state of the build, [DECISIONS.md](DECISIONS.md) the reasons. Three things worth knowing first:
+[CLAUDE.md](../CLAUDE.md) has the rules, the commands and how the work is done; [STATUS.md](STATUS.md) opens with the work that is in hand; [DECISIONS.md](DECISIONS.md) has the reasons; section 10 below is the state after everything that came later. Three things worth knowing first:
 
 - **Tuning lives in one file**, `src/core/tuning.ts`: box rules, time limits, gates, page lengths. The simulated learners (`SIM_RUNS=2000 npx vitest run tests/sim`) show what a change does before a child meets it.
 - **A save from this release must always load.** `tests/fixtures/save-schema-1-release.json` is a game left in the middle of a division; the tests load it and play it on. A change to the save format needs a migration in the list in `src/core/savefile.ts` and a new fixture.
@@ -198,3 +199,44 @@ played again for more.
 - Whether the hints say what a teacher would say. They follow the usual Dutch way of working (the strip,
   the ratio table, 1% and 10% first, written sums with columns), not one school's own sheets.
 - How the pictures read at arm's length on the iPad: the small labels on graphs and number lines.
+
+## 10. Where things stand on 24 December 2026, late evening
+
+The game has grown since the run that built it. This section is the map of what came after, for whoever picks the work up.
+
+**How changes go in.** Each change is a small pull request. CI checks it, tests it in Chromium and in WebKit, and a merge into `main` puts it on the site a minute or two after the "Check and build" job. `version.json` on the site names the build that is live. The game looks for a new version whenever the cover or the map is reached and puts it in there, so a player gets an update by going back to the cover.
+
+**What went in, in order.**
+
+| Pull request | What |
+|---|---|
+| 1 | The whole game of the plan (sections 1 to 8 of this note). |
+| 2 | CI checks and tests every pull request; only `main` deploys. |
+| 3 to 5 | The first screen says who the backup button is for; cows with natural spots and a herd at the end, stars for progress, a level answer box; the villain is the Evil Eraser. |
+| 6 to 9 | A review of the whole game by the builder and a second model: Stip's lines, the maths, touch, the screens ([DECISIONS.md](DECISIONS.md), 175 to 202). |
+| 10 | Food on the division pages: nothing with a face is cut, except the Evil Eraser (203, 204). |
+| 11 | The game looks for a new version on the cover and on the map. |
+| 12 to 15 | The journeys of groups 6, 7 and 8 (section 9), then a picture on every journey page and the journey on the page for grown-ups. |
+| 16 and 17 | The voice is not cut off by the game, and says a sum in words (219 to 221). |
+| 18 and 19 | Stip's recorded voice in Dutch ([VOICE.md](VOICE.md); 222 to 227). |
+| 20 | Gold stars; "surprise me" draws what the page asks for (228, 229). |
+| 21 | Stip's recorded voice in English; "hm" and "dam" said in full; the count of the voice follows the language (230 to 232). |
+| 22 | These notes for picking the work up; what was measured about the blur under the status bar (233). No change to the game. |
+
+**What is open.** [STATUS.md](STATUS.md) starts with it. In short:
+
+- The top edge of the installed game: the system blurs what lies under the clock and the battery. Measured on the simulated iPad, the band of iPadOS 27.3 ends where the status bar ends and the page starts below it, so there is nothing to fix there; before 27.3 the band reached over the top of the page. It waits for the version of iPadOS on the iPad. Moving the page down would cost about 4% of its size for everyone, and the other status-bar style only reaches an icon that is added anew, which costs the saved game: neither is taken without the owner's word.
+- Nobody has heard the whole voice. A speech recogniser checked the words of every clip in both languages; sample lines were heard before the voice was built. Odd stress, a breath or a change of tone would only be found by ear, on a real iPad.
+- Play by real players of the three groups, and what it changes (sections 1 and 9).
+
+**The recorded voice, if a line changes.** A line of the game whose text changes has no sound until its clip is made: the game shows the caption and stays silent for that piece. [VOICE.md](VOICE.md) has the steps. The tools and the made clips live outside the repository, in a folder that git ignores (`private/voice-lab`, about 5 GB with the model): a Python environment with `mlx-audio`, `soundfile` and `numpy`; the model and the recogniser, which the scripts download; the lists `lines-<lang>.json`; and `clips/<lang>/` with every clip and `check.json`, the record of what was heard. If that folder is lost, the packed files in `public/voice/` still play, and everything can be made again from the repository in about three hours a language; the six English clips that were picked by hand ([VOICE.md](VOICE.md)) would need that care again. The voice itself is one tracked clip, `scripts/voice/stip.wav`.
+
+**Things a new change tends to forget.**
+
+- All text goes through `src/i18n/` in both languages, and a spoken line needs its clip made again.
+- A unit that is new to the game (`hl`, `dag`) has to be added to `scripts/voice/for-model.ts`, or the voice reads its letters.
+- A new skill of the journeys is read by `scripts/voice/lines.ts` by itself: it plays every skill, level and kind of support with many seeds and collects the lines.
+- The save format: a change needs a migration and a fixture (section 8).
+- The offline list: `npm run build` fails when a file is missing from it or is over 2 MB. The sound of the voice is not on it on purpose ([DECISIONS.md](DECISIONS.md), 223).
+- The simulated iPad cannot be used while a voice job runs on the same Mac.
+
