@@ -6,6 +6,8 @@ import { arc, INK, type ModelState, type Painter, slot, text, widthOf } from './
 
 const two = (n: number): string => String(n).padStart(2, '0');
 
+const MINUTE = '#d9480f';
+
 function hands(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, h: number, m: number): void {
   ctx.save();
   ctx.beginPath();
@@ -18,8 +20,8 @@ function hands(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number,
   for (let i = 0; i < 60; i++) {
     const a = (i / 60) * Math.PI * 2;
     const long = i % 5 === 0;
-    const r1 = r - (long ? 12 : 6);
-    ctx.lineWidth = long ? 2.6 : 1.2;
+    const r1 = r - (long ? 12 : 8);
+    ctx.lineWidth = long ? 2.6 : 1.6;
     ctx.beginPath();
     ctx.moveTo(cx + Math.sin(a) * r1, cy - Math.cos(a) * r1);
     ctx.lineTo(cx + Math.sin(a) * (r - 2), cy - Math.cos(a) * (r - 2));
@@ -33,19 +35,22 @@ function hands(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number,
       weight: 700,
     });
   }
-  const hand = (angle: number, len: number, width: number, color: string) => {
+  const hand = (angle: number, from: number, len: number, width: number, color: string) => {
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - Math.sin(angle) * len * 0.12, cy + Math.cos(angle) * len * 0.12);
+    ctx.moveTo(cx + Math.sin(angle) * from, cy - Math.cos(angle) * from);
     ctx.lineTo(cx + Math.sin(angle) * len, cy - Math.cos(angle) * len);
     ctx.stroke();
     ctx.restore();
   };
-  hand((((h % 12) + m / 60) / 12) * Math.PI * 2, r * 0.5, 7, INK);
-  hand((m / 60) * Math.PI * 2, r * 0.78, 4.5, '#d9480f');
+  const minute = (m / 60) * Math.PI * 2;
+  hand((((h % 12) + m / 60) / 12) * Math.PI * 2, -r * 0.06, r * 0.5, 7, INK);
+  hand(minute, -r * 0.09, r * 0.74, 4.5, MINUTE);
+  // a thin tip that reaches the minute marks, so that the exact minute can be read off
+  hand(minute, r * 0.74, r - 11, 2, MINUTE);
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, 6, 0, Math.PI * 2);

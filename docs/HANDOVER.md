@@ -150,7 +150,7 @@ Portrait, and English:
 
 ## 9. The journeys of groups 6, 7 and 8
 
-Added on 24 December 2026, in one unattended night on the branch `groups`. The plan is [GROUPS.md](GROUPS.md);
+Added on 24 December 2026, in one unattended night, and merged into `main` the same night. The plan is [GROUPS.md](GROUPS.md);
 the choices are [DECISIONS.md](DECISIONS.md), 210 to 216.
 
 **What it is.** A second way into the sketchbook, beside the story. The button "Rekenreis" on the cover asks
