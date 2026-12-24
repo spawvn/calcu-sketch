@@ -3,7 +3,8 @@
  * side by side. en.ts and nl.ts take them in, so every key is typed like any other.
  */
 import { fractionsEn, fractionsNl } from './fractions';
+import { writtenEn, writtenNl } from './written';
 
-export const skillsEn = { ...fractionsEn } as const;
+export const skillsEn = { ...fractionsEn, ...writtenEn } as const;
 
-export const skillsNl: Record<keyof typeof skillsEn, string> = { ...fractionsNl };
+export const skillsNl: Record<keyof typeof skillsEn, string> = { ...fractionsNl, ...writtenNl };
