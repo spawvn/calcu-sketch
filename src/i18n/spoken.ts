@@ -5,6 +5,9 @@
  * and "about equal" is skipped. So those are given to the voice in words. The Dutch voice also reads a bare
  * "m" and "l" as the letters, and the English one does not know a unit with a small 2 or 3. What the voices
  * do read well is left alone: `×`, `+`, `%`, a clock time, "cm" and "kg" behind a number.
+ *
+ * No pattern here looks behind itself (`(?<=`, `(?<!`): Safari before 16.4 cannot read such a pattern, and
+ * then the whole game does not load. What comes before is caught and put back instead.
  */
 import type { Lang } from './index';
 
@@ -81,8 +84,8 @@ const WORDS: Record<Lang, Words> = {
     first: (text) =>
       amounts(text, () => 'euro')
         // "8 m lang" is read as "acht em lang", and "2 l" as "twee el"; m² and m³ are read well
-        .replace(/(?<![\p{L}\d'’])m(?![\p{L}\d'’²³])/gu, 'meter')
-        .replace(/(?<![\p{L}\d'’])l(?![\p{L}\d'’])/gu, 'liter'),
+        .replace(/(^|[^\p{L}\d'’])m(?![\p{L}\d'’²³])/gu, '$1meter')
+        .replace(/(^|[^\p{L}\d'’])l(?![\p{L}\d'’])/gu, '$1liter'),
   },
   en: {
     scale: new RegExp(String.raw`(scale(?:\s+of)?)\s+(${NUM})\s:\s(${NUM})`, 'gi'),
@@ -106,11 +109,11 @@ const WORDS: Record<Lang, Words> = {
           (_, unit: string, power: string) =>
             `${power === '²' ? 'square' : 'cubic'} ${EN_UNITS[unit] ?? unit}`,
         )
-        .replace(/(?<=\d\s?)dm\b/g, 'decimetres')
+        .replace(/(\d\s?)dm\b/g, '$1decimetres')
         // The numbers are written the Dutch way in both languages. An English voice reads "17,5" as two
         // numbers and "100.000" as a hundred point nought: it gets 17.5 and 100000.
-        .replace(/(?<=\d)\.(?=\d{3}(?!\d))/g, '')
-        .replace(/(?<=\d),(?=\d)/g, '.'),
+        .replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1')
+        .replace(/(\d),(?=\d)/g, '$1.'),
   },
 };
 
@@ -121,11 +124,13 @@ export function spoken(text: string, lang: Lang): string {
     .first(text)
     .replace(w.scale, `$1 $2 ${w.scaleTo} $3`)
     // a whole number with a fraction behind it: 1 1/5
-    .replace(/(\d+)\s(\d+)\/(\d+)(?![\d/])/g, (_, whole: string, n: string, d: string) =>
-      Number(d) > 0 ? `${whole} ${w.and} ${w.fraction(Number(n), Number(d))}` : _,
+    .replace(
+      /(^|[^\d/])(\d+)\s(\d+)\/(\d+)(?![\d/])/g,
+      (_, pre: string, whole: string, n: string, d: string) =>
+        Number(d) > 0 ? `${pre}${whole} ${w.and} ${w.fraction(Number(n), Number(d))}` : _,
     )
-    .replace(/(?<![\d/])(\d+)\/(\d+)(?![\d/])/g, (_, n: string, d: string) =>
-      Number(d) > 0 ? w.fraction(Number(n), Number(d)) : _,
+    .replace(/(^|[^\d/])(\d+)\/(\d+)(?![\d/])/g, (_, pre: string, n: string, d: string) =>
+      Number(d) > 0 ? `${pre}${w.fraction(Number(n), Number(d))}` : _,
     )
     // the divide sign stands free, with a space on either side; a colon that ends a clause leans on its word
     .replace(/(^|\s):(?=\s)/g, `$1${w.divide}`)
