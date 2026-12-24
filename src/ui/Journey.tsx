@@ -307,6 +307,7 @@ export function Place({ id, done }: { id: string; done?: string }) {
       : t(st.finished ? 'place.hello.all' : 'place.hello');
   const side = land ? Math.min(l.panel.w - 40, 240) : 170;
   const titles = pageTitles(place.pages);
+  const nextKey: Key = carry ? 'place.carry' : nextNo === 1 ? 'place.first' : 'place.next';
   return (
     <>
       <div
@@ -368,11 +369,11 @@ export function Place({ id, done }: { id: string; done?: string }) {
             h={72}
             seed={18}
             fill="#8fdc78"
-            label={t(carry ? 'place.carry' : 'place.next', { n: nextNo })}
+            label={t(nextKey, { n: nextNo })}
             testid="place-next"
             onPress={() => go({ name: 'play', page: next })}
           >
-            <span class="btn-small">{t(carry ? 'place.carry' : 'place.next', { n: nextNo })}</span>
+            <span class="btn-small">{t(nextKey, { n: nextNo })}</span>
           </SkButton>
         )}
         <SkButton

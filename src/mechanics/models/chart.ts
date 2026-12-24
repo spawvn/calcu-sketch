@@ -330,7 +330,8 @@ function table(ctx: CanvasRenderingContext2D, m: ChartModel, area: Rect, state: 
     const cy = y + rh * (i + 1.5);
     fitted(ctx, names[i] ?? '', x + c1 / 2, cy, c1 - 14, 25);
     const name = m.slots[i];
-    if (name && state.asked.has(name))
+    // a table is read: its numbers stand in it, and only a number the sum is about finding is left open
+    if (name && state.asked.has(name) && m.hidden.includes(i))
       slot(ctx, state, name, x + c1 + c2 / 2, cy, { size: 26, places: placesOf(v) });
     else text(ctx, num(v), x + c1 + c2 / 2, cy, { size: 28, weight: 700 });
   });

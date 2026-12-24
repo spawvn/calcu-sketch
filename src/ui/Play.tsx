@@ -321,6 +321,17 @@ export function Play({
       : v.tokens.includes('rest') && t('word.rest').length > 5
     : false;
   const tiny = chars > 22;
+  // the size is a guess from the length; what still does not fit on the card is written as large as fits
+  const cardRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const sum = cardRef.current?.querySelector<HTMLElement>('.sum');
+    if (!sum) return;
+    sum.style.fontSize = '';
+    const room = cardW - 28;
+    const wide = sum.offsetWidth;
+    if (wide > room)
+      sum.style.fontSize = `${Math.floor((parseFloat(getComputedStyle(sum).fontSize) * room) / wide)}px`;
+  });
   // the row of stars starts clear of the button for leaving, which does not shrink with the page, and ends on the page
   const rowLeft = Math.max(78 * l.scale, 64);
   const rowWidth = (PAGE_W - 14) * l.scale - rowLeft;
@@ -390,6 +401,7 @@ export function Play({
         >
           <SketchBox w={cardW} h={cardH} seed={21} tilt={-1.2}>
             <div
+              ref={cardRef}
               class={`sum-card ${long ? 'long' : ''} ${wordy ? 'wordy' : ''} ${tiny ? 'tiny' : ''}`}
               data-step={v.step}
             >
