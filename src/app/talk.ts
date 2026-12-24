@@ -34,6 +34,14 @@ export function sayText(text: string, who: Caption['who'] = 'stip', quiet = fals
   return read(text, who, quiet);
 }
 
+/** Shows one thing and reads out another: a short question in the bubble, the whole story of the sum by voice. */
+export function sayAs(shown: string, spoken: string): string {
+  count++;
+  caption.value = { text: shown, n: count, who: 'stip' };
+  void read(spoken, 'stip', false);
+  return shown;
+}
+
 /** The voice alone: stops what was being read, and reads this. */
 function read(text: string, who: Caption['who'], quiet: boolean): Promise<void> {
   stopSpeaking();

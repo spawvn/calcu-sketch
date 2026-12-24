@@ -1,6 +1,7 @@
 /** The cover's panel: Stip says hello. The two doors are on the page; invisible buttons sit over them. */
 import { useState } from 'preact/hooks';
-import { INTRO, isReleased, modeReleased, openAdventure } from '../app/flow';
+import { INTRO, isReleased, journeyReleased, modeReleased, openAdventure, openJourney } from '../app/flow';
+import { journey } from '../app/game';
 import { go } from '../app/nav';
 import { backupDue, settings } from '../app/services';
 import { layout } from '../app/state';
@@ -15,8 +16,6 @@ export function Cover() {
   const l = layout.value;
   const p = l.panel;
   const [said, setLine] = useState<Key | null>(null);
-  const line: Key =
-    said ?? (settings.value.intro === INTRO.cover && isReleased(0) ? 'cover.yours' : 'cover.hello');
   const onPage = (r: Rect) => ({
     left: `${l.page.x + r.x * l.scale}px`,
     top: `${l.page.y + r.y * l.scale}px`,
@@ -27,6 +26,18 @@ export function Cover() {
   const land = l.orientation === 'landscape';
   // the third way in, once the first ten minutes are behind the player: the bubble makes room for it
   const backDoor = modeReleased('club') && settings.value.intro >= INTRO.cover;
+  // and the fourth: the maths journey of the player's group
+  void journey.value;
+  const tripDoor = journeyReleased() && settings.value.intro >= INTRO.cover;
+  const doors = (backDoor ? 1 : 0) + (tripDoor ? 1 : 0);
+  // until a group is picked, Stip points the journey out: its button is small beside the two doors
+  const line: Key =
+    said ??
+    (settings.value.intro === INTRO.cover && isReleased(0)
+      ? 'cover.yours'
+      : tripDoor && !journey.value.chosen
+        ? 'cover.journey.new'
+        : 'cover.hello');
   return (
     <>
       <button
@@ -77,23 +88,40 @@ export function Cover() {
       >
         <Stip size={land ? 150 : 120} />
         <Bubble
-          w={land ? bw : Math.min(p.w - (backDoor ? 350 : 170), 460)}
+          w={land ? bw : Math.min(p.w - (doors ? 350 : 170), 460)}
           h={land ? 150 : 130}
           text={t(line)}
           testid="cover-line"
         />
-        {backDoor && (
-          <SkButton
-            w={land ? Math.min(p.w - 40, 240) : 170}
-            h={64}
-            seed={16}
-            fill="#fff3b0"
-            label={t('cover.back')}
-            testid="door-back"
-            onPress={() => go({ name: 'back' })}
-          >
-            <span class="btn-small">{t('cover.back')}</span>
-          </SkButton>
+        {doors > 0 && (
+          <div class="trip-buttons">
+            {tripDoor && (
+              <SkButton
+                w={land ? Math.min(p.w - 40, 240) : 170}
+                h={land ? 64 : 58}
+                seed={19}
+                fill="#bfe6ff"
+                label={t('cover.journey')}
+                testid="door-journey"
+                onPress={() => openJourney()}
+              >
+                <span class="btn-small">{t('cover.journey')}</span>
+              </SkButton>
+            )}
+            {backDoor && (
+              <SkButton
+                w={land ? Math.min(p.w - 40, 240) : 170}
+                h={land ? 64 : 58}
+                seed={16}
+                fill="#fff3b0"
+                label={t('cover.back')}
+                testid="door-back"
+                onPress={() => go({ name: 'back' })}
+              >
+                <span class="btn-small">{t('cover.back')}</span>
+              </SkButton>
+            )}
+          </div>
         )}
       </div>
     </>

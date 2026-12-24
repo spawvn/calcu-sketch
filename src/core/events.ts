@@ -8,6 +8,7 @@ import type { HintMove, SmallStep } from './hints';
 import type { MethodLevel, SplitSize, Support } from './items';
 import type { BoxChange, LevelChange } from './learner';
 import type { ProblemSpec, Role, StepKind } from './problems';
+import type { SkillChange } from './skills/state';
 
 /**
  * How a page ended: its dabs are full, the time stop came, or it eased off after three shown answers.
@@ -39,7 +40,8 @@ export interface AnswerLog {
   ms: number;
   /** The support level of a fact, or the method level of a division. */
   support: Support | null;
-  level: MethodLevel | null;
+  /** The method level of a division, or the level of a skill's exercise. */
+  level: number | null;
   /** Hints taken on this item so far on this page, asked for or given after a miss. */
   hints: number;
   /**
@@ -138,6 +140,8 @@ export type SessionEvent =
   | { type: 'dabs'; filled: number; planned: number }
   | { type: 'box'; change: BoxChange }
   | { type: 'level'; change: LevelChange }
+  /** A skill moved a rung up or down its ladder. */
+  | { type: 'skill'; change: SkillChange }
   /** The placement check placed a whole table. */
   | { type: 'tablePlaced'; op: 'mul' | 'div'; table: number }
   /** Three answers were shown on this page: the rest of it is easy wins. */

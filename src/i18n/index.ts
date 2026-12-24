@@ -1,5 +1,6 @@
 /** All user-facing text goes through t(). One file per language, typed keys. */
 import { signal } from '@preact/signals';
+import { fmt } from '../core/skills/num';
 import { en, type Key } from './en';
 import { nl } from './nl';
 
@@ -31,6 +32,20 @@ export function t(key: Key, params?: Params, l: Lang = lang.value): string {
  */
 export const keepSums = (text: string): string =>
   text.replace(/(\d) ([×:]) (?=[\d?])/g, '$1\u00a0$2\u00a0').replace(/ = (?=[\d?])/g, ' =\u00a0');
+
+/**
+ * A line as the maths core hands it over (a key with its numbers and words, src/core/skills): a number is
+ * written the way the workbooks write it, and a word that starts with `@` is itself a line of these files.
+ */
+export function tSay(say: { key: string; params?: Params }, l: Lang = lang.value): string {
+  const table = tables[l] as Record<string, string>;
+  const text = table[say.key];
+  if (text === undefined) return say.key;
+  const params: Params = {};
+  for (const [k, v] of Object.entries(say.params ?? {}))
+    params[k] = typeof v === 'number' ? fmt(v) : v.startsWith('@') ? (table[v.slice(1)] ?? v.slice(1)) : v;
+  return fill(text, params);
+}
 
 export const allKeys = (): Key[] => Object.keys(en) as Key[];
 export const tableOf = (l: Lang): Record<Key, string> => tables[l];

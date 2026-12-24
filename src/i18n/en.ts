@@ -1,8 +1,12 @@
 /** English text. This file defines the keys; nl.ts must have every one of them or the build fails. */
+import { journeyEn } from './journey';
+import { skillsEn } from './skills';
+
 export const en = {
   'app.name': 'Calcu-Sketch',
   'numpad.delete': 'Delete',
   'numpad.ok': 'OK',
+  'numpad.comma': 'comma',
   'cover.hello': "Psst! Down here. I'm Dot. Which door shall we take?",
   'cover.soon': 'That door is still being painted. Try the other one!',
   'cover.adventure': 'The adventure',
@@ -578,6 +582,8 @@ export const en = {
   'trouble.without': 'Play anyway, without saving',
   'trouble.saved': 'The backup was made.',
   'trouble.notsaved': 'The backup did not work.',
+  ...journeyEn,
+  ...skillsEn,
 } as const;
 
 export type Key = keyof typeof en;

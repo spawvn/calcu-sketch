@@ -147,3 +147,53 @@ Portrait, and English:
 - **Tuning lives in one file**, `src/core/tuning.ts`: box rules, time limits, gates, page lengths. The simulated learners (`SIM_RUNS=2000 npx vitest run tests/sim`) show what a change does before a child meets it.
 - **A save from this release must always load.** `tests/fixtures/save-schema-1-release.json` is a game left in the middle of a division; the tests load it and play it on. A change to the save format needs a migration in the list in `src/core/savefile.ts` and a new fixture.
 - **The release list** (`src/content/release.ts`) decides what the live site opens. Unfinished work stays behind `?debug`.
+
+## 9. The journeys of groups 6, 7 and 8
+
+Added on 24 December 2026, in one unattended night on the branch `groups`. The plan is [GROUPS.md](GROUPS.md);
+the choices are [DECISIONS.md](DECISIONS.md), 210 to 216.
+
+**What it is.** A second way into the sketchbook, beside the story. The button "Rekenreis" on the cover asks
+for the player's group once and then opens that group's journey: seven places for group 6, eight for groups
+7 and 8, one for each line of the school year (large numbers, written sums, fractions, decimals, percentages,
+ratios, measuring and time, tables and graphs). A place is a row of pages that open one after another and
+ends with a page that mixes everything it taught; the places themselves are all open from the start. There
+are 201 pages: 53 for group 6, 77 for group 7, 71 for group 8. A page gives one to three stars, and can be
+played again for more.
+
+**How it is made.**
+
+- 54 skills in eight families (`src/core/skills/defs/`), each with levels. A skill makes an exercise from a
+  seed: a story line, a picture, and one or more steps that each end in a typed number. Every step has a
+  hint made of smaller sums and a line for the wrong numbers that are typed most.
+- Ten kinds of picture (`src/mechanics/models/`): the strip, the ratio table, the number line, the
+  place-value chart, the written sum on squared paper, grid paper for area, a box of blocks, graphs, clocks
+  and the unit stairs. A picture is data that a painter draws; the numbers the player types land in it.
+- The pages are data (`src/content/journeys.ts`). A new group is a new list of places there.
+- Nothing of an existing save is rewritten ([GROUPS.md](GROUPS.md), section 5).
+- On the page for grown-ups: the group can be changed, and "all pages open" lifts the one-after-another
+  rule, for a player who is further on at school than the game knows.
+
+**How it was checked.**
+
+- Unit tests for every skill at every level over many seeds: the answer is the answer of the sum that is
+  shown, hints end in the answer, every text exists in both languages (`tests/unit/skills-*.test.ts`,
+  `tests/sim/skillcheck.ts`).
+- A second model read all 54 skills as a teacher would, in Dutch: 118 findings (17 wrong, 44 confusing, 57
+  polish), none of them a wrong answer. All were fixed and most got a test.
+- End-to-end tests in both browsers: the way from the cover to a page and back, stars, a reload in the
+  middle, the group switch, decimals typed with the comma key, and every picture drawn empty, half filled
+  and filled (`tests/e2e/journey.spec.ts`).
+- By eye: every picture of every skill and level in the gallery (`?debug&screen=gallery&skill=frac`), and a
+  picture tour in which a script plays the pages of every place of every group
+  (`TOUR=<folder> TOUR_PAGES=all npx playwright test tests/e2e/journey-tour.spec.ts --project=chromium`).
+  Pages were also played by hand in the browser and on the simulated iPad.
+- `npx vite-node scripts/dump-skills.ts <skill id> [seeds] [nl|en]` prints what a skill asks, for reading.
+
+**What only real players can show.**
+
+- Whether a place follows the order and the pace of the school year closely enough, per group.
+- Whether a page is the right length, and whether three stars are within reach.
+- Whether the hints say what a teacher would say. They follow the usual Dutch way of working (the strip,
+  the ratio table, 1% and 10% first, written sums with columns), not one school's own sheets.
+- How the pictures read at arm's length on the iPad: the small labels on graphs and number lines.

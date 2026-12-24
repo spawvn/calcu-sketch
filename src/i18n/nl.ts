@@ -1,10 +1,13 @@
 /** Nederlandse tekst. Elke sleutel uit en.ts moet hier staan, anders faalt de build. */
 import type { Key } from './en';
+import { journeyNl } from './journey';
+import { skillsNl } from './skills';
 
 export const nl: Record<Key, string> = {
   'app.name': 'Calcu-Sketch',
   'numpad.delete': 'Wissen',
   'numpad.ok': 'Klaar',
+  'numpad.comma': 'komma',
   'cover.hello': 'Psst! Hier beneden. Ik ben Stip. Welke deur nemen we?',
   'cover.soon': 'Die deur wordt nog geverfd. Probeer de andere!',
   'cover.adventure': 'Het avontuur',
@@ -592,4 +595,6 @@ export const nl: Record<Key, string> = {
   'trouble.without': 'Toch spelen, zonder te bewaren',
   'trouble.saved': 'De reservekopie is bewaard.',
   'trouble.notsaved': 'De reservekopie is niet gelukt.',
+  ...journeyNl,
+  ...skillsNl,
 };

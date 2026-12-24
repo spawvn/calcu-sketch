@@ -7,9 +7,12 @@ export interface Release {
   chapters: number[];
   /** Back-page modes that are open. */
   modes: string[];
+  /** Lines of the maths journeys of groups 6 to 8 (src/content/journeys.ts) whose places are open. */
+  lines: string[];
 }
 
 export const RELEASED: Release = {
   chapters: [0, 1, 2, 3, 4, 5],
   modes: ['pages', 'club', 'daily', 'leftovers', 'workshop', 'tower', 'homework'],
+  lines: ['numbers', 'written', 'fractions', 'decimals', 'percent', 'ratio', 'measure', 'data'],
 };

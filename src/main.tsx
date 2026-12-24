@@ -77,7 +77,17 @@ async function start(): Promise<void> {
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
   const jump = debugOn ? param('page') : null;
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
-  else if (jump) {
+  else if (debugOn && param('screen') === 'gallery') {
+    updateSettings({ lang: settings.peek().lang ?? 'nl' });
+    go({
+      name: 'gallery',
+      only: param('skill'),
+      from: Number(param('from') ?? 0),
+      fill: Number(param('fill') ?? 1),
+      seed: Number(param('seed') ?? 1),
+      big: param('big') !== null,
+    });
+  } else if (jump) {
     // `?debug&page=c2p1`: straight into a page, for looking at it on a device. The first ten minutes are skipped.
     updateSettings({ lang: settings.peek().lang ?? 'nl', intro: INTRO.done });
     go({ name: 'play', page: jump });

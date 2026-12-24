@@ -6,6 +6,7 @@
 import type { SessionEvent } from './events';
 import type { Support } from './items';
 import { type ProblemSpec, plannedSteps } from './problems';
+import { skillOf } from './skills/registry';
 
 export const TIMING = {
   /** From one finished action to the next sum being on the page with the numpad live. */
@@ -215,6 +216,11 @@ export function estimateMs(spec: ProblemSpec, pace = 1): number {
       return spec.rungs.length * (t.plan.answerRungMs * pace + t.right.rungMs) + t.nextSumMs;
     case 'division':
       return plannedSteps(spec) * (t.plan.answerStepMs * pace + t.plan.divisionStepActMs) + t.nextSumMs;
+    case 'skill':
+      return (
+        plannedSteps(spec) * (skillOf(spec.skill).stepMs(spec.level) * pace + t.plan.divisionStepActMs) +
+        t.nextSumMs
+      );
   }
 }
 
