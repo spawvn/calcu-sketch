@@ -44,6 +44,9 @@ function skillOfText(text: string): PageSkill {
 
 type PageLine = [key: string, ...own: string[]];
 
+/** Pages that were left out because a skill they ask is not in this build: none, when all is well. */
+export const LEFT_OUT: string[] = [];
+
 /** A place from its pages. Pages whose skills are not in this build are left out, and so is an empty place. */
 function place(group: Group, line: Line, short: string, lines: PageLine[]): PlaceDef | null {
   const id = `g${group}-${short}`;
@@ -52,7 +55,10 @@ function place(group: Group, line: Line, short: string, lines: PageLine[]): Plac
   const before: PageSkill[][] = [];
   for (const [key, ...texts] of lines) {
     const own = texts.map(skillOfText);
-    if (own.length === 0 || own.some((p) => !hasSkill(p.skill))) continue;
+    if (own.length === 0 || own.some((p) => !hasSkill(p.skill))) {
+      LEFT_OUT.push(`${id}-${key}`);
+      continue;
+    }
     const test = key === 'test';
     // what comes back: the skills of the two pages before this one, each once, never one of its own
     const review: PageSkill[] = [];
