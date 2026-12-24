@@ -518,7 +518,7 @@ Squash and stretch, anticipation and overshoot on everything that moves. Ink spl
 
 ### 5.3 Sound and voice
 
-- **Voice:** the iPad's own speech, in the chosen language. Characters differ by pitch and pace (Stip high and quick, the Evil Eraser low and slow). Every line is also a caption. The parent can pick among installed voices and set the speed.
+- **Voice:** the iPad's own speech, in the chosen language. Characters differ by pitch and pace (Stip high and quick, the Evil Eraser low and slow). Every line is also a caption. The parent can pick among installed voices and set the speed. The game never cuts the voice off by itself: where the page moves on after a line, it waits for the voice to finish (a tap on the page ends the wait), and a line that follows another of its own accord, such as the next sum's question behind "Well done!", is read when the line before it is over. What the player does cuts in at once: an answer, a tap, a new screen. A voice that never reports its end does not hold the page up. The voice is given words where the caption has signs it does not know (`156 : 4` is said as "156 gedeeld door 4", `3/4` as "drie vierde"); the caption keeps the signs of the workbook.
 - **Sound effects:** synthesized in code, soft and papery: pencil scratch, stamp thump, ink plop, page turn, a small chime for a first-try answer. No buzzer for wrong answers; a curious "hm?" instead.
 - **Music:** a quiet generated loop that gains one instrument per colour won back. I cannot listen to it, so it ships **off** until someone has listened to it (§9.3).
 

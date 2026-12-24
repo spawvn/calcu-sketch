@@ -101,6 +101,14 @@ export const en = {
   'parent.about.update': 'Update now',
   'parent.about.speech': 'Speech test',
   'parent.about.speech.line': 'Psst! Down here. Six times seven is forty-two.',
+  'parent.about.speech.said': 'The voice read the line in {s} seconds and reported that it was done.',
+  'parent.about.speech.silent':
+    'The voice did not report that it was done. The game noticed the silence after {s} seconds.',
+  'parent.about.speech.late':
+    'The voice did not report that it was done. The game waited {s} seconds and went on.',
+  'parent.about.speech.failed': 'The voice could not read the line.',
+  'parent.about.speech.cut': 'The line was cut off.',
+  'parent.about.speech.none': 'There is no voice here that the game can use.',
   'parent.about.report': 'Device report',
   'parent.about.copy': 'Copy the report',
   'parent.about.copied': 'Copied.',
