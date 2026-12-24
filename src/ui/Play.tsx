@@ -6,9 +6,10 @@ import { caption } from '../app/talk';
 import { PAGE_W, type Rect } from '../core/layout';
 import { createRng } from '../core/rng';
 import type { StepView } from '../core/session';
+import { hasBox, readFrac } from '../core/skills/num';
 import { type Key, t } from '../i18n';
 import { CHAPTER_COLOUR } from '../scenes/art/polder';
-import type { PlayScene } from '../scenes/play';
+import { type PlayScene, typedText } from '../scenes/play';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Numpad } from './Numpad';
@@ -181,9 +182,38 @@ function Star({ n, size, filled, colour }: { n: number; size: number; filled: nu
   );
 }
 
+/** A fraction the way it is written on paper: top over bottom with a line between, the whole in front. */
+function Frac({ tk, box }: { tk: string; box: preact.ComponentChildren }) {
+  const f = readFrac(tk);
+  if (!f) return null;
+  const part = (s: string) => (s === '?' ? box : s === '_' ? <span class="later-box" /> : s);
+  return (
+    <span class="frac">
+      {f.whole !== null && <span class="frac-whole">{part(f.whole)}</span>}
+      <span class="frac-stack">
+        <span>{part(f.n)}</span>
+        <span class="frac-bar" />
+        <span>{part(f.d)}</span>
+      </span>{' '}
+    </span>
+  );
+}
+
+/** How much room a sum takes on its card, in digits: a fraction is as wide as its widest part. */
+function sumChars(tokens: readonly string[]): number {
+  let n = 0;
+  for (const tk of tokens) {
+    const f = readFrac(tk);
+    if (f) n += Math.max(f.n.length, f.d.length, 2) * 0.75 + (f.whole?.length ?? 0) + 1;
+    else if (tk.startsWith('w:')) n += t(tk.slice(2) as Key).length * 0.55 + 1;
+    else n += (tk === '?' || tk === '_' ? 2.5 : tk.length) + 1;
+  }
+  return n;
+}
+
 /** A sum with its answer box: after the sum, or in the place of the '?'. */
 function SumLine({ v, box }: { v: StepView; box: preact.ComponentChildren }) {
-  const asked = v.tokens.includes('?');
+  const asked = v.tokens.some(hasBox);
   if (v.step === 'cut') {
     // the box is the chunk to cut off, not the answer of the sum: a pair of scissors says so
     return (
@@ -208,10 +238,20 @@ function SumLine({ v, box }: { v: StepView; box: preact.ComponentChildren }) {
       {v.tokens.map((tk, i) =>
         tk === '?' ? (
           <span key={`b${i}`}>{box}</span>
+        ) : tk === '_' ? (
+          <span key={`l${i}`}>
+            <span class="later-box" />{' '}
+          </span>
         ) : tk === 'rest' ? (
           <span key={`t${i}`} class="sum-word">
             {t('word.rest')}{' '}
           </span>
+        ) : tk.startsWith('w:') ? (
+          <span key={`t${i}`} class="sum-word">
+            {t(tk.slice(2) as Key)}{' '}
+          </span>
+        ) : tk.startsWith('f:') ? (
+          <Frac key={`f${i}`} tk={tk} box={box} />
         ) : (
           <span key={`t${i}`}>{tk} </span>
         ),
@@ -253,7 +293,9 @@ export function Play({
   const bubbleW = Math.max(120, l.bubble.w - stipSize * 1.15 - 12);
 
   const cutting = v?.step === 'cut';
-  const extra = (hint ? hint.length * 30 + 6 : 0) + (v?.parent || cutting ? 34 : 0);
+  // a fraction stands two lines high
+  const stacked = !!v?.skill && v.tokens.some((tk) => tk.startsWith('f:'));
+  const extra = (hint ? hint.length * 30 + 6 : 0) + (v?.parent || cutting ? 34 : 0) + (stacked ? 30 : 0);
   const [scratch, setScratch] = useState(false);
   const canScratch = !!v && !done && v.tools.includes('scratch');
   const problem = v?.problem ?? '';
@@ -268,9 +310,16 @@ export function Play({
   useEffect(() => () => scribbles.clear(), []);
   const cardW = Math.min(l.work.w - 8, 350);
   const cardH = Math.min(l.work.h - 8, 104 + extra);
-  const long = v ? v.tokens.join(' ').length > 9 : false;
+  // the sum of a skill can be anything: it is sized by how much there is of it
+  const chars = v?.skill ? sumChars(v.tokens) : 0;
+  const long = v ? (v.skill ? chars > 11 && chars <= 16 : v.tokens.join(' ').length > 9) : false;
   // a sum with a long word in it (English "remainder") is written smaller still
-  const wordy = v ? v.tokens.includes('rest') && t('word.rest').length > 5 : false;
+  const wordy = v
+    ? v.skill
+      ? chars > 16 && chars <= 22
+      : v.tokens.includes('rest') && t('word.rest').length > 5
+    : false;
+  const tiny = chars > 22;
   // the row of stars starts clear of the button for leaving, which does not shrink with the page, and ends on the page
   const rowLeft = Math.max(78 * l.scale, 64);
   const rowWidth = (PAGE_W - 14) * l.scale - rowLeft;
@@ -282,7 +331,7 @@ export function Play({
       class={`answer-box ${verdict} ${scene.shake.value > 0 && verdict !== 'right' ? 'shook' : ''}`}
       data-testid="answer"
     >
-      {typed !== '' ? typed : v?.shown ? <span class="ghost">{v.expected}</span> : ''}
+      {typed !== '' ? typed : v?.shown ? <span class="ghost">{typedText(v.expected)}</span> : ''}
     </span>
   );
 
@@ -339,7 +388,10 @@ export function Play({
           }}
         >
           <SketchBox w={cardW} h={cardH} seed={21} tilt={-1.2}>
-            <div class={`sum-card ${long ? 'long' : ''} ${wordy ? 'wordy' : ''}`} data-step={v.step}>
+            <div
+              class={`sum-card ${long ? 'long' : ''} ${wordy ? 'wordy' : ''} ${tiny ? 'tiny' : ''}`}
+              data-step={v.step}
+            >
               {(v.parent || cutting) && (
                 <span class="sum-parent num" data-testid="sum-parent">
                   {(v.parent ?? v.tokens).join(' ')} = …
@@ -408,7 +460,8 @@ export function Play({
       ) : (
         <Numpad
           layout={l}
-          labels={{ del: t('numpad.delete'), ok: t('numpad.ok') }}
+          labels={{ del: t('numpad.delete'), ok: t('numpad.ok'), comma: t('numpad.comma') }}
+          onComma={v?.comma ? () => scene.comma() : null}
           disabled={busy || !v}
           canOk={typed.length > 0 || !!v?.shown}
           pulse={scene.pulse.value}

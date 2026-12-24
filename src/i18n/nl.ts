@@ -6,6 +6,7 @@ export const nl: Record<Key, string> = {
   'app.name': 'Calcu-Sketch',
   'numpad.delete': 'Wissen',
   'numpad.ok': 'Klaar',
+  'numpad.comma': 'komma',
   'cover.hello': 'Psst! Hier beneden. Ik ben Stip. Welke deur nemen we?',
   'cover.soon': 'Die deur wordt nog geverfd. Probeer de andere!',
   'cover.adventure': 'Het avontuur',

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newLearner } from '../../src/core/learner';
 import { pageDef } from '../../src/core/pages';
-import { createRng } from '../../src/core/rng';
 import { fmt, gcd, hasBox, readFrac, round, same } from '../../src/core/skills/num';
 import { exerciseOf, readSkillItem, SKILLS, skillItem, skillOf } from '../../src/core/skills/registry';
 import {
@@ -12,7 +11,6 @@ import {
   recordSkill,
   rungsOf,
 } from '../../src/core/skills/state';
-import type { Exercise, Model } from '../../src/core/skills/types';
 import { en } from '../../src/i18n/en';
 import { nl } from '../../src/i18n/nl';
 import { eventsOf, finish, hint, open, right, view, wrong } from '../sim/drive';

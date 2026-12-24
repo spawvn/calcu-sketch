@@ -5,6 +5,7 @@
  */
 import { computed, signal } from '@preact/signals';
 import { pageById } from '../content/curriculum';
+import { isJourneyPage, journeyPage } from '../content/journeys';
 import {
   answerTower,
   dailyPage,
@@ -21,6 +22,7 @@ import {
 } from '../core/backpages';
 import type { LogEntry, SessionEvent } from '../core/events';
 import { mulId } from '../core/items';
+import { type Group, type JourneyState, markPage, newJourney, shareOf, withGroup } from '../core/journey';
 import {
   type Clock,
   factOf,
@@ -59,6 +61,8 @@ import { getStore } from './services';
 
 export const learner = signal<Learner>(newLearner());
 export const story = signal<StoryState>(newStory());
+/** The group of school the player is in, and the pages of its journey that are finished. */
+export const journey = signal<JourneyState>(newJourney());
 export const session = signal<PageSession | null>(null);
 /** What is on screen to be answered, or null between pages. */
 export const view = computed<StepView | null>(() => (session.value ? currentView(session.value) : null));
@@ -80,26 +84,29 @@ export function clockNow(now = Date.now()): Clock {
  * All but `mini` are kept in storage: three sums are not worth a place there. A monster of the workshop is
  * one division: it waits in `mini` too, and is taken on again if the game is closed in the middle. A climb
  * of the Ink Tower has a place of its own, in memory only: the height reached is written floor by floor,
- * the climb itself ends when the game is closed.
+ * the climb itself ends when the game is closed. A page of a journey (`trip`) is kept like a page of the story.
  */
-type Slot = 'session' | 'leftovers' | 'side' | 'mini' | 'tower';
-const KEPT: readonly Slot[] = ['session', 'leftovers', 'side'];
+type Slot = 'session' | 'leftovers' | 'side' | 'mini' | 'tower' | 'trip';
+const KEPT: readonly Slot[] = ['session', 'leftovers', 'side', 'trip'];
 const slotOf = (page: PageDef): Slot =>
-  page.kind === 'tower'
-    ? 'tower'
-    : page.id === 'mini' || page.kind === 'workshop'
-      ? 'mini'
-      : page.chapter <= 5
-        ? 'session'
-        : page.chapter === 6
-          ? 'leftovers'
-          : 'side';
+  page.skills
+    ? 'trip'
+    : page.kind === 'tower'
+      ? 'tower'
+      : page.id === 'mini' || page.kind === 'workshop'
+        ? 'mini'
+        : page.chapter <= 5
+          ? 'session'
+          : page.chapter === 6
+            ? 'leftovers'
+            : 'side';
 const left: Record<Slot, PageSession | null> = {
   session: null,
   leftovers: null,
   side: null,
   mini: null,
   tower: null,
+  trip: null,
 };
 let active: Slot = 'session';
 /** What the story did when the page in hand was finished, for the map to tell. */
@@ -115,7 +122,7 @@ export function whenTowerClimbed(fn: (height: number) => void): void {
   climbed = fn;
 }
 /** Every open page put down, in storage too. */
-const NO_PAGES = { session: null, leftovers: null, side: null } as const;
+const NO_PAGES = { session: null, leftovers: null, side: null, trip: null } as const;
 
 function show(slot: Slot): void {
   if (slot === active) return;
@@ -131,20 +138,27 @@ function show(slot: Slot): void {
 export async function loadGame(): Promise<boolean> {
   const store = getStore();
   if (!store) return true;
-  const [l, s, p, q, c6] = await Promise.all([
+  const [l, s, p, q, c6, j, trip] = await Promise.all([
     store.get<Learner>('learner'),
     store.get<StoryState>('story'),
     store.get<PageSession>('session'),
     store.get<PageSession>('side'),
     store.get<PageSession>('leftovers'),
+    store.get<JourneyState>('journeys'),
+    store.get<PageSession>('trip'),
   ]);
-  if (!readable({ learner: l, story: s, session: p, side: q, leftovers: c6 })) return false;
+  if (!readable({ learner: l, story: s, session: p, side: q, leftovers: c6, journeys: j, trip }))
+    return false;
   if (l) learner.value = { ...newLearner(), ...l };
   if (s) story.value = { ...newStory(), ...s };
+  // a game from before there were groups is a game of group 6, and is not asked
+  journey.value = j ? { ...newJourney(), ...j } : newJourney();
   active = 'session';
   left.session = p ?? null;
   left.leftovers = c6 ?? null;
   left.side = q ?? null;
+  // a page of a journey that this build does not have (any more) is not carried on with
+  left.trip = trip && journeyPage(trip.page.id) ? trip : null;
   left.mini = null;
   news = [];
   const kv: Record<string, unknown> = {};
@@ -168,7 +182,7 @@ export async function loadGame(): Promise<boolean> {
     const open = left[slot];
     if (!open?.finished) continue;
     // a save from before the story moved on with the last answer: the page still counts, once
-    if (story.value.done.at(-1) !== open.page.id) settle(slot, open.page.id, kv);
+    if (slot !== 'trip' && story.value.done.at(-1) !== open.page.id) settle(slot, open, kv);
     left[slot] = null;
     kv[slot] = null;
   }
@@ -179,7 +193,15 @@ export async function loadGame(): Promise<boolean> {
 }
 
 /** A finished page of the story moves the story on at once, in the same write as its last answer. */
-function settle(slot: Slot, pageId: string, kv: Record<string, unknown>): void {
+function settle(slot: Slot, done: PageSession, kv: Record<string, unknown>): void {
+  const pageId = done.page.id;
+  if (slot === 'trip') {
+    // a page of a journey counts every time it is finished; its best result is what its place shows
+    const share = shareOf(done.dabs.halves, done.dabs.planned);
+    journey.value = markPage(journey.value, pageId, share, clockNow().day);
+    kv.journeys = journey.value;
+    return;
+  }
   // the story's next page, or a page of the Leftovers, which is played from the back pages in any order of days
   const counts =
     slot === 'leftovers'
@@ -200,7 +222,7 @@ function keep(res: SessionResult): SessionEvent[] {
   const kv: Record<string, unknown> = { learner: res.learner };
   if (KEPT.includes(active)) kv[active] = res.session;
   if (res.session.finished) {
-    settle(active, res.session.page.id, kv);
+    settle(active, res.session, kv);
     // tricks, the page of the day, the day's count: written now, in the same breath as the answer
     finished(res.session.page.id);
   }
@@ -215,6 +237,7 @@ export function resolvePage(id: string): PageDef {
   if (id === 'mini') return miniPage();
   if (id === 'daily') return dailyPage(story.value);
   if (id === 'tower') return towerPage();
+  if (isJourneyPage(id)) return journeyPage(id) ?? pageById('c1p1');
   const monster = /^workshop-(small|big|giant)$/.exec(id);
   if (monster) return workshopPage(monster[1] as MonsterSize);
   return pageById(id);
@@ -338,6 +361,7 @@ export function leavePage(): void {
 export async function reloadGame(): Promise<boolean> {
   learner.value = newLearner();
   story.value = newStory();
+  journey.value = newJourney();
   session.value = null;
   tower.value = null;
   for (const slot of Object.keys(left) as Slot[]) left[slot] = null;
@@ -425,6 +449,7 @@ export async function startAgain(keepIntro: boolean): Promise<boolean> {
     (same(story.value, fresh.story) ||
       same(story.value, finishStoryPage(fresh.story, fresh.learner, PROLOGUE).story)) &&
     KEPT.every((slot) => !left[slot]) &&
+    Object.keys(journey.value.done).length === 0 &&
     !session.value;
   try {
     if (store && !store.readOnly && !untouched) await store.snapshot('start-over');
@@ -434,8 +459,25 @@ export async function startAgain(keepIntro: boolean): Promise<boolean> {
   }
   story.value = fresh.story;
   learner.value = fresh.learner;
+  // the group stays as it was picked; what was finished in it starts again
+  journey.value = { ...journey.value, done: {} };
   putPagesDown();
-  await store?.commit({ story: fresh.story, learner: fresh.learner, ...NO_PAGES });
+  await store?.commit({ story: fresh.story, learner: fresh.learner, journeys: journey.value, ...NO_PAGES });
   if (keepIntro) skipPrologue();
   return true;
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// The journeys
+
+/** Picks the group of school: its journey is the one the game shows from now on. Nothing is thrown away. */
+export function chooseGroup(group: Group): void {
+  journey.value = withGroup(journey.value, group);
+  void getStore()?.set('journeys', journey.value);
+}
+
+/** The page of a journey that was left half done, if there is one: its place offers to carry on with it. */
+export const openTrip = (): string | null => {
+  const s = active === 'trip' ? session.value : left.trip;
+  return s && !s.finished ? s.page.id : null;
+};

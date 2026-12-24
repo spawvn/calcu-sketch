@@ -52,7 +52,7 @@ import { createRng, type Rng, type RngSnapshot, restoreRng } from './rng';
 import { same } from './skills/num';
 import { skillOf } from './skills/registry';
 import { recordSkill } from './skills/state';
-import type { Model, Say } from './skills/types';
+import type { Model, Say, Slip } from './skills/types';
 import { assumedAnswerMs, TIMING } from './timing';
 import { TUNING } from './tuning';
 
@@ -201,6 +201,8 @@ export interface StepView {
   skill: SkillView | null;
   /** Digits the box takes behind the comma. */
   places: number;
+  /** The sum has decimals in it: the numpad shows its comma, whatever the answer turns out to be. */
+  comma: boolean;
   /** For a split multiplication or a ladder: the numbers typed so far. */
   values: number[];
   /** The main sum while a small step is being typed. */
@@ -226,8 +228,10 @@ export interface SkillView {
   hint: Say | null;
   /** Where the number of the step in hand goes in the picture. */
   slot: string | null;
-  /** The slots of the steps that are done, in order: the numbers typed for them are in `values`. */
-  filled: (string | null)[];
+  /** The slots of all the steps, in order: the numbers typed for the ones that are done are in `values`. */
+  slots: (string | null)[];
+  /** Wrong numbers the step in hand knows by name, and what Stip says about each. */
+  slips: Slip[];
   /** Which step this is, from 0, and how many the exercise has. */
   at: number;
   steps: number;
@@ -382,7 +386,8 @@ export function currentView(session: PageSession): StepView | null {
           ask: sk.step.ask,
           hint: sk.step.hint.say,
           slot: sk.step.slot,
-          filled: sk.exercise.steps.slice(0, a.problem.at).map((x) => x.slot),
+          slots: sk.exercise.steps.map((x) => x.slot),
+          slips: sk.step.slips,
           at: a.problem.at,
           steps: sk.exercise.steps.length,
         }
@@ -410,6 +415,9 @@ export function currentView(session: PageSession): StepView | null {
     division: divisionScene(a.problem),
     skill,
     places: small ? (Number.isInteger(small.expected) ? 0 : step.places) : step.places,
+    comma:
+      step.places > 0 ||
+      (spec.kind === 'skill' && [...step.tokens, ...(small?.tokens ?? [])].some((tk) => /\d,\d/.test(tk))),
     values: a.problem.values.slice(),
     parent: small ? step.tokens : null,
     small: a.small && small ? { index: a.small.at, count: a.small.steps.length, move: a.small.move } : null,

@@ -17,7 +17,7 @@ import {
   view,
 } from '../app/game';
 import { saveDrawing, settings } from '../app/services';
-import { addToLine, newPage as newTalkPage, readingMs, say, sayFresh, sayText } from '../app/talk';
+import { addToLine, newPage as newTalkPage, readingMs, say, sayAs, sayFresh, sayText } from '../app/talk';
 import { firstSplitSize, opensAtCeiling } from '../core/builder';
 import type { ErrorType } from '../core/errors';
 import { ladderRungs } from '../core/generate';
@@ -28,6 +28,8 @@ import { highestLevelPlayed } from '../core/learner';
 import type { PageDef } from '../core/pages';
 import { createRng } from '../core/rng';
 import type { StepView } from '../core/session';
+import { hasBox, readFrac, same } from '../core/skills/num';
+import type { Say } from '../core/skills/types';
 import { TUNING } from '../core/tuning';
 import { FrameCache, Living } from '../draw/living';
 import { type Drawing, mainColour, PALETTE } from '../draw/model';
@@ -37,9 +39,10 @@ import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
-import { type Key, t, tableOf } from '../i18n';
+import { type Key, t, tableOf, tSay } from '../i18n';
 import { type CutHooks, CutView } from '../mechanics/cut';
 import { LadderView } from '../mechanics/ladder';
+import { ModelView } from '../mechanics/model';
 import { drawStrip } from '../mechanics/props';
 import { type ShareHooks, ShareView } from '../mechanics/share';
 import { SplitView } from '../mechanics/split';
@@ -215,11 +218,32 @@ function anchorRows(move: HintMove, rows: number): number {
   return 0;
 }
 
+/** A number as the player types it: with a comma, without dots. */
+export const typedText = (n: number): string => String(n).replace('.', ',');
+
+/** A token of a sum as plain text: a fraction as 3/4, a word in the language of the game. */
+function tokenText(tk: string, answer: string): string {
+  const f = readFrac(tk);
+  if (f) {
+    const part = (s: string) => (s === '?' ? answer : s === '_' ? '…' : s);
+    return `${f.whole !== null ? `${part(f.whole)} ` : ''}${part(f.n)}/${part(f.d)}`;
+  }
+  if (tk.startsWith('w:')) return t(tk.slice(2) as Key);
+  return tk === '?' ? answer : tk;
+}
+
 /** The sum of a step as text, with the given number where the answer goes. */
 export function sumText(tokens: readonly string[], answer: number | string): string {
-  return tokens.includes('?')
-    ? tokens.map((tk) => (tk === '?' ? String(answer) : tk)).join(' ')
-    : `${tokens.join(' ')} = ${answer}`;
+  const a = typeof answer === 'number' ? typedText(answer) : answer;
+  const text = tokens.map((tk) => tokenText(tk, a)).join(' ');
+  return tokens.some(hasBox) ? text : `${text} = ${a}`;
+}
+
+/** Says a line the maths core made (a skill's story, question, hint or slip). Returns the words. */
+function tell(line: Say): string {
+  const text = tSay(line);
+  void sayText(text);
+  return text;
 }
 
 const CONFETTI = [C.coral, C.yellow, C.green, C.blue, C.violet, C.pink] as const;
@@ -288,7 +312,9 @@ export class PlayScene implements Scene {
   /** Cut & Share for small numbers: a pile shared out to boats. */
   share: ShareView;
   /** Which verb the sum in hand uses. */
-  private mech: 'stamp' | 'share' | 'split' | 'ladder' | 'cut' = 'stamp';
+  private mech: 'stamp' | 'share' | 'split' | 'ladder' | 'cut' | 'model' = 'stamp';
+  /** The picture of a skill's exercise: a sheet with its story and its strip, table or number line. */
+  private model = new ModelView(AREA, tSay);
   /** Cut & Share in full: the food, its chunks, the plates and the written layout. */
   private cut: CutView;
   /** The stage, for a thump the whole page feels. */
@@ -570,6 +596,27 @@ export class PlayScene implements Scene {
     this.strip = null;
     this.pendingStep = false;
     const kind = v?.problem.slice(0, v.problem.indexOf(':'));
+    if (v?.skill) {
+      // an exercise of a skill: its sheet comes onto the page, with the numbers typed so far in their places
+      this.stamp.clear();
+      this.share.clear();
+      this.split.clear();
+      this.ladder.clear();
+      this.cut.clear();
+      this.mech = 'model';
+      const sk = v.skill;
+      this.model.setup({
+        model: sk.model,
+        story: sk.story ? tSay(sk.story) : null,
+        slots: sk.slots,
+        values: v.values,
+        at: sk.at,
+      });
+      if (this.scope && sk.at === 0) void this.model.enter(this.scope);
+      this.promptStep(v);
+      return;
+    }
+    this.model.clear();
     if (v?.division) {
       // something too big to share out in one go: it is cut first
       this.stamp.clear();
@@ -732,6 +779,16 @@ export class PlayScene implements Scene {
 
   /** What Stip says about the step in hand of a split multiplication or a ladder. */
   private promptStep(v: StepView): void {
+    if (this.mech === 'model') {
+      const sk = v.skill;
+      if (!sk || v.step === 'small') return;
+      // The story stays on the sheet. The bubble has what this step asks; the voice reads the story first.
+      const story = sk.at === 0 && sk.story ? tSay(sk.story) : '';
+      const ask = sk.ask ? tSay(sk.ask) : '';
+      if (ask) sayAs(ask, story ? `${story} ${ask}` : ask);
+      else if (story) sayAs(story, story);
+      return;
+    }
     if (this.mech === 'cut' && v.division) {
       const d = v.division;
       const y = d.divisor;
@@ -810,6 +867,14 @@ export class PlayScene implements Scene {
    * next step, so the picture stays.
    */
   private async stepDone(step: string, value: number, scope: Scope): Promise<boolean> {
+    if (this.mech === 'model') {
+      const sk = this.card.peek()?.skill;
+      // a small sum of Stip's has no place in the picture: only a step of the exercise lands there
+      if (!sk || step !== 'skill') return false;
+      this.hint.value = null;
+      if (await this.model.land(scope, sk.at, value)) await scope.wait(220);
+      return sk.at < sk.steps - 1;
+    }
     if (this.mech === 'split') {
       if (step === 'total') {
         await this.split.playTotal(scope, value);
@@ -833,6 +898,7 @@ export class PlayScene implements Scene {
     this.refresh();
     const v = this.card.peek();
     if (this.mech === 'cut' && v?.division) this.syncCut(v);
+    if (this.mech === 'model' && v?.skill) this.model.point(v.skill.at);
     if (v) this.promptStep(v);
   }
 
@@ -849,8 +915,21 @@ export class PlayScene implements Scene {
     const v = this.card.peek();
     if (this.busy.peek() || !v) return;
     this.pulse.value = false;
-    if (this.typed.peek().length >= v.maxDigits) return;
-    this.typed.value = this.typed.peek() + String(d);
+    const text = this.typed.peek();
+    if (text.replace(',', '').length >= v.maxDigits) return;
+    // behind the comma: as many digits as the answer can have
+    if (text.includes(',') && text.length - text.indexOf(',') > Math.max(v.places, 2)) return;
+    this.typed.value = text + String(d);
+    sfx('key');
+  }
+
+  /** The comma of a decimal: once, and never as the first thing in the box. */
+  comma(): void {
+    const v = this.card.peek();
+    if (this.busy.peek() || !v?.comma) return;
+    const text = this.typed.peek();
+    if (text.includes(',')) return;
+    this.typed.value = text === '' ? '0,' : `${text},`;
     sfx('key');
   }
 
@@ -865,7 +944,7 @@ export class PlayScene implements Scene {
     if (this.busy.peek() || !v) return;
     const text = this.typed.peek();
     if (text === '' && !v.shown) return;
-    const typed = text === '' ? v.expected : Number(text);
+    const typed = text === '' ? v.expected : Number(text.replace(',', '.'));
     this.pulse.value = false;
     void this.play(giveAnswer(typed, PlayScene.answerMs ?? awakeNow() - this.shownAt));
   }
@@ -954,7 +1033,7 @@ export class PlayScene implements Scene {
         sfx('right');
         const pictured = this.pictured;
         const cutting = this.mech === 'cut';
-        const longer = this.mech === 'split' || this.mech === 'ladder';
+        const longer = this.mech === 'split' || this.mech === 'ladder' || this.mech === 'model';
         const stays = cutting || (longer ? await this.stepDone(e.step, e.typed, scope) : false);
         if (cutting) this.pendingStep = true;
         if (pictured && !longer && !cutting) await this.actRight(scope);
@@ -1069,6 +1148,16 @@ export class PlayScene implements Scene {
           this.mood.value = 'happy';
           break;
         }
+        if (this.mech === 'model') {
+          // a wrong number the exercise knows by name gets its own line; any other gets a nudge
+          this.shake.value++;
+          const named = e.step === 'skill' ? v?.skill?.slips.find((s) => same(s.typed, e.typed)) : undefined;
+          const text = named ? tell(named.say) : say('play.wrong.other');
+          await this.beat(readingMs(text));
+          this.refresh();
+          this.mood.value = 'happy';
+          break;
+        }
         const pictured = this.pictured && e.step === 'fact';
         if (pictured && this.mech === 'share') {
           await this.share.playWrong(scope, e.actOut, e.typed, this.shareHooks);
@@ -1100,6 +1189,17 @@ export class PlayScene implements Scene {
       }
       case 'hint': {
         sfx('hint');
+        if (this.mech === 'model') {
+          // Stip's line for this step, and the first small sum to begin with. The rest of the way is the
+          // player's: what the small sums come to is not given away.
+          const sk = this.card.peek()?.skill;
+          const first = e.steps.length > 1 ? e.steps[0] : undefined;
+          this.hint.value = first ? [sumText(first.tokens, '?')] : null;
+          if (sk?.hint) tell(sk.hint);
+          else say(first ? 'play.hint.lead' : 'play.hint.plain');
+          this.refresh();
+          break;
+        }
         const last = e.steps.length - 1;
         const lines = e.steps.map((s, i) => sumText(s.tokens, i < last ? s.expected : '?'));
         this.hint.value = lines.length ? lines : null;
@@ -1132,7 +1232,7 @@ export class PlayScene implements Scene {
       case 'smallShown': {
         const v = this.card.peek();
         const text = sumText(v?.tokens ?? [], e.expected);
-        this.typed.value = String(e.expected);
+        this.typed.value = typedText(e.expected);
         void sayText(text);
         await this.beat(readingMs(text) + 500);
         this.refresh();
@@ -1146,15 +1246,18 @@ export class PlayScene implements Scene {
       case 'shown': {
         this.refresh();
         const v = this.card.peek();
-        const text = say('play.shown', { sum: sumText(v?.tokens ?? [], e.expected), answer: e.expected });
+        const text = say('play.shown', {
+          sum: sumText(v?.tokens ?? [], e.expected),
+          answer: typedText(e.expected),
+        });
         if (this.pictured && (this.mech === 'stamp' || this.mech === 'share')) await this.actRight(scope);
         else await this.beat(readingMs(text) * 0.5);
         break;
       }
       case 'completed': {
-        this.typed.value = String(e.written);
+        this.typed.value = typedText(e.written);
         this.verdict.value = 'right';
-        const longer = this.mech === 'split' || this.mech === 'ladder';
+        const longer = this.mech === 'split' || this.mech === 'ladder' || this.mech === 'model';
         if (this.mech === 'cut') this.pendingStep = true;
         else if (longer && (await this.stepDone(e.step, e.written, scope))) this.nextStep();
         else if (this.pictured) await this.actLeave(scope, true);
@@ -1206,6 +1309,7 @@ export class PlayScene implements Scene {
     this.split.clear();
     this.ladder.clear();
     this.cut.clear();
+    this.model.clear();
     this.strip = null;
     this.mech = 'stamp';
     this.mood.value = 'wow';
@@ -1241,6 +1345,7 @@ export class PlayScene implements Scene {
     if (this.mech === 'split') return !this.split.empty;
     if (this.mech === 'ladder') return !this.ladder.empty;
     if (this.mech === 'cut') return !this.cut.empty;
+    if (this.mech === 'model') return !this.model.empty;
     return !this.stamp.empty;
   }
 
@@ -1254,6 +1359,8 @@ export class PlayScene implements Scene {
     if (this.mech === 'share') return this.share.leave(scope, happy);
     if (this.mech === 'split') return this.split.leave(scope);
     if (this.mech === 'ladder') return this.ladder.leave(scope);
+    // the finished picture is looked at for a moment before the sheet goes
+    if (this.mech === 'model') return scope.wait(700).then(() => this.model.leave(scope));
     return happy ? this.stamp.runOff(scope) : this.stamp.walkOff(scope);
   }
 
@@ -1506,6 +1613,7 @@ export class PlayScene implements Scene {
     this.share.update(dt);
     this.split.update(dt);
     this.cut.update(dt);
+    this.model.update(dt);
     this.hero?.update(dt);
     this.helper.update(dt);
     this.sleeper?.update(dt);
@@ -1581,6 +1689,7 @@ export class PlayScene implements Scene {
     this.split.draw(ctx, stage.pagePixelScale);
     this.ladder.draw(ctx);
     this.cut.draw(ctx, stage.pagePixelScale);
+    this.model.draw(ctx);
     if (this.strip && this.mech === 'stamp') drawStrip(ctx, this.strip, AREA.x + AREA.w - 18, AREA.y + 20);
     this.helper.draw(ctx, stage.pagePixelScale);
     this.hero?.draw(ctx, stage.pagePixelScale);

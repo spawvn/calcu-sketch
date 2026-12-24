@@ -92,7 +92,15 @@ export function readable(kv: Record<string, unknown>): boolean {
   const versioned = (v: unknown) => absent(v) || (isRecord(v) && v.v === 1);
   if (!absent(kv.settings) && !isRecord(kv.settings)) return false;
   if (!absent(kv.learner) && !isRecord(kv.learner)) return false;
-  return versioned(kv.story) && versioned(kv.session) && versioned(kv.side) && versioned(kv.leftovers);
+  return (
+    versioned(kv.story) &&
+    versioned(kv.session) &&
+    versioned(kv.side) &&
+    versioned(kv.leftovers) &&
+    // the journeys of groups 6 to 8 and their open page: absent in every save from before there were groups
+    versioned(kv.journeys) &&
+    versioned(kv.trip)
+  );
 }
 
 /** Reads the text of a backup file. */

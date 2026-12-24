@@ -5,6 +5,7 @@ export const en = {
   'app.name': 'Calcu-Sketch',
   'numpad.delete': 'Delete',
   'numpad.ok': 'OK',
+  'numpad.comma': 'comma',
   'cover.hello': "Psst! Down here. I'm Dot. Which door shall we take?",
   'cover.soon': 'That door is still being painted. Try the other one!',
   'cover.adventure': 'The adventure',
