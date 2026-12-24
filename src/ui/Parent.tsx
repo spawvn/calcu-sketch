@@ -15,10 +15,13 @@ import {
   previewBackup,
   restoreKept,
 } from '../app/backup';
-import { firstScreen, INTRO } from '../app/flow';
+import { firstScreen, INTRO, journeyReleased } from '../app/flow';
 import {
+  chooseGroup,
   focusOn,
+  journey,
   learner,
+  setAllOpen,
   setLeftoversEarly,
   startAgain,
   story,
@@ -39,6 +42,7 @@ import {
 import { layout } from '../app/state';
 import { updateNow } from '../app/update';
 import { chapterReached } from '../core/backpages';
+import { GROUPS } from '../core/journey';
 import type { SaveSummary } from '../core/savefile';
 import type { Stage } from '../engine/stage';
 import { type Key, lang, t } from '../i18n';
@@ -424,6 +428,37 @@ export function Parent({ stage }: { stage: Stage }) {
               </button>
             ))}
           </div>
+
+          {journeyReleased() && (
+            <>
+              <h3 class="num">{t('parent.group.title')}</h3>
+              <div class="prow">
+                {GROUPS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    class={`pbtn ${journey.value.group === g ? 'on' : ''}`}
+                    data-testid={`set-group-${g}`}
+                    aria-pressed={journey.value.group === g}
+                    onClick={() => chooseGroup(g)}
+                  >
+                    {t('group.n', { n: g })}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  class={`pbtn ${journey.value.allOpen ? 'on' : ''}`}
+                  data-testid="set-all-open"
+                  aria-pressed={journey.value.allOpen}
+                  onClick={() => setAllOpen(!journey.value.allOpen)}
+                >
+                  {t('parent.group.open')}
+                </button>
+              </div>
+              <p>{t('parent.group.why')}</p>
+              <p>{t('parent.group.open.why')}</p>
+            </>
+          )}
 
           <h3 class="num">{t('parent.sound')}</h3>
           <div class="prow">

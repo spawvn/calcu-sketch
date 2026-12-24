@@ -476,6 +476,12 @@ export function chooseGroup(group: Group): void {
   void getStore()?.set('journeys', journey.value);
 }
 
+/** The grown-ups page opens every page of the journeys at once, or closes them again behind the one before. */
+export function setAllOpen(on: boolean): void {
+  journey.value = { ...journey.value, allOpen: on };
+  void getStore()?.set('journeys', journey.value);
+}
+
 /** The page of a journey that was left half done, if there is one: its place offers to carry on with it. */
 export const openTrip = (): string | null => {
   const s = active === 'trip' ? session.value : left.trip;

@@ -34,6 +34,21 @@ const GROUP_FILL: Record<number, string> = { 6: '#fff3b0', 7: '#dfe9fb', 8: '#ff
 export const pageTitle = (page: PageDef): string =>
   page.kind === 'test' ? t('place.test') : t(`title.${page.skills?.own[0]?.skill ?? ''}` as Key);
 
+/**
+ * What the pages of a place are called on its tiles: a skill that has more than one page there gets a number
+ * behind its name ("A percentage of an amount 2").
+ */
+export function pageTitles(pages: readonly PageDef[]): string[] {
+  const titles = pages.map(pageTitle);
+  const seen = new Map<string, number>();
+  return titles.map((title) => {
+    if (titles.filter((x) => x === title).length < 2) return title;
+    const n = (seen.get(title) ?? 0) + 1;
+    seen.set(title, n);
+    return `${title} ${n}`;
+  });
+}
+
 function Badge({ line, size, text }: { line: string; size: number; text?: string }) {
   const sign = text ?? LOOK[line]?.sign ?? '';
   return (
@@ -291,6 +306,7 @@ export function Place({ id, done }: { id: string; done?: string }) {
       ? t(st.finished || doneNo === place.pages.length ? 'place.done.last' : 'place.done', { n: doneNo })
       : t(st.finished ? 'place.hello.all' : 'place.hello');
   const side = land ? Math.min(l.panel.w - 40, 240) : 170;
+  const titles = pageTitles(place.pages);
   return (
     <>
       <div
@@ -306,7 +322,7 @@ export function Place({ id, done }: { id: string; done?: string }) {
           {place.pages.map((p, i) => {
             const can = pageOpen(place, state, p.id);
             const mark = state.done[p.id];
-            const title = pageTitle(p);
+            const title = titles[i] ?? pageTitle(p);
             return (
               <SkButton
                 key={p.id}

@@ -391,8 +391,16 @@ export async function untilReady(page: Page): Promise<Awaited<ReturnType<typeof 
 /** Types a number on the page's numpad and confirms it, the way the keys do. */
 export async function typeAnswer(page: Page, n: number): Promise<void> {
   await page.evaluate((text) => {
-    const s = window.__cs.showing.value?.scene as unknown as { digit(d: number): void; ok(): void };
-    for (const d of text) s.digit(Number(d));
+    const s = window.__cs.showing.value?.scene as unknown as {
+      digit(d: number): void;
+      comma(): void;
+      ok(): void;
+    };
+    // a decimal is typed with the comma key
+    for (const d of text) {
+      if (d === '.') s.comma();
+      else s.digit(Number(d));
+    }
     s.ok();
   }, String(n));
 }

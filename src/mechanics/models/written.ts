@@ -322,7 +322,7 @@ export const paintWritten: Painter<WrittenModel> = (ctx, m, area, state) => {
       : m.rows.length + m.lines.length + 1;
   const s = Math.max(
     30,
-    Math.min(56, (area.h - 16) / (rows + (m.digits > 0 ? 0.2 : 0)), (area.w - 260) / (cols + 2)),
+    Math.min(72, (area.h - 16) / (rows + (m.digits > 0 ? 0.2 : 0)), (area.w - 260) / (cols + 2)),
   );
   const beside = !dividing && m.lines.some((l) => l.beside) ? 150 : 0;
   const w = cols * s;
