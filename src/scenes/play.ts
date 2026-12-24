@@ -235,7 +235,11 @@ function tokenText(tk: string, answer: string): string {
 /** The sum of a step as text, with the given number where the answer goes. */
 export function sumText(tokens: readonly string[], answer: number | string): string {
   const a = typeof answer === 'number' ? typedText(answer) : answer;
-  const text = tokens.map((tk) => tokenText(tk, a)).join(' ');
+  // a percent sign stands against its number
+  const text = tokens
+    .map((tk) => tokenText(tk, a))
+    .join(' ')
+    .replace(/ %/g, '%');
   return tokens.some(hasBox) ? text : `${text} = ${a}`;
 }
 

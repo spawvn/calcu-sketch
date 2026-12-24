@@ -253,7 +253,8 @@ function SumLine({ v, box }: { v: StepView; box: preact.ComponentChildren }) {
         ) : tk.startsWith('f:') ? (
           <Frac key={`f${i}`} tk={tk} box={box} />
         ) : (
-          <span key={`t${i}`}>{tk} </span>
+          // a percent sign stands against its number
+          <span key={`t${i}`}>{v.tokens[i + 1] === '%' ? tk : `${tk} `}</span>
         ),
       )}
       {!asked && (
