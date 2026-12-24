@@ -95,6 +95,24 @@ describe('a line as the voice says it', () => {
     expect(spoken("m'n melk in de emmer, 5 ml en 3 dl", 'nl')).toBe("m'n melk in de emmer, 5 ml en 3 dl");
   });
 
+  it('keeps fractions that stand side by side apart, and a date or a longer run of slashes as it is', () => {
+    expect(spoken('1/2 1/4 3/4', 'nl')).toBe('een half 1 4e 3 4e');
+    expect(spoken('(1/2)', 'nl')).toBe('(een half)');
+    expect(spoken('2 1/2 en 3 1/4', 'nl')).toBe('2 en een half en 3 en 1 4e');
+    expect(spoken('op 24/12/2026', 'nl')).toBe('op 24/12/2026');
+    expect(spoken('5 m, 12 m en 2 l', 'nl')).toBe('5 meter, 12 meter en 2 liter');
+    expect(spoken('1.250.000 and 2.500', 'en')).toBe('1250000 and 2500');
+  });
+
+  it('has no pattern that looks behind itself, which an older iPad cannot read', async () => {
+    const { readFileSync } = await import('node:fs');
+    const code = readFileSync(new URL('../../src/i18n/spoken.ts', import.meta.url), 'utf8')
+      .split('\n')
+      .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+      .join('\n');
+    expect(code).not.toMatch(/\(\?<[=!]/);
+  });
+
   it('leaves what the voices read well', () => {
     for (const line of ['6 × 7', '25% van 80', '0,68 × 8,3', '902 + 2153', 'Goed zo!']) {
       expect(spoken(line, 'nl')).toBe(line);

@@ -21,6 +21,14 @@ export interface SpeakOptions {
   volume?: number;
 }
 
+/**
+ * In place of a voice's name: the game names the language and nothing more, and the device takes its own
+ * voice for it. A web app is only offered the small voices that come with the device; a better one that was
+ * downloaded in the device's settings is not on the list, so it cannot be asked for by name. Whether the
+ * device then speaks with that better voice is for a real iPad to show: a trial, behind `?debug`.
+ */
+export const DEVICE_VOICE = '@device';
+
 const synth = (): SpeechSynthesis | null =>
   typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
 
@@ -164,7 +172,7 @@ export function speak(text: string, o: SpeakOptions): Promise<SpokenEnd> {
     }, 300);
     try {
       const u = new SpeechSynthesisUtterance(text);
-      const voice = pickVoice(o.lang, o.voiceName);
+      const voice = o.voiceName === DEVICE_VOICE ? null : pickVoice(o.lang, o.voiceName);
       if (voice) {
         u.voice = voice;
         u.lang = voice.lang;

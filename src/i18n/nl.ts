@@ -346,6 +346,9 @@ export const nl: Record<Key, string> = {
     'Muziek: een zacht deuntje dat er met elke teruggewonnen kleur een instrument bij krijgt. De computer heeft het gemaakt en geen mens heeft het nog gehoord: daarom staat het uit tot iemand het hier aanzet.',
   'parent.sound.which': 'Stem',
   'parent.sound.auto': 'Gekozen door het spel',
+  'parent.sound.device': 'Gekozen door dit apparaat (proef)',
+  'parent.sound.device.why':
+    'Een proef: het spel geeft alleen de taal door en het apparaat kiest zelf de stem. Op een iPad kies je die in Instellingen, bij Toegankelijkheid, Gesproken materiaal, Stemmen. Daar is ook een betere stem te downloaden. Tik daarna hieronder op de spraaktest en luister of de stem anders klinkt.',
   'pages.wake': 'Tot leven wekken',
   'pages.alive': 'Leeft!',
   'pages.story': 'Getekend voor je avontuur',

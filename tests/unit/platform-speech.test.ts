@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { longestMs, speak, spokenMs, stopSpeaking } from '../../src/platform/speech';
+import { DEVICE_VOICE, longestMs, speak, spokenMs, stopSpeaking } from '../../src/platform/speech';
 
 /** A voice as the browser offers it, with its ends in the test's hands. */
 class Utterance {
   onend: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  voice = null;
+  voice: { name: string; lang: string } | null = null;
   lang = '';
   pitch = 1;
   rate = 1;
@@ -18,7 +18,10 @@ const voiceBox = {
   paused: false,
   given: [] as Utterance[],
   cancelled: 0,
-  getVoices: () => [],
+  voices: [] as { name: string; lang: string }[],
+  getVoices() {
+    return this.voices;
+  },
   speak(u: Utterance) {
     this.given.push(u);
     this.speaking = true;
@@ -57,6 +60,7 @@ describe('the end of a spoken line', () => {
     voiceBox.speaking = false;
     voiceBox.pending = false;
     voiceBox.cancelled = 0;
+    voiceBox.voices = [];
     vi.stubGlobal('window', { speechSynthesis: voiceBox });
     vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
   });
@@ -106,6 +110,23 @@ describe('the end of a spoken line', () => {
     expect(end.how).toBeNull();
     await vi.advanceTimersByTimeAsync(600);
     expect(end.how).toBe('silent');
+  });
+
+  it('names a voice of the list, or only the language when the device is to choose', () => {
+    voiceBox.voices = [
+      { name: 'Ellen', lang: 'nl-BE' },
+      { name: 'Xander', lang: 'nl-NL' },
+    ];
+    void speak('Goed zo!', { lang: 'nl' });
+    void speak('Goed zo!', { lang: 'nl', voiceName: 'Ellen' });
+    void speak('Goed zo!', { lang: 'nl', voiceName: DEVICE_VOICE });
+    void speak('Well done!', { lang: 'en', voiceName: DEVICE_VOICE });
+    expect(voiceBox.given.map((u) => [u.voice?.name ?? null, u.lang])).toEqual([
+      ['Xander', 'nl-NL'],
+      ['Ellen', 'nl-BE'],
+      [null, 'nl-NL'],
+      [null, 'en-GB'],
+    ]);
   });
 
   it('is not waited for past the longest a line can need', async () => {
