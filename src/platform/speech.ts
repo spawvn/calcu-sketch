@@ -80,11 +80,47 @@ export async function hasVoice(lang: string): Promise<boolean> {
   return pickVoice(lang) !== null;
 }
 
+/** How a line ended: said to its end, cut off, or one of the ways a voice can fail. */
+export type SpokenEnd =
+  /** the voice reported the end of the line */
+  | 'said'
+  /** something else was said, or the voice was stopped */
+  | 'cut'
+  /** the voice reported that it could not say the line */
+  | 'failed'
+  /** no end was reported, but the voice had fallen silent */
+  | 'silent'
+  /** no end was reported and the voice still claimed to be speaking: the longest wait was over */
+  | 'late'
+  /** there is no voice here, or nothing to say */
+  | 'none';
+
+/**
+ * About how long a voice needs for a line, in milliseconds, on the long side. A number takes far longer to say
+ * than to read ("156" is "honderdzesenvijftig"), and so does a sign between numbers; every stop is a pause.
+ * Measured: the simulated iPad reads a plain line of 52 letters in 4.2 seconds at Stip's pace, and the same
+ * Dutch voice on a Mac takes 3.3 seconds over "156 : 4 = 39", which is twelve signs.
+ */
+export function spokenMs(text: string, rate = 1): number {
+  const count = (re: RegExp): number => text.match(re)?.length ?? 0;
+  const ms =
+    300 + text.length * 75 + count(/\d/g) * 330 + count(/[:×=+\-−€%/]/g) * 550 + count(/[.!?,;]/g) * 350;
+  return ms / Math.min(2, Math.max(0.4, rate));
+}
+
+/** The longest a line is waited for: well past what it should need, for a voice that never reports its end. */
+export const longestMs = (text: string, rate = 1): number => 1500 + spokenMs(text, rate) * 1.5;
+
 let token = 0;
+/** Ends the wait for the line that is being said. */
+let cutShort: (() => void) | null = null;
+/** The lines being said. They are held here because a browser can drop an utterance nobody holds, and its end with it. */
+const held = new Set<SpeechSynthesisUtterance>();
 
 /** Stops whatever is being said. */
 export function stopSpeaking(): void {
   token++;
+  cutShort?.();
   try {
     synth()?.cancel();
   } catch {
@@ -93,24 +129,39 @@ export function stopSpeaking(): void {
 }
 
 /**
- * Says a line. Resolves when it is over, was cut off, or could not be said at all; it never rejects.
- * The first call must come from a tap, or the browser stays silent (the title screen provides that tap).
+ * Says a line. Resolves when it is over, was cut off, or could not be said at all, with which of those it
+ * was; it never rejects. The first call must come from a tap, or the browser stays silent (the title screen
+ * provides that tap).
  */
-export function speak(text: string, o: SpeakOptions): Promise<void> {
+export function speak(text: string, o: SpeakOptions): Promise<SpokenEnd> {
   const s = synth();
-  if (!s || !text.trim()) return Promise.resolve();
+  if (!s || !text.trim()) return Promise.resolve('none');
   stopSpeaking();
   const mine = token;
   return new Promise((resolve) => {
     let done = false;
-    const finish = () => {
+    let quiet = 0;
+    let said: SpeechSynthesisUtterance | null = null;
+    const finish = (how: SpokenEnd) => {
       if (done) return;
       done = true;
       clearTimeout(guard);
-      resolve();
+      clearInterval(watch);
+      if (cutShort === cut) cutShort = null;
+      if (said) held.delete(said);
+      resolve(how);
     };
+    const cut = () => finish('cut');
+    cutShort = cut;
     // A line that never reports its end must not hold the game up.
-    const guard = setTimeout(finish, 2500 + text.length * 140);
+    const guard = setTimeout(() => finish('late'), longestMs(text, o.rate ?? 1));
+    // Nor must a voice that fell silent without a word: twice in a row neither speaking nor about to.
+    const startedAt = Date.now();
+    const watch = setInterval(() => {
+      if (Date.now() - startedAt < 1000) return;
+      quiet = s.speaking || s.pending ? 0 : quiet + 1;
+      if (quiet >= 2) finish('silent');
+    }, 300);
     try {
       const u = new SpeechSynthesisUtterance(text);
       const voice = pickVoice(o.lang, o.voiceName);
@@ -123,17 +174,15 @@ export function speak(text: string, o: SpeakOptions): Promise<void> {
       u.pitch = o.pitch ?? 1;
       u.rate = o.rate ?? 1;
       u.volume = o.volume ?? 1;
-      u.onend = finish;
-      u.onerror = finish;
-      if (mine !== token) {
-        finish();
-        return;
-      }
+      u.onend = () => finish(mine === token ? 'said' : 'cut');
+      u.onerror = () => finish(mine === token ? 'failed' : 'cut');
+      said = u;
+      held.add(u);
       s.speak(u);
       // Safari sometimes leaves the queue paused after the app comes back from the background.
       if (s.paused) s.resume();
     } catch {
-      finish();
+      finish('failed');
     }
   });
 }

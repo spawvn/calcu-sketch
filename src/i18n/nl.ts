@@ -106,6 +106,14 @@ export const nl: Record<Key, string> = {
   'parent.about.update': 'Nu bijwerken',
   'parent.about.speech': 'Spraaktest',
   'parent.about.speech.line': 'Psst! Hier beneden. Zes keer zeven is tweeënveertig.',
+  'parent.about.speech.said': 'De stem las de zin voor in {s} seconden en meldde zelf dat ze klaar was.',
+  'parent.about.speech.silent':
+    'De stem meldde niet dat ze klaar was. Het spel merkte na {s} seconden dat het stil was.',
+  'parent.about.speech.late':
+    'De stem meldde niet dat ze klaar was. Het spel wachtte {s} seconden en ging toen verder.',
+  'parent.about.speech.failed': 'De stem kon de zin niet voorlezen.',
+  'parent.about.speech.cut': 'De zin werd afgebroken.',
+  'parent.about.speech.none': 'Hier is geen stem die het spel kan gebruiken.',
   'parent.about.report': 'Apparaatrapport',
   'parent.about.copy': 'Rapport kopiëren',
   'parent.about.copied': 'Gekopieerd.',

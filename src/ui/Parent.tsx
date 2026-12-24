@@ -100,6 +100,8 @@ export function Parent({ stage }: { stage: Stage }) {
   const p = l.panel;
   const land = l.orientation === 'landscape';
   const [note, setNote] = useState('');
+  /** How the speech test ended. */
+  const [spoke, setSpoke] = useState('');
   /** What a story switch did: said beside the switches, far below the backups. */
   const [storyNote, setStoryNote] = useState('');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -651,14 +653,25 @@ export function Parent({ stage }: { stage: Stage }) {
             type="button"
             class="pbtn"
             data-testid="about-speech"
-            onClick={() =>
+            onClick={() => {
+              // how the line ended is told too: the game waits for that end before it moves on
+              const from = performance.now();
+              setSpoke('');
               void speak(t('parent.about.speech.line'), {
                 lang: settings.value.lang ?? lang.value,
                 pitch: 1.4,
                 rate: 1.05,
                 voiceName: settings.value.voiceName,
-              })
-            }
+              }).then((how) =>
+                setSpoke(
+                  t(`parent.about.speech.${how}`, {
+                    s: ((performance.now() - from) / 1000)
+                      .toFixed(1)
+                      .replace('.', lang.value === 'nl' ? ',' : '.'),
+                  }),
+                ),
+              );
+            }}
           >
             {t('parent.about.speech')}
           </button>
@@ -678,6 +691,7 @@ export function Parent({ stage }: { stage: Stage }) {
             {t('parent.speed')}
           </button>
         </div>
+        {spoke && <p data-testid="about-speech-result">{spoke}</p>}
         {lastSpeed.value && <p data-testid="speed-last">{speedLine(lastSpeed.value)}</p>}
         <h3 class="num">{t('parent.about.report')}</h3>
         <pre data-testid="about-report">{report}</pre>

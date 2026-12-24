@@ -17,7 +17,19 @@ import {
   view,
 } from '../app/game';
 import { saveDrawing, settings } from '../app/services';
-import { addToLine, newPage as newTalkPage, readingMs, say, sayAs, sayFresh, sayText } from '../app/talk';
+import {
+  addToLine,
+  hush,
+  inTurn,
+  newPage as newTalkPage,
+  readingMs,
+  say,
+  sayAs,
+  sayFresh,
+  sayText,
+  voiceDone,
+  voiceLeftMs,
+} from '../app/talk';
 import { firstSplitSize, opensAtCeiling } from '../core/builder';
 import type { ErrorType } from '../core/errors';
 import { ladderRungs } from '../core/generate';
@@ -332,7 +344,7 @@ export class PlayScene implements Scene {
     feast: () => sfx('pop'),
     // Stip is absurdly proud of his jar: he says so the first time on a page, and now and then after
     jar: (n) => {
-      if (this.jarLines++ % 3 === 0) say('play.jar', { n, total: this.cut.jar });
+      if (this.jarLines++ % 3 === 0) inTurn(() => say('play.jar', { n, total: this.cut.jar }));
     },
   };
   private jarLines = 0;
@@ -548,7 +560,7 @@ export class PlayScene implements Scene {
           ? say('journey.intro.test')
           : // a title that is a question ends its own sentence
             say(/[?!]$/.test(what) ? 'journey.intro.asks' : 'journey.intro', { what });
-      await this.beat(readingMs(text));
+      await this.line(text);
     } else say('play.resume');
     if (events.length) await this.play(events);
     else {
@@ -572,8 +584,12 @@ export class PlayScene implements Scene {
     this.layers?.rebuild(stage);
   }
 
-  /** Time to take something in: it ends by itself, and a tap on the page ends it sooner. */
-  private beat(ms: number): Promise<void> {
+  /**
+   * Time to take something in: it ends by itself, and a tap on the page ends it sooner. With `heard` it also
+   * lasts until the voice has said its line. A voice that never reports its end does not hold the page up:
+   * the wait is over when the longest time the line can need has passed on the stage's clock.
+   */
+  private beat(ms: number, heard = false): Promise<void> {
     const scope = this.scope;
     if (!scope) return Promise.resolve();
     return new Promise((resolve) => {
@@ -585,8 +601,18 @@ export class PlayScene implements Scene {
         resolve();
       };
       this.skip = end;
-      void scope.wait(ms).then(end);
+      if (!heard) {
+        void scope.wait(ms).then(end);
+        return;
+      }
+      void Promise.all([scope.wait(ms), voiceDone()]).then(end);
+      void scope.wait(Math.max(ms, voiceLeftMs())).then(end);
     });
+  }
+
+  /** Time for a line: to read it, and for the voice to say it. What follows would cut Stip off otherwise. */
+  private line(text: string, extraMs = 0): Promise<void> {
+    return this.beat(readingMs(text) + extraMs, true);
   }
 
   private ready(): void {
@@ -596,8 +622,16 @@ export class PlayScene implements Scene {
 
   // ---------- the sum on the page ----------
 
-  /** Puts the step in hand on the page: its picture, and for a new sum what Stip says about it. */
+  /**
+   * Puts the step in hand on the page: its picture, and for a new sum what Stip says about it. The sum is
+   * there at once and can be answered at once; its question is read out when Stip has finished the line
+   * he was on ("Well done!", the page's first words).
+   */
   private showSum(): void {
+    inTurn(() => this.putSum());
+  }
+
+  private putSum(): void {
     const v = view.peek();
     this.card.value = v;
     if (v && this.page.id === 'c5boss') this.climb = Math.max(this.climb, Math.min(CLIMB, v.n - 1));
@@ -910,7 +944,7 @@ export class PlayScene implements Scene {
     const v = this.card.peek();
     if (this.mech === 'cut' && v?.division) this.syncCut(v);
     if (this.mech === 'model' && v?.skill) this.model.point(v.skill.at);
-    if (v) this.promptStep(v);
+    if (v) inTurn(() => this.promptStep(v));
   }
 
   /** The same step again, after something was acted out: the box is empty, the picture stays. */
@@ -957,6 +991,8 @@ export class PlayScene implements Scene {
     if (text === '' && !v.shown) return;
     const typed = text === '' ? v.expected : Number(text.replace(',', '.'));
     this.pulse.value = false;
+    // an answer is given: whatever was still being read out is no longer needed
+    hush();
     void this.play(giveAnswer(typed, PlayScene.answerMs ?? awakeNow() - this.shownAt));
   }
 
@@ -974,6 +1010,8 @@ export class PlayScene implements Scene {
 
   tap(x: number, y: number): void {
     if (this.skip) {
+      // heard enough: the voice stops with the wait
+      hush();
       this.skip();
       return;
     }
@@ -1029,7 +1067,7 @@ export class PlayScene implements Scene {
     );
     if (!tipOffered && !this.towerClimb && !helping && events.some((e) => e.type === 'wrong')) {
       tipOffered = true;
-      addToLine('play.hint.offer');
+      inTurn(() => addToLine('play.hint.offer'));
     }
   }
 
@@ -1073,13 +1111,13 @@ export class PlayScene implements Scene {
       case 'reopened': {
         const text = say('play.reopened');
         this.pendingStep = true;
-        await this.beat(readingMs(text));
+        await this.line(text);
         break;
       }
       case 'chunkReopened': {
         const text = say('play.chunkReopened', { x: e.chunk });
         this.pendingStep = true;
-        await this.beat(readingMs(text));
+        await this.line(text);
         break;
       }
       case 'backToAnswer':
@@ -1152,7 +1190,7 @@ export class PlayScene implements Scene {
             y,
             q: rest?.share ?? 0,
           });
-          await this.beat(readingMs(text));
+          await this.line(text);
           this.refresh();
           const now = this.card.peek();
           if (now) this.syncCut(now);
@@ -1164,7 +1202,7 @@ export class PlayScene implements Scene {
           this.shake.value++;
           const named = e.step === 'skill' ? v?.skill?.slips.find((s) => same(s.typed, e.typed)) : undefined;
           const text = named ? tell(named.say) : say('play.wrong.other');
-          await this.beat(readingMs(text));
+          await this.line(text);
           this.refresh();
           this.mood.value = 'happy';
           break;
@@ -1191,7 +1229,7 @@ export class PlayScene implements Scene {
           x: v?.x ?? 0,
           y: v?.y ?? 0,
         });
-        await this.beat(readingMs(text));
+        await this.line(text);
         if (pictured && this.mech === 'share') await this.share.again(scope);
         else if (pictured) await this.stamp.walkOff(scope);
         this.refresh();
@@ -1245,12 +1283,12 @@ export class PlayScene implements Scene {
         const text = sumText(v?.tokens ?? [], e.expected);
         this.typed.value = typedText(e.expected);
         void sayText(text);
-        await this.beat(readingMs(text) + 500);
+        await this.line(text, 500);
         this.refresh();
         break;
       }
       case 'sumReturns':
-        say('play.sumReturns');
+        inTurn(() => say('play.sumReturns'));
         this.hint.value = null;
         this.refresh();
         break;
@@ -1277,7 +1315,7 @@ export class PlayScene implements Scene {
       }
       case 'easeOff': {
         const text = say('play.easeOff');
-        await this.beat(readingMs(text));
+        await this.line(text);
         break;
       }
       case 'pageFinished':
@@ -1288,7 +1326,7 @@ export class PlayScene implements Scene {
         sfx('tumble');
         await this.towerClimb?.spend(scope, e.left);
         const text = say(e.left > 0 ? 'tower.drop' : 'tower.drop.last', { n: e.left });
-        await this.beat(readingMs(text));
+        await this.line(text);
         break;
       }
       case 'towerEnded':
@@ -1329,14 +1367,16 @@ export class PlayScene implements Scene {
     if (this.foe) await this.tamed(this.foe, scope);
     sfx('win');
     const own = `page.${this.page.id}.done`;
-    say(
-      this.foe
-        ? 'workshop.done'
-        : this.bossLook
-          ? this.bossLook.done
-          : own in tableOf('en')
-            ? (own as Key)
-            : 'play.done',
+    inTurn(() =>
+      say(
+        this.foe
+          ? 'workshop.done'
+          : this.bossLook
+            ? this.bossLook.done
+            : own in tableOf('en')
+              ? (own as Key)
+              : 'play.done',
+      ),
     );
     void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
@@ -1406,8 +1446,11 @@ export class PlayScene implements Scene {
     const height = tower.peek()?.height ?? 0;
     sfx('row', Math.min(8, height % 9));
     await this.towerClimb?.climb(scope, height);
-    if (this.towerBest > 0 && height === this.towerBest + 1) say('tower.record', { n: height });
-    else if (height in TOWER_LINES) say(TOWER_LINES[height] as Key);
+    // behind "Up we go!", not through it
+    inTurn(() => {
+      if (this.towerBest > 0 && height === this.towerBest + 1) say('tower.record', { n: height });
+      else if (height in TOWER_LINES) say(TOWER_LINES[height] as Key);
+    });
   }
 
   /** The drops are used up: the hero floats down under a parachute, and the height reached is told. */
@@ -1424,7 +1467,7 @@ export class PlayScene implements Scene {
     this.mood.value = 'oops';
     sfx('flap');
     const text = say('tower.fall');
-    await Promise.all([this.towerClimb?.fall(scope), this.beat(readingMs(text))]);
+    await Promise.all([this.towerClimb?.fall(scope), this.line(text)]);
     const record = height > this.towerBest;
     this.mood.value = record ? 'wow' : 'happy';
     sfx(record ? 'win' : 'pop');
@@ -1563,14 +1606,14 @@ export class PlayScene implements Scene {
       if (b instanceof Eraser) b.tamed = true;
       const line = say('boss.eraser.wakes');
       await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
-      await this.beat(readingMs(line));
+      await this.line(line);
       return;
     }
     const text = say(this.bossLook?.wakes ?? 'boss.snurk.wakes');
     await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
     b.mood = 'awake';
     if (this.twin) this.twin.mood = 'giggle';
-    await this.beat(readingMs(text));
+    await this.line(text);
     if (this.twin) {
       // they leave together, the hat between them
       const t = this.twin;
