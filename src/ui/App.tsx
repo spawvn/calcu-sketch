@@ -22,6 +22,7 @@ import { DebugPanel } from './DebugPanel';
 import { DebugTools } from './DebugTools';
 import { HomeworkPanel } from './Homework';
 import { Install, Ribbon } from './Install';
+import { GroupPicker, Journey, Place } from './Journey';
 import { Numpad } from './Numpad';
 import { Pages } from './Pages';
 import { Parent, SpeedPanel } from './Parent';
@@ -87,6 +88,9 @@ export function App({ stage }: { stage: Stage }) {
         />
       )}
       {s.name === 'back' && <Back news={s.news} />}
+      {s.name === 'group' && <GroupPicker back={s.back} />}
+      {s.name === 'journey' && <Journey />}
+      {s.name === 'place' && <Place key={s.id} id={s.id} done={s.done} />}
       {s.name === 'club' && <Club scene={sh.scene as ClubScene} />}
       {s.name === 'workshop' && <Workshop tamed={s.tamed} />}
       {s.name === 'homework' && <HomeworkPanel scene={sh.scene as HomeworkScene} />}

@@ -38,9 +38,11 @@ export interface JourneyState {
   chosen: boolean;
   /** Finished pages of every group, by page id. */
   done: Record<string, PageMark>;
+  /** A grown-up opened every page: none waits for the one before it. */
+  allOpen: boolean;
 }
 
-export const newJourney = (): JourneyState => ({ v: 1, group: 6, chosen: false, done: {} });
+export const newJourney = (): JourneyState => ({ v: 1, group: 6, chosen: false, done: {}, allOpen: false });
 
 /** A page of a journey was finished: it counts, and its best result is kept. */
 export function markPage(state: JourneyState, pageId: string, share: number, day: number): JourneyState {
@@ -76,7 +78,7 @@ export function placeStatus(place: PlaceDef, state: JourneyState): PlaceStatus {
 export function pageOpen(place: PlaceDef, state: JourneyState, pageId: string): boolean {
   const at = place.pages.findIndex((p) => p.id === pageId);
   if (at < 0) return false;
-  if (at === 0 || state.done[pageId]) return true;
+  if (at === 0 || state.allOpen || state.done[pageId]) return true;
   const before = place.pages[at - 1];
   return !!before && !!state.done[before.id];
 }
@@ -84,3 +86,11 @@ export function pageOpen(place: PlaceDef, state: JourneyState, pageId: string): 
 /** How a page's stars turned out, as the share that was painted whole: what `markPage` keeps. */
 export const shareOf = (halves: number, planned: number): number =>
   planned > 0 ? Math.max(0, Math.min(1, halves / 2 / planned)) : 0;
+
+/** The stars a finished page shows: one for finishing it, three when nearly every answer was right at once. */
+export const starsOf = (mark: PageMark | undefined): number =>
+  !mark ? 0 : mark.best >= 0.9 ? 3 : mark.best >= 0.6 ? 2 : 1;
+
+/** How many pages of these places are finished. */
+export const pagesDone = (places: readonly PlaceDef[], state: JourneyState): number =>
+  places.reduce((n, p) => n + p.pages.filter((x) => state.done[x.id]).length, 0);

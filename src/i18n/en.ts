@@ -1,4 +1,5 @@
 /** English text. This file defines the keys; nl.ts must have every one of them or the build fails. */
+import { journeyEn } from './journey';
 import { skillsEn } from './skills';
 
 export const en = {
@@ -581,6 +582,7 @@ export const en = {
   'trouble.without': 'Play anyway, without saving',
   'trouble.saved': 'The backup was made.',
   'trouble.notsaved': 'The backup did not work.',
+  ...journeyEn,
   ...skillsEn,
 } as const;
 

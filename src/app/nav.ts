@@ -25,6 +25,12 @@ export type Screen =
   /** The Monster Workshop: draw a monster, pick its size, take it on. `tamed`: the one that was just beaten. */
   | { name: 'workshop'; tamed?: string }
   | { name: 'homework' }
+  /** Which group of school? `back`: where the way back leads, or null the first time, when there is none. */
+  | { name: 'group'; back: 'journey' | 'parent' | null }
+  /** The maths journey of the player's group: its places. */
+  | { name: 'journey' }
+  /** A place of the journey: its pages. `done`: the page that was finished just now. */
+  | { name: 'place'; id: string; done?: string }
   /** The speed test of the grown-ups page: a hundred living drawings for `ms` (ten seconds unless a test asks). */
   | { name: 'speed'; ms?: number }
   | { name: 'lab' }

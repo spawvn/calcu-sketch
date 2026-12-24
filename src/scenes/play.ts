@@ -536,7 +536,12 @@ export class PlayScene implements Scene {
       const there = opensAtCeiling(learner.peek(), this.page);
       if (early in table && size && there) this.toldTo[size] = this.page.ceiling[size];
       const key = early in table && !there ? early : own in table ? own : 'play.intro';
-      const text = say(key as Key);
+      const first = this.page.skills?.own[0];
+      const text = !first
+        ? say(key as Key)
+        : this.page.kind === 'test'
+          ? say('journey.intro.test')
+          : say('journey.intro', { what: t(`title.${first.skill}` as Key) });
       await this.beat(readingMs(text));
     } else say('play.resume');
     if (events.length) await this.play(events);

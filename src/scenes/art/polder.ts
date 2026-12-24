@@ -210,4 +210,13 @@ export const CHAPTER_COLOUR: Record<number, string> = {
   5: C.violet,
   6: C.orange,
   7: C.pink,
+  // the lines of the maths journeys (src/content/journeys.ts)
+  11: '#ffb84d',
+  12: C.blue,
+  13: C.pink,
+  14: C.green,
+  15: C.violet,
+  16: C.red,
+  17: '#2bb3a3',
+  18: C.orange,
 };

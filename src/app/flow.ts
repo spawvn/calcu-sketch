@@ -3,12 +3,24 @@
  * back out of one. Screens ask here instead of deciding for themselves.
  */
 import { pageById } from '../content/curriculum';
+import { placeOfPage, placesOf } from '../content/journeys';
 import { RELEASED } from '../content/release';
+import type { Group, PlaceDef } from '../core/journey';
 import { CHAPTER_6_PAGES, chapter6Open, nextChapter6Page } from '../core/story';
 import { type Drawing, type DrawingKind, isEmpty } from '../draw/model';
 import type { Key } from '../i18n';
 import { TRICKS } from '../scenes/club';
-import { clockNow, endPage, skipPrologue, story, tower, whenPageFinished, whenTowerClimbed } from './game';
+import {
+  chooseGroup,
+  clockNow,
+  endPage,
+  journey,
+  skipPrologue,
+  story,
+  tower,
+  whenPageFinished,
+  whenTowerClimbed,
+} from './game';
 import { go, type MapNews, type Screen, screen } from './nav';
 import { allDrawings, getDrawing, monsters, saveDrawing, settings, updateSettings } from './services';
 import { debugOn } from './state';
@@ -36,6 +48,24 @@ export const INTRO = {
 export const isReleased = (chapter: number): boolean => debugOn || RELEASED.chapters.includes(chapter);
 /** True when a back-page mode is open in this build. */
 export const modeReleased = (mode: string): boolean => debugOn || RELEASED.modes.includes(mode);
+
+/** A line of the maths journeys whose places are open in this build. */
+export const lineReleased = (line: string): boolean => debugOn || RELEASED.lines.includes(line);
+/** The places of a group's journey that this build opens. */
+export const openPlaces = (group: Group): PlaceDef[] => placesOf(group).filter((p) => lineReleased(p.line));
+/** True when the maths journey has anything to show. */
+export const journeyReleased = (): boolean => openPlaces(journey.peek().group).length > 0;
+
+/** The door to the maths journey: the first time, the group is asked. */
+export function openJourney(): void {
+  go(journey.peek().chosen ? { name: 'journey' } : { name: 'group', back: null });
+}
+
+/** A group was picked: its journey is the one that shows. */
+export function pickGroup(group: Group, back: 'journey' | 'parent' | null): void {
+  chooseGroup(group);
+  go(back === 'parent' ? { name: 'parent' } : { name: 'journey' });
+}
 
 /** The creatures learn one more trick, if there is one left. True when they did. */
 function learnTrick(): boolean {
@@ -295,6 +325,12 @@ export function afterPage(id: string): void {
     go({ name: 'back', news: { leftovers: true } });
     return;
   }
+  const place = placeOfPage(id);
+  if (place) {
+    // a page of the maths journey: back to its place, where the next page has opened
+    go({ name: 'place', id: place.id, done: id });
+    return;
+  }
   if (id === 'c5boss') {
     // the story is over: the ending, with everything the player drew
     go({ name: 'scene', id: 'ending' });
@@ -311,7 +347,9 @@ export function afterPage(id: string): void {
 
 /** Leaving a page halfway: it waits on the map. */
 export function leaveToMap(from?: string): void {
-  if (from === 'mini') go({ name: 'pages' });
+  const place = from ? placeOfPage(from) : null;
+  if (place) go({ name: 'place', id: place.id });
+  else if (from === 'mini') go({ name: 'pages' });
   else if (isWorkshopPage(from)) go({ name: 'workshop' });
   else if (from === 'daily' || from === 'tower' || (from && CHAPTER_6_PAGES.includes(from)))
     go({ name: 'back' });
