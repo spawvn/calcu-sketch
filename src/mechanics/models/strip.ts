@@ -91,7 +91,9 @@ function paintLabel(
     const s = b.labelSlot;
     const part = (name: string, n: number): Part =>
       s && state.asked.has(`${s}.${name}`) ? { slot: `${s}.${name}` } : n;
-    fraction(ctx, state, x, y, { n: part('n', coloured), d: part('d', b.parts) }, 36);
+    // the wholes in front, when the bars before this one are whole and the player counts them
+    const whole: Part | undefined = s && state.asked.has(`${s}.w`) ? { slot: `${s}.w` } : undefined;
+    fraction(ctx, state, x, y, { w: whole, n: part('n', coloured), d: part('d', b.parts) }, 36);
     return;
   }
   if (b.label === 'none') return;
@@ -108,11 +110,12 @@ export const paintStrip: Painter<StripModel> = (ctx, m, area: Rect, state) => {
   const over = rowsOf(m.notes.filter((n) => n.side === 'over'));
   const under = rowsOf(m.notes.filter((n) => n.side === 'under'));
   const labelled = m.bars.some((b) => b.label !== 'none');
-  const labelW = labelled ? 120 : 0;
+  const wide = m.bars.some((b) => b.labelSlot !== null && state.asked.has(`${b.labelSlot}.w`));
+  const labelW = labelled ? (wide ? 170 : 120) : 0;
   const barW = Math.min(area.w - 48 - labelW, 700);
   const gap = 26;
   const room = area.h - (over.length + under.length) * ROW - (m.bars.length - 1) * gap - 20;
-  const barH = Math.max(46, Math.min(m.bars.length > 1 ? 74 : 96, room / m.bars.length));
+  const barH = Math.max(46, Math.min(m.bars.length > 1 ? 84 : 112, room / m.bars.length));
   const total = (over.length + under.length) * ROW + m.bars.length * barH + (m.bars.length - 1) * gap;
   const x = area.x + (area.w - barW - labelW) / 2;
   let y = area.y + Math.max(8, (area.h - total) / 2) + over.length * ROW;

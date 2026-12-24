@@ -38,7 +38,8 @@ export const paintLine: Painter<LineModel> = (ctx, m, area, state) => {
 
   if (m.minor > 0) {
     const n = Math.round(span / m.minor);
-    if (n <= 200)
+    // ticks that would run together are left out
+    if ((x1 - x0) / n >= 6)
       for (let i = 0; i <= n; i++)
         line(ctx, X(m.from + i * m.minor), y - 7, X(m.from + i * m.minor), y + 7, { width: 2 });
   }
@@ -96,12 +97,15 @@ export const paintLine: Painter<LineModel> = (ctx, m, area, state) => {
       k.slot !== null &&
       (state.asked.has(k.slot) || ['w', 'n', 'd'].some((p) => state.asked.has(`${k.slot}.${p}`)));
     const fracParts = k.frac && k.slot ? k.frac : null;
+    const typed = k.slot !== null ? state.values[k.slot] : undefined;
     const width = fracParts
       ? 64 + (fracParts.w > 0 ? 34 : 0)
       : asked
-        ? 70
+        ? typed !== undefined
+          ? widthOf(ctx, num(typed), 28, 700) + 12
+          : 70
         : k.label
-          ? widthOf(ctx, k.label.replace(/^f:/, ''), 26, 700) + 10
+          ? widthOf(ctx, k.label.replace(/^f:/, ''), 27, 700) + 12
           : 0;
     let row = rows.findIndex((right) => x - width / 2 > right + 6);
     if (row < 0) row = rows.length;

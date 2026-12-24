@@ -89,9 +89,12 @@ export const paintTable: Painter<TableModel> = (ctx, m, area, state) => {
     const h = Math.min(room, 22 + 16 * cols);
     const top = arc(ctx, xa, xb, y - 8, h, { color: '#3f6fd8' });
     const ty = top.y - 20;
-    if (a.slot && state.asked.has(a.slot)) {
+    const typed = a.slot ? state.values[a.slot] : undefined;
+    if (a.slot && state.asked.has(a.slot) && (typed === undefined || state.pop?.slot === a.slot)) {
       text(ctx, a.op, top.x - 34, ty, { size: 24, weight: 700, color: '#2a4fa8' });
       slot(ctx, state, a.slot, top.x + 12, ty, { size: 24, color: '#2a4fa8' });
-    } else text(ctx, `${a.op} ${fmt(a.by)}`, top.x, ty, { size: 24, weight: 700, color: '#2a4fa8' });
+    } else if (typed !== undefined)
+      text(ctx, `${a.op} ${fmt(typed)}`, top.x, ty, { size: 24, weight: 700, color: '#2a4fa8' });
+    else text(ctx, `${a.op} ${fmt(a.by)}`, top.x, ty, { size: 24, weight: 700, color: '#2a4fa8' });
   }
 };

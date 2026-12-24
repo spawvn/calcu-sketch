@@ -34,6 +34,8 @@ export type Screen =
   /** The speed test of the grown-ups page: a hundred living drawings for `ms` (ten seconds unless a test asks). */
   | { name: 'speed'; ms?: number }
   | { name: 'lab' }
+  /** The pictures of the skills, for looking at them (`?debug&screen=gallery`). */
+  | { name: 'gallery'; only: string | null; from: number; fill: number; seed: number; big: boolean }
   | { name: 'demo' };
 
 /** What just happened in the back pages, for Stip to tell. */

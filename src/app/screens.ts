@@ -11,6 +11,7 @@ import { ClubScene } from '../scenes/club';
 import { CoverScene } from '../scenes/cover';
 import { CUTSCENES, CutScene, type CutsceneDef } from '../scenes/cutscene';
 import { DemoScene } from '../scenes/demo';
+import { GalleryScene } from '../scenes/gallery';
 import { HomeworkScene } from '../scenes/homework';
 import { LabScene } from '../scenes/lab';
 import { MapScene } from '../scenes/map';
@@ -65,6 +66,8 @@ function makeScene(s: Screen): Scene {
       );
     case 'demo':
       return new DemoScene();
+    case 'gallery':
+      return new GalleryScene(s.only, s.from, s.fill, s.seed, s.big);
     case 'play': {
       const helper = own('helper', 'helper');
       const ask = PAGE_DRAWINGS[s.page];

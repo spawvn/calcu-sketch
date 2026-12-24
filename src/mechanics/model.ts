@@ -179,7 +179,7 @@ export class ModelView {
         w: sheet.w - 2 * pad,
         h: sheet.h - 2 * pad - storyH,
       };
-      paint?.(ctx, this.model, inner, state);
+      paint(ctx, this.model, inner, state);
     }
     ctx.restore();
   }
