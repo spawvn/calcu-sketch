@@ -21,7 +21,7 @@ import soundfile as sf
 GOOD = 0.9
 SLOWEST, FASTEST = 5.0, 24.0
 PACK = 1_500_000
-LOUD = 0.07  # the loudness every clip is brought to (root mean square)
+LOUD = 0.09  # the loudness every clip is brought to (root mean square): well above the sound effects
 
 lines = json.load(open(sys.argv[1]))
 lang = lines["lang"]

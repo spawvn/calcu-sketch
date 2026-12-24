@@ -73,7 +73,7 @@ What each script does:
 - **`check.py`** has Whisper write out what it hears in each file and lays that beside the text. A file is right when at least 90% of the letters match and its pace is that of speech. A file that is not right is made again with another seed, up to four times, and the try that matches best is kept. A piece that never comes out right gets no sound file. `--accept` marks a piece a person has looked at and found right.
 - **`pack.py`** trims each clip to its speech, brings all clips to one loudness, stores them as AAC (mono, 24 kHz, about 32 kbit/s) and lays them end to end in the files the game loads.
 
-After a change to the text of the game, steps 1 to 5 make only what is new.
+After a change to the text of the game, steps 1 to 5 make only what is new. `scripts/voice/make.sh nl` runs steps 2 to 4 in one go.
 
 ## What was checked, and what was not
 
