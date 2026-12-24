@@ -105,6 +105,26 @@ test.describe('the maths journey', () => {
     await page.getByTestId('journey-switch').click();
     await page.getByTestId('group-7').click();
     await expect(page.getByTestId('place-percent-sub')).toContainText('1');
+
+    // the page for grown-ups shows it: one page of the percentages with its three stars, and what went well
+    await page.evaluate(() => window.__cs.go({ name: 'parent' }));
+    await expect(page.getByTestId('journey-total')).toContainText(/: 1 .*: 3 /);
+    const row = page.locator(`[data-testid="journey-places"] [data-place="${place.id}"]`);
+    await expect(row).toHaveAttribute('data-status', 'learning');
+    await expect(row).toContainText(`1 van ${place.pages.length}`);
+    await expect(page.locator('[data-testid="journey-places"] [data-status="notStarted"]')).toHaveCount(
+      placesOf(7).length - 1,
+    );
+    // the script answers faster than anyone can read, which the game takes for guessing: the page's own
+    // skill is listed as hard, with how many of its sums were right at once
+    const own = first.skills?.own[0]?.skill;
+    await expect(page.locator(`[data-testid="journey-hard"] [data-skill="${own}"]`)).toContainText(' 0 ');
+    // in another group the page says where else was played
+    await page.getByTestId('set-group-6').click();
+    await expect(page.getByTestId('journey-none')).toBeVisible();
+    await expect(page.getByTestId('journey-other-7')).toContainText('1');
+    await page.getByTestId('set-group-7').click();
+    await expect(page.getByTestId('journey-total')).toBeVisible();
     expect(wrong).toEqual([]);
   });
 

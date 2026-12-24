@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { placesOf } from '../../src/content/journeys';
 import type { LogEntry } from '../../src/core/events';
 import { DIV_FACTS, MUL_FACTS } from '../../src/core/items';
+import { markPage, newJourney, withGroup } from '../../src/core/journey';
 import {
   type FactAnswer,
   type Learner,
@@ -10,11 +12,14 @@ import {
   recordMethodStep,
   recordRemainder,
   recordTens,
+  skillStateOf,
 } from '../../src/core/learner';
 import {
   divisionFactsOf,
   divisionSlips,
   factHistory,
+  journeyProgress,
+  journeySkills,
   SKILLS,
   skillStatus,
   skillStatuses,
@@ -22,6 +27,8 @@ import {
   trickyFacts,
   weekStats,
 } from '../../src/core/parent';
+import { skillOf } from '../../src/core/skills/registry';
+import { recordSkill } from '../../src/core/skills/state';
 import { answersIn, CLOCK, finish, open, wrong } from '../sim/drive';
 
 // Loops over many seeds: quick on a free machine, but they need room on a busy one.
@@ -260,5 +267,88 @@ describe('this week', () => {
       firstRight: 0,
       firstTryRate: null,
     });
+  });
+});
+
+describe('the journeys on the grown-ups page', () => {
+  it('counts pages and stars place by place, for the group that is asked', () => {
+    const places = placesOf(7);
+    const [first, second] = places as [(typeof places)[number], (typeof places)[number]];
+    let state = withGroup(newJourney(), 7);
+    expect(journeyProgress(7, places, state)).toMatchObject({ group: 7, done: 0, stars: 0 });
+    expect(journeyProgress(7, places, state).places.every((p) => p.status === 'notStarted')).toBe(true);
+
+    // a whole place finished with three stars a page, and two pages of the next: one star and two
+    for (const page of first.pages) state = markPage(state, page.id, 1, DAY);
+    state = markPage(state, (second.pages[0] as { id: string }).id, 0.2, DAY);
+    state = markPage(state, (second.pages[1] as { id: string }).id, 0.7, DAY);
+    // a page of another group does not count here
+    const elsewhere = placesOf(8).flatMap((x) => x.pages)[0] as { id: string };
+    state = markPage(state, elsewhere.id, 1, DAY);
+
+    const p = journeyProgress(7, places, state);
+    expect(p.pages).toBe(places.reduce((n, x) => n + x.pages.length, 0));
+    expect(p.done).toBe(first.pages.length + 2);
+    expect(p.stars).toBe(first.pages.length * 3 + 1 + 2);
+    expect(p.places[0]).toMatchObject({
+      place: first.id,
+      line: first.line,
+      done: first.pages.length,
+      pages: first.pages.length,
+      status: 'secure',
+    });
+    expect(p.places[1]).toMatchObject({ done: 2, stars: 3, status: 'learning' });
+    expect(p.places[2]).toMatchObject({ done: 0, stars: 0, status: 'notStarted' });
+    expect(journeyProgress(8, placesOf(8), state)).toMatchObject({ done: 1, stars: 3 });
+  });
+
+  it('names the skills that are hard, going well and still being practised', () => {
+    const l = newLearner();
+    expect(journeySkills(l)).toEqual([]);
+    const play = (id: string, results: boolean[], day: number): void => {
+      const st = skillStateOf(l, id);
+      for (const clean of results) recordSkill(st, skillOf(id), st.rung, clean, 1, day);
+    };
+    play('frac.compare', [true, false, false, true, false, false], DAY - 2);
+    play('num.order', [true, true, true, true, true], DAY - 1);
+    play('pct.of', [true, false, true, true, false, true, true], DAY);
+    play('dec.compare', [false, false], DAY);
+    // most were clean and the last two were not: that moves a skill down a rung, and is not "hard" yet
+    play('num.divis', [true, true, true, true, true, true, false, false], DAY - 3);
+
+    const skills = journeySkills(l);
+    const by = Object.fromEntries(skills.map((s) => [s.skill, s]));
+    expect(by['frac.compare']).toMatchObject({ status: 'hard', clean: 2, outOf: 6 });
+    expect(by['num.order']).toMatchObject({ status: 'well', clean: 5, outOf: 5 });
+    expect(by['pct.of']).toMatchObject({ status: 'practising', clean: 5, outOf: 7 });
+    // two sums say nothing yet
+    expect(by['dec.compare']).toMatchObject({ status: 'practising', outOf: 2 });
+    expect(by['num.divis']).toMatchObject({ status: 'practising', clean: 6, outOf: 8 });
+    // the hard ones first, then what is being practised with what was played last in front, then what goes well
+    expect(skills.map((s) => s.skill)).toEqual([
+      'frac.compare',
+      'dec.compare',
+      'pct.of',
+      'num.divis',
+      'num.order',
+    ]);
+    // where the player is: a level the skill has, with or without its picture
+    for (const s of skills) {
+      expect(s.level).toBeGreaterThanOrEqual(1);
+      expect(s.level).toBeLessThanOrEqual(s.levels);
+      expect(['see', 'half', 'bare']).toContain(s.support);
+    }
+    // five clean sums climb two rungs: level 1 with its picture, level 1 bare, level 2 with its picture
+    expect(by['num.order']).toMatchObject({ level: 2, support: 'see', levels: 3 });
+  });
+
+  it('judges a skill on its last ten sums, and leaves out one this build does not have', () => {
+    const l = newLearner();
+    const st = skillStateOf(l, 'num.order');
+    for (let i = 0; i < 8; i++) recordSkill(st, skillOf('num.order'), st.rung, false, 1, DAY);
+    for (let i = 0; i < 10; i++) recordSkill(st, skillOf('num.order'), st.rung, true, 1, DAY);
+    l.skills['gone.skill'] = { ...skillStateOf(l, 'num.order'), played: 3 };
+    expect(journeySkills(l)).toHaveLength(1);
+    expect(journeySkills(l)[0]).toMatchObject({ skill: 'num.order', status: 'well', clean: 10, outOf: 10 });
   });
 });

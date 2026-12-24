@@ -134,6 +134,24 @@ export const nl: Record<Key, string> = {
   'parent.week.answers': 'Antwoorden: {n}, waarvan {rate}% in één keer goed',
   'parent.week.answers.none': 'Antwoorden: deze week nog geen',
   'parent.week.drawings': 'Tekeningen: {made} gemaakt, waarvan {alive} tot leven gewekt',
+  'parent.journey': 'De rekenreis',
+  'parent.journey.why':
+    'Een bladzijde geeft één ster als ze af is, twee als de meeste antwoorden in één keer goed waren, en drie als bijna alles in één keer goed was.',
+  'parent.journey.none': 'Van de rekenreis van groep {group} is nog geen bladzijde af.',
+  'parent.journey.total':
+    'Groep {group}. Bladzijden af: {done} van de {pages}. Sterren: {stars} van de {max}.',
+  'parent.journey.place': 'bladzijden af: {done} van {pages}',
+  'parent.journey.stars': 'sterren: {stars} van {max}',
+  'parent.journey.status.learning': 'bezig',
+  'parent.journey.status.secure': 'af',
+  'parent.journey.other': 'Ook gespeeld in groep {group}. Bladzijden af: {done}.',
+  'parent.journey.hard': 'Lastig op de rekenreis',
+  'parent.journey.hard.none': 'Op de rekenreis is op dit moment niets lastig.',
+  'parent.journey.hard.why':
+    'Lastig betekent: van de laatste sommen was minder dan de helft in één keer goed, zonder tip.',
+  'parent.journey.skill': '{clean} van de laatste {n} sommen in één keer goed (niveau {level} van {levels})',
+  'parent.journey.well': 'Gaat goed',
+  'parent.journey.practising': 'Aan het oefenen',
   'parent.ladder': 'De leerlijn',
   'parent.ladder.why':
     '"Beheerst" betekent dat het doel is gehaald zonder plaatje: het antwoord komt in één keer, en bij losse sommen ook vlot.',

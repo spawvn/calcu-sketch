@@ -3,8 +3,11 @@
  * answer log. Codes and numbers only: the wording is the screen's.
  */
 import type { AnswerLog, LogEntry } from './events';
-import { DIV_FACTS, divId, MUL_FACTS, mulId } from './items';
+import { DIV_FACTS, divId, MUL_FACTS, mulId, type Support } from './items';
+import { type Group, type JourneyState, type PlaceDef, starsOf } from './journey';
 import { factIsSecure, factOf, isKnown, type Learner, type MethodStep } from './learner';
+import { hasSkill, skillOf } from './skills/registry';
+import { rungsOf } from './skills/state';
 import { TUNING } from './tuning';
 
 /** The learning targets of §2. */
@@ -241,4 +244,116 @@ export function weekStats(log: readonly LogEntry[], today: number): WeekStats {
     firstRight,
     firstTryRate: firstTries > 0 ? firstRight / firstTries : null,
   };
+}
+
+// The journeys
+
+export interface PlaceProgress {
+  place: string;
+  line: string;
+  pages: number;
+  done: number;
+  /** Stars earned on its pages, of three a page. */
+  stars: number;
+  status: 'notStarted' | 'learning' | 'secure';
+}
+
+export interface JourneyProgress {
+  group: Group;
+  places: PlaceProgress[];
+  pages: number;
+  done: number;
+  stars: number;
+}
+
+/** How far a group's journey is: pages finished and stars earned, place by place. */
+export function journeyProgress(
+  group: Group,
+  places: readonly PlaceDef[],
+  state: JourneyState,
+): JourneyProgress {
+  const rows = places.map((p): PlaceProgress => {
+    const marks = p.pages.map((page) => state.done[page.id]);
+    const done = marks.filter(Boolean).length;
+    return {
+      place: p.id,
+      line: p.line,
+      pages: p.pages.length,
+      done,
+      stars: marks.reduce((n, m) => n + starsOf(m), 0),
+      status: done === 0 ? 'notStarted' : done < p.pages.length ? 'learning' : 'secure',
+    };
+  });
+  const sum = (of: (r: PlaceProgress) => number): number => rows.reduce((n, r) => n + of(r), 0);
+  return {
+    group,
+    places: rows,
+    pages: sum((r) => r.pages),
+    done: sum((r) => r.done),
+    stars: sum((r) => r.stars),
+  };
+}
+
+export interface JourneySkill {
+  skill: string;
+  /** 'hard': most of the last sums needed a second try or a tip. 'well': nearly all were right at once. */
+  status: 'hard' | 'practising' | 'well';
+  /** Where the player is on the skill's ladder. */
+  level: number;
+  levels: number;
+  support: Support;
+  /** Of the last sums (ten at most), how many were right at once and without a tip. */
+  clean: number;
+  outOf: number;
+  lastDay: number;
+}
+
+const JOURNEY = {
+  /** The sums a skill is judged on: the last ten. */
+  window: 10,
+  /** Fewer than this says nothing yet. */
+  enough: 3,
+  hardBelow: 0.5,
+  wellFrom: 0.8,
+};
+
+/**
+ * The skills of the journeys that were played, the hard ones first and then the ones played last. A skill is
+ * hard when fewer than half of its last sums were clean, and goes well when four in five were. One rule that
+ * a grown-up can be told in a line: the ladder's own rule (two shaky sums out of three) flips too easily to
+ * be read as "hard".
+ */
+export function journeySkills(l: Learner): JourneySkill[] {
+  const order = { hard: 0, practising: 1, well: 2 };
+  return Object.entries(l.skills ?? {})
+    .filter(([id, st]) => hasSkill(id) && st.played > 0)
+    .map(([id, st]): JourneySkill => {
+      const skill = skillOf(id);
+      const rungs = rungsOf(skill);
+      const rung = rungs[Math.max(0, Math.min(rungs.length - 1, st.rung))];
+      const recent = st.recent.slice(-JOURNEY.window);
+      const clean = recent.filter((r) => r.clean).length;
+      const rate = recent.length ? clean / recent.length : 0;
+      const status =
+        recent.length < JOURNEY.enough
+          ? 'practising'
+          : rate < JOURNEY.hardBelow
+            ? 'hard'
+            : rate >= JOURNEY.wellFrom
+              ? 'well'
+              : 'practising';
+      return {
+        skill: id,
+        status,
+        level: rung?.level ?? 1,
+        levels: skill.levels,
+        support: rung?.support ?? 'bare',
+        clean,
+        outOf: recent.length,
+        lastDay: st.lastDay,
+      };
+    })
+    .sort(
+      (a, b) => order[a.status] - order[b.status] || b.lastDay - a.lastDay || a.skill.localeCompare(b.skill),
+    );
 }
