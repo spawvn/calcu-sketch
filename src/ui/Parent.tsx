@@ -172,6 +172,7 @@ export function Parent({ stage }: { stage: Stage }) {
           {(
             [
               ['p-week', 'parent.week'],
+              ...(journeyReleased() ? ([['p-journey', 'parent.journey']] as const) : []),
               ['p-grid', 'parent.grid'],
               ['p-settings', 'parent.settings'],
               ['p-backup', 'parent.backup'],

@@ -129,6 +129,23 @@ export const en = {
   'parent.week.answers': 'Answers: {n}, with {rate}% right at the first try',
   'parent.week.answers.none': 'Answers: none yet this week',
   'parent.week.drawings': 'Drawings: {made} made, {alive} of them alive',
+  'parent.journey': 'The maths journey',
+  'parent.journey.why':
+    'A page gives one star for finishing it, two when most answers were right the first time, and three when nearly all of them were.',
+  'parent.journey.none': 'No page of the journey of group {group} is finished yet.',
+  'parent.journey.total': 'Group {group}. Pages finished: {done} of {pages}. Stars: {stars} of {max}.',
+  'parent.journey.place': 'pages finished: {done} of {pages}',
+  'parent.journey.stars': 'stars: {stars} of {max}',
+  'parent.journey.status.learning': 'under way',
+  'parent.journey.status.secure': 'finished',
+  'parent.journey.other': 'Also played in group {group}. Pages finished: {done}.',
+  'parent.journey.hard': 'Hard on the journey',
+  'parent.journey.hard.none': 'Nothing on the journey is hard right now.',
+  'parent.journey.hard.why':
+    'Hard means: fewer than half of the last sums were right the first time, without a tip.',
+  'parent.journey.skill': '{clean} of the last {n} sums right the first time (level {level} of {levels})',
+  'parent.journey.well': 'Going well',
+  'parent.journey.practising': 'Practising',
   'parent.ladder': 'The learning path',
   'parent.ladder.why':
     '"Secure" means the target is met without a picture: the answer comes at the first try, and for single facts quickly too.',

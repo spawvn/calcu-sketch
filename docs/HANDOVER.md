@@ -158,7 +158,7 @@ for the player's group once and then opens that group's journey: seven places fo
 7 and 8, one for each line of the school year (large numbers, written sums, fractions, decimals, percentages,
 ratios, measuring and time, tables and graphs). A place is a row of pages that open one after another and
 ends with a page that mixes everything it taught; the places themselves are all open from the start. There
-are 201 pages: 53 for group 6, 77 for group 7, 71 for group 8. A page gives one to three stars, and can be
+are 200 pages: 53 for group 6, 76 for group 7, 71 for group 8. A page gives one to three stars, and can be
 played again for more.
 
 **How it is made.**

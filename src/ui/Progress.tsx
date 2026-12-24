@@ -1,10 +1,10 @@
 /**
- * The learning overview of the grown-ups page (docs/PLAN.md §4.5): this week, the ladder of skills, the
+ * The learning overview of the grown-ups page (docs/PLAN.md §4.5): this week, the journeys, the ladder of skills, the
  * times-table grid, where slips happen in the division method, and what is tricky right now. All numbers
  * come from src/core/parent.ts; this file only words them.
  */
 import { useEffect, useState } from 'preact/hooks';
-import { clubMembers } from '../app/flow';
+import { clubMembers, journeyReleased } from '../app/flow';
 import { clockNow, learner, readLog } from '../app/game';
 import { allDrawings, drawingsRev, settings } from '../app/services';
 import type { LogEntry } from '../core/events';
@@ -23,6 +23,7 @@ import {
 import { TUNING } from '../core/tuning';
 import { isEmpty } from '../draw/model';
 import { type Key, keepSums, lang, t } from '../i18n';
+import { JourneyProgress } from './JourneyProgress';
 
 /** A fact's id as the sum a grown-up reads: `m:7:8` is 7 × 8, `d:56:7` is 56 : 7. */
 export function sumOf(id: string): string {
@@ -128,6 +129,8 @@ export function Progress() {
         </li>
         <li>{t('parent.week.drawings', { made, alive })}</li>
       </ul>
+
+      {journeyReleased() && <JourneyProgress />}
 
       <h2 class="num" id="p-ladder">
         {t('parent.ladder')}
