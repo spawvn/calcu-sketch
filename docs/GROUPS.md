@@ -190,10 +190,12 @@ Each piece goes live when it is finished and checked; what is not finished stays
 
 ## 5. Storage
 
-Nothing that exists is rewritten. The learner gets one new field, `skills`, which is empty in every older
-save. The group and the progress of the journeys are a new record beside the story. The save format goes to
-version 2 so that an older copy of the game does not open a newer backup; opening a version 1 save is a step
-that changes nothing.
+Nothing that exists is rewritten, and the save format keeps its number. What the journeys need is stored
+beside the old save under keys of its own: `journeys` (the group, and for every page that was finished how
+often, how well and when) and `trip` (a journey page left half done). The learner gets one new field,
+`skills`, which is empty in every older save. A game that has never opened a journey has none of this, and a
+backup without it is read as before. An older copy of the game that meets a newer backup leaves these keys
+alone. See [DECISIONS.md](DECISIONS.md), entry 211.
 
 ## 6. What is left out
 
