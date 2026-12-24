@@ -8,7 +8,6 @@ import { createRng } from '../core/rng';
 import type { StepView } from '../core/session';
 import { hasBox, readFrac } from '../core/skills/num';
 import { type Key, t } from '../i18n';
-import { CHAPTER_COLOUR } from '../scenes/art/polder';
 import { type PlayScene, typedText } from '../scenes/play';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
@@ -149,9 +148,9 @@ const STAR_TILT = [-7, 5, -3, 8, -5];
 
 /**
  * One star of the row at the top of a page, one for every sum the page plans. It is paper white until its sum is
- * done, then painted in the page's colour: all of it for a first try, half of it for a sum that took some help.
+ * done, then painted gold: all of it for a first try, half of it for a sum that took some help.
  */
-function Star({ n, size, filled, colour }: { n: number; size: number; filled: number; colour?: string }) {
+function Star({ n, size, filled }: { n: number; size: number; filled: number }) {
   const d = STAR_SHAPES[n % STAR_SHAPES.length] as string;
   const paint = <path class="star-paint" d={d} />;
   return (
@@ -161,7 +160,6 @@ function Star({ n, size, filled, colour }: { n: number; size: number; filled: nu
       width={size}
       height={size}
       style={{
-        '--dab': colour,
         '--tilt': `${STAR_TILT[n % STAR_TILT.length]}deg`,
         // a small star gets a thinner line, or the line is all there is of it
         '--line': `${Math.max(1.5, Math.min(2.5, size / 12)).toFixed(2)}px`,
@@ -288,7 +286,6 @@ export function Play({
   const hint = scene.hint.value;
   const line = caption.value;
   const land = l.orientation === 'landscape';
-  const colour = CHAPTER_COLOUR[scene.page.chapter] ?? CHAPTER_COLOUR[1];
 
   const stipSize = land ? Math.min(96, l.bubble.h - 16) : Math.min(84, l.bubble.h - 10);
   const bubbleW = Math.max(120, l.bubble.w - stipSize * 1.15 - 12);
@@ -363,7 +360,7 @@ export function Play({
         data-planned={dabs.planned}
       >
         {Array.from({ length: dabs.planned }, (_, i) => (
-          <Star key={i} n={i} size={starSize} filled={dabs.filled - i} colour={colour} />
+          <Star key={i} n={i} size={starSize} filled={dabs.filled - i} />
         ))}
       </div>
       <div class="abs" style={{ left: `${l.page.x + 8}px`, top: `${l.page.y + 8}px` }}>
