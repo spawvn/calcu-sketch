@@ -116,15 +116,16 @@ const ofAmount: Skill = {
     const model = strip(look, [bar(d, n)], notes);
     const oneSlip = slip(one, 'sk.frac.of.one.slip', { n, d });
     if (support === 'see') {
+      const story = say('sk.frac.of.see', { n, d, whole: money ? `€ ${fmt(whole, 2)}` : fmt(whole) });
       const first = step(sum(...head, ':', d), one, {
         places,
         ask: say('sk.frac.of.piece', { d }),
         hint: say('sk.frac.of.piece.hint', { d }),
         slot: 'p',
       });
-      if (n === 1) return { story: say('sk.frac.of.see', { d }), model, steps: [first] };
+      if (n === 1) return { story, model, steps: [first] };
       return {
-        story: say('sk.frac.of.see', { d }),
+        story,
         model,
         steps: [
           first,
@@ -249,9 +250,10 @@ const FILL_PARTS: readonly (readonly number[])[] = [
 
 const FILL_CONTEXTS: readonly Context[] = [
   { key: 'sk.frac.fill.bottle', unit: 'l', look: 'plain' },
-  { key: 'sk.frac.fill.syrup', unit: 'l', look: 'plain' },
   { key: 'sk.frac.fill.ribbon', unit: 'm', look: 'ribbon' },
 ];
+/** Lemonade is mostly water: only for a third of syrup or less. */
+const FILL_SYRUP: Context = { key: 'sk.frac.fill.syrup', unit: 'l', look: 'plain' };
 
 /** Filling up to one whole: 2/7 + ?/7 = 1. With the picture, first how many pieces the whole is. */
 const fill: Skill = {
@@ -263,7 +265,8 @@ const fill: Skill = {
   make(level, support, rng): Exercise {
     const d = rng.pick(FILL_PARTS[level - 1] ?? [4]);
     const n = rng.int(1, d - 1);
-    const context = level === 3 ? rng.pick(FILL_CONTEXTS) : null;
+    const context =
+      level === 3 ? rng.pick(3 * n <= d ? [...FILL_CONTEXTS, FILL_SYRUP] : FILL_CONTEXTS) : null;
     const look = context ? context.look : rng.pick(LOOKS);
     const story = context
       ? say(context.key, { n, d })
@@ -275,7 +278,7 @@ const fill: Skill = {
       ? ['1', '−', frac(n, d), '=', frac('?', d)]
       : [frac(n, d), ...unit, '+', frac('?', d), ...unit, '=', '1', ...unit];
     const rest = step(tokens, d - n, {
-      ask: say('sk.frac.fill.rest'),
+      ask: say(context ? 'sk.frac.top' : 'sk.frac.fill.rest'),
       hint: say('sk.frac.fill.rest.hint', { d }),
       small: [small([d, '−', n], d - n)],
       slips: [slip(n, 'sk.frac.fill.rest.slip', { n }), slip(d, 'sk.frac.fill.rest.all', { d })],
@@ -479,7 +482,7 @@ const compare: Skill = {
       answer = least ? Math.max(b, d) : Math.min(b, d);
       last = frac(n, '?');
       say2 = {
-        hint: say('sk.frac.cmp.size.hint', { n }),
+        hint: say(least ? 'sk.frac.cmp.size.hint.least' : 'sk.frac.cmp.size.hint', { n }),
         slips: [slip(b + d - answer, least ? 'sk.frac.cmp.size.more' : 'sk.frac.cmp.size.less')],
       };
     }
@@ -561,7 +564,7 @@ const wholeOf: Skill = {
         }),
       );
     steps.push(all(sum(d, '×', one), { slot: 'all', bare: false }));
-    return { story, model: strip(rng.pick(LOOKS), [bar(d, n)], notes), steps };
+    return { story, model: strip('plain', [bar(d, n)], notes), steps };
   },
 };
 
@@ -617,7 +620,10 @@ const mixedNumber: Skill = {
       const slips = [
         slip(w * d, 'sk.frac.mixed.back.forgot', { d }),
         slip(w + r, 'sk.frac.mixed.back.plus', { d }),
-        slip(w * r, 'sk.frac.mixed.back.plus', { d }),
+        // 1 × r and w × 1 are more likely a number that was copied
+        w > 1 && r > 1
+          ? slip(w * r, 'sk.frac.mixed.back.times', { w, r, d })
+          : slip(w * r, 'sk.frac.mixed.back.plus', { d }),
       ];
       const story = say('sk.frac.mixed.back', { d });
       if (!see)
@@ -676,13 +682,17 @@ const mixedNumber: Skill = {
     }
     return {
       story: say('sk.frac.mixed.jumps', { d }),
-      model: numberLine(
-        0,
-        w + 1,
-        d,
-        [openMark('m', w, r, d)],
-        upTo(0, w - 1).map((i) => jump(i, i + 1, `${d}/${d}`)),
-      ),
+      // numbers at the ends only and a last, smaller jump: the wholes are counted, not read off
+      model: {
+        ...numberLine(
+          0,
+          w + 1,
+          d,
+          [openMark('m', w, r, d)],
+          [...upTo(0, w - 1).map((i) => jump(i, i + 1, `${d}/${d}`)), jump(w, w + r / d, null)],
+        ),
+        numbers: 'ends',
+      },
       steps: outOf(n, d, { w: 'm.w', n: 'm.n' }),
     };
   },
@@ -930,20 +940,24 @@ function commonStep(tokens: string[], d1: number, d2: number, minus: boolean, sl
       b: Math.max(d1, d2),
     }),
     slips: [
-      slip(minus ? Math.abs(d1 - d2) : d1 + d2, minus ? 'sk.frac.common.minus' : 'sk.frac.common.plus'),
-      ...[2, 3, 4].map((k) => slip(k * D, 'sk.frac.common.large', { d: k * D })),
+      // copied from one fraction, before anything else: 8 − 4 is also the 4 of 3/4
       slip(d1, 'sk.frac.common.slip', { d: d1, other: d2 }),
       slip(d2, 'sk.frac.common.slip', { d: d2, other: d1 }),
+      slip(minus ? Math.abs(d1 - d2) : d1 + d2, minus ? 'sk.frac.common.minus' : 'sk.frac.common.plus'),
+      ...[2, 3, 4].map((k) => slip(k * D, 'sk.frac.common.large', { d: k * D })),
     ],
     slot,
   });
 }
 
-/** What goes wrong in the top number of a sum of two fractions A/D and B/D. */
+/**
+ * What goes wrong in the top number of a sum of two fractions A/D and B/D. The terms themselves come first:
+ * in 2/6 + 1/6 a typed 1 is the second fraction, not 2 − 1.
+ */
 const topSlips = (A: number, B: number, minus: boolean): Slip[] => [
-  slip(minus ? A + B : Math.abs(A - B), minus ? 'sk.frac.sum.isminus' : 'sk.frac.sum.isplus'),
   slip(A, 'sk.frac.sum.first'),
   slip(B, 'sk.frac.sum.second'),
+  slip(minus ? A + B : Math.abs(A - B), minus ? 'sk.frac.sum.isminus' : 'sk.frac.sum.isplus'),
 ];
 
 /** The little story of a sum of two fractions: two jugs, or none. */
@@ -1004,7 +1018,7 @@ function addsubSame(level: number, see: boolean, rng: Rng): Exercise {
       answer,
       {
         ask: say('sk.frac.top'),
-        hint: say('sk.frac.sum.open', { d }),
+        hint: see ? say('sk.frac.sum.take', { n: pieces, b }) : say('sk.frac.sum.open', { d }),
         small: see
           ? []
           : [small([mixed(1, r, d), '=', frac('?', d)], pieces), small([pieces, '−', b], answer)],
@@ -1227,7 +1241,8 @@ function addsubMixed(see: boolean, rng: Rng): Exercise {
         ...(over === 1 ? [slip(pieces, 'sk.frac.mixed.rest.slip', { n: pieces })] : []),
         ...(over === -1 && A > 0 ? [slip(B - A, 'sk.frac.sum.turned', { r: A, b: B })] : []),
         ...(d1 !== d2 ? [slip(minus ? Math.abs(a - b) : a + b, 'sk.frac.sum.raw', { d: D })] : []),
-        ...topSlips(A, B, minus),
+        // 3 − 1 5/8 has no first fraction: the pieces come off a whole
+        ...(A === 0 ? [slip(B, 'sk.frac.sum.from.whole', { b: B, d: D })] : topSlips(A, B, minus)),
       ],
       slot: see ? 'e.n' : null,
     }),
@@ -1289,6 +1304,8 @@ function timesPiece(see: boolean, rng: Rng): Exercise {
   const k = rng.int(2, d - 1);
   const look = rng.pick(LOOKS);
   const head = [fmt(k), '×', frac(1, d), '='];
+  // 4 × 1/6 made smaller at once is 2/3
+  const [, early] = simplest(k, d);
   return {
     story: see
       ? say('sk.frac.times.pieces', { k, d, thing: ref(`thing.${look}`) })
@@ -1301,7 +1318,7 @@ function timesPiece(see: boolean, rng: Rng): Exercise {
         slips: [
           slip(k * d, 'sk.frac.times.bottom.slip', { d }),
           slip(k, 'sk.frac.times.bottom.count', { k }),
-          ...(d % k === 0 ? [slip(d / k, 'sk.frac.times.bottom.early', { d })] : []),
+          slip(early, 'sk.frac.times.bottom.early', { d }),
         ],
         slot: see ? 'f.d' : null,
       }),
@@ -1365,7 +1382,8 @@ function timesMixed(see: boolean, rng: Rng): Exercise {
   const extra = Math.floor(top / d);
   const r = top % d;
   const total = k * w + extra;
-  const story = say(rng.pick(TIMES_STORIES), { k, b: txt(w, n, d) });
+  // nobody ties a bow with 5 2/5 metres of ribbon
+  const story = say(w > 2 ? 'sk.frac.times.plain' : rng.pick(TIMES_STORIES), { k, b: txt(w, n, d) });
   const head = [fmt(k), '×', mixed(w, n, d), '='];
   const wholesFirst = small([k, '×', w], k * w);
   const pieces = small([k, '×', frac(n, d), '=', frac('?', d)], top);
@@ -1384,7 +1402,7 @@ function timesMixed(see: boolean, rng: Rng): Exercise {
     );
   steps.push(
     step([...head, r === 0 ? '?' : mixed('?', '_', d)], total, {
-      ask: say('sk.frac.times.all.wholes'),
+      ask: say(see ? 'sk.frac.times.all.wholes' : 'sk.frac.times.all.total'),
       hint: say(extra > 0 ? 'sk.frac.times.all.hint' : 'sk.frac.times.split.hint', { w, b: `${n}/${d}`, d }),
       small: [
         wholesFirst,
@@ -1454,7 +1472,7 @@ function partSteps(x: PartOfPart, head: string[], w: number, see: boolean, slot:
         ...(fits
           ? [slip(q * d, 'sk.frac.part.fits.slip', { n, q })]
           : [slip(d, 'sk.frac.part.cut.slip', { q })]),
-        slip(q + d, 'sk.frac.part.plus', { q }),
+        slip(q + d, fits ? 'sk.frac.part.plus.fits' : 'sk.frac.part.plus', { n, q }),
         slip(q, 'sk.frac.part.only', { q }),
       ],
       slot: slot ? `${slot}.d` : null,
@@ -1680,7 +1698,7 @@ function divFraction({ p, q, m }: Fit, see: boolean, rng: Rng): Exercise {
   const last = step([num(w, n, d), ':', num(pw, pn, q)], m, {
     ask: say('sk.frac.div.fit', { a, b }),
     hint: say(p > 1 ? 'sk.frac.div.same' : w > 0 ? 'sk.frac.div.loose' : 'sk.frac.div.count', { q, p }),
-    small: [...(needs && !see ? [toPieces] : []), ...(p > 1 ? [share] : [])],
+    small: [...(needs && (!see || (p === 1 && w === 0)) ? [toPieces] : []), ...(p > 1 ? [share] : [])],
     slips: [
       ...(p > 1 ? [slip(pieces, 'sk.frac.div.pieces', { q, p })] : []),
       ...(w > 0 && p === 1 ? [slip(w * q, 'sk.frac.div.wholes')] : []),
@@ -1703,11 +1721,15 @@ function divFraction({ p, q, m }: Fit, see: boolean, rng: Rng): Exercise {
         slot: 'one',
       }),
     );
-  else if (needs)
+  // pieces of 1/12 out of 5/6: counting the pieces is the answer itself, so it is not asked twice
+  else if (needs && p > 1)
     steps.push(
       step(toPieces.tokens, pieces, {
         ask: say('sk.frac.div.rename', { q }),
-        hint: say(w > 0 ? 'sk.frac.div.rename.hint' : 'sk.frac.rename.hint', { q, d, to: q, k: q / d }),
+        hint:
+          w === 0
+            ? say('sk.frac.rename.hint', { d, to: q, k: q / d })
+            : say(n === 0 ? 'sk.frac.div.rename.whole' : 'sk.frac.div.rename.hint', { q, w }),
         slips: [
           ...(w > 0 && n > 0 ? [slip(w * q, 'sk.frac.mixed.back.forgot', { d: q })] : []),
           ...(same ? [] : [slip(top, 'sk.frac.div.raw', { q })]),

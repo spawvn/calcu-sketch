@@ -419,6 +419,149 @@ describe('sums with fractions', () => {
   });
 });
 
+describe('what Stip says is true of the sum', () => {
+  /** The key and numbers of the line said for a typed number, or undefined when it is not named. */
+  const said = (st: ExStep, typed: number) => st.slips.find((s) => s.typed === typed)?.say;
+  const both = ['see', 'bare'] as const;
+
+  it('does not speak of cutting when the pieces are shared as they are', () => {
+    let seen = 0;
+    for (const level of [4, 5])
+      for (const { at, ex } of made('frac.times', level)) {
+        const bottom = stepAt(ex, -2);
+        const fits = bottom.ask?.key === 'sk.frac.part.bottom.fits';
+        const keys = bottom.slips.map((s) => s.say.key);
+        expect(keys, at).not.toContain(fits ? 'sk.frac.part.plus' : 'sk.frac.part.plus.fits');
+        if (keys.includes('sk.frac.part.plus.fits')) seen++;
+      }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('knows that a whole number has no first fraction', () => {
+    let seen = 0;
+    for (const { at, ex } of made('frac.addsub', 5)) {
+      const st = ex.steps.find((s) => s.ask?.key === 'sk.frac.sum.rest') as ExStep;
+      const [first, , second] = st.tokens as [string, string, string];
+      if (readFrac(first)) continue;
+      const [, b, d] = partsOf(second);
+      const keys = st.slips.map((s) => s.say.key);
+      for (const key of ['sk.frac.sum.first', 'sk.frac.sum.second', 'sk.frac.sum.isminus'])
+        expect(keys, at).not.toContain(key);
+      expect(said(st, 0), at).toBeUndefined();
+      if (st.expected === b) continue;
+      expect(said(st, b), at).toEqual({ key: 'sk.frac.sum.from.whole', params: { b, d } });
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('names a number that was copied as copied, before anything else it could be', () => {
+    for (const level of [3, 4, 5])
+      for (const { at, ex } of made('frac.addsub', level)) {
+        const st = stepAt(ex, 0);
+        if (st.ask?.key !== 'sk.frac.common') continue;
+        for (const t of [st.tokens[0], st.tokens[2]] as string[]) {
+          const d = partsOf(t)[2];
+          if (d !== st.expected) expect(said(st, d)?.key, `${at}: ${d}`).toBe('sk.frac.common.slip');
+        }
+      }
+    for (const { at, ex } of made('frac.addsub', 1)) {
+      const st = stepAt(ex, 0);
+      const terms = st.tokens.filter((t) => readFrac(t) && !t.includes('?')).map((t) => partsOf(t)[1]);
+      for (const n of terms)
+        if (n !== st.expected)
+          expect(['sk.frac.sum.first', 'sk.frac.sum.second'], `${at}: ${n}`).toContain(said(st, n)?.key);
+    }
+  });
+
+  it('knows a fraction that was made smaller too early', () => {
+    for (const { at, ex } of made('frac.times', 1)) {
+      const st = stepAt(ex, 0);
+      const k = Number(st.tokens[0]);
+      const small = st.expected / hcf(k, st.expected);
+      if (small !== st.expected && small !== k)
+        expect(said(st, small)?.key, at).toBe('sk.frac.times.bottom.early');
+    }
+  });
+
+  it('says which numbers were multiplied when a mixed number is put back', () => {
+    for (const { at, ex } of made('frac.mixed', 3)) {
+      const st = stepAt(ex, -1);
+      const [w, r, d] = partsOf(st.tokens[0] as string);
+      const line = st.slips.find((s) => s.say.key === 'sk.frac.mixed.back.times');
+      if (line) expect([line.typed, line.say.params], at).toEqual([w * r, { w, r, d }]);
+      expect(line !== undefined, at).toBe(w > 1 && r > 1 && w * r !== w + r);
+    }
+  });
+
+  it('gives hints that fit the question', () => {
+    for (const { at, ex } of made('frac.compare', 2)) {
+      const st = stepAt(ex, 0);
+      const least = st.tokens.includes('w:sk.frac.word.least');
+      expect(st.hint.say?.key, at).toBe(least ? 'sk.frac.cmp.size.hint.least' : 'sk.frac.cmp.size.hint');
+    }
+    for (const { at, ex } of made('frac.div', 2, 'see'))
+      for (const st of ex.steps) {
+        const [a] = st.tokens as [string];
+        if (st.ask?.key === 'sk.frac.div.rename')
+          expect(st.hint.say?.key, at).toBe(
+            readFrac(a) ? 'sk.frac.div.rename.hint' : 'sk.frac.div.rename.whole',
+          );
+      }
+    // the hint for the common bottom number leaves the number itself to the player
+    for (const table of [fractionsNl, fractionsEn]) expect(table['sk.frac.common.fits']).not.toContain('{b}');
+    for (const { at, ex } of made('frac.addsub', 2, 'see')) {
+      const [open, last] = ex.steps;
+      if (ex.steps.length === 2) expect(last?.hint.say, at).not.toEqual(open?.hint.say);
+    }
+  });
+
+  it('asks what the picture is about, and never the same number twice for one thought', () => {
+    for (const level of [1, 2, 3, 4])
+      for (const { at, ex } of made('frac.of', level, 'see')) {
+        const m = ex.model as StripModel;
+        expect(ex.story?.params, at).toMatchObject({ n: m.bars[0]?.marked, d: m.bars[0]?.parts });
+        const whole = String(ex.story?.params?.whole);
+        expect(printed(whole.replace('€ ', '')), at).toEqual(
+          printed(stepAt(ex, 0).tokens[level === 4 ? 1 : 0] as string),
+        );
+        expect(whole.startsWith('€ '), at).toBe(level === 4);
+      }
+    for (const { at, ex } of made('frac.div', 3, 'see'))
+      expect(new Set(ex.steps.map((s) => s.expected)).size, at).toBe(ex.steps.length);
+    for (const { at, ex } of made('frac.times', 3, 'bare'))
+      expect(stepAt(ex, 0).ask?.key, at).toBe('sk.frac.times.all.total');
+  });
+
+  it('draws the whole fraction on the line without writing the answer under it', () => {
+    for (const { at, ex } of made('frac.mixed', 2, 'see')) {
+      if (ex.model?.type !== 'line') throw new Error(at);
+      expect(ex.model.numbers, at).toBe('ends');
+      const last = ex.model.jumps.at(-1);
+      expect(last?.to, at).toBe(ex.model.marks[0]?.at);
+      expect(last?.label, at).toBeNull();
+    }
+  });
+
+  it('tells stories that could happen', () => {
+    for (const support of both) {
+      for (const { at, ex } of made('frac.times', 3, support)) {
+        const each = stepAt(ex, -1).tokens[2] as string;
+        if (partsOf(each)[0] > 2) expect(ex.story?.key, at).toBe('sk.frac.times.plain');
+      }
+      for (const { at, ex } of made('frac.fill', 3, support)) {
+        const [n, d] = [Number(ex.story?.params?.n), Number(ex.story?.params?.d)];
+        if (ex.story?.key === 'sk.frac.fill.syrup') expect(3 * n, at).toBeLessThanOrEqual(d);
+        expect(stepAt(ex, -1).ask?.key, at).toBe('sk.frac.top');
+      }
+    }
+    // a route or a number of points is not a cake
+    for (const level of [1, 2, 3])
+      for (const { at, ex } of made('frac.whole', level, 'see'))
+        expect((ex.model as StripModel).look, at).toBe('plain');
+  });
+});
+
 describe('variety', () => {
   it('makes dozens of different sums at most levels, and a dozen at the smallest', () => {
     const few: string[] = [];

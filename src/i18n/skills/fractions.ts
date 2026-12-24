@@ -60,6 +60,8 @@ export const fractionsEn = {
     'The pieces are the same size: 1/{d}. This is the fraction with more pieces, and you want the smallest.',
   'sk.frac.cmp.size.hint':
     'Above the line is {n} both times. Which pieces are larger? Sharing over more makes smaller pieces.',
+  'sk.frac.cmp.size.hint.least':
+    'Above the line is {n} both times. Which pieces are smaller? Sharing over more makes smaller pieces.',
   'sk.frac.cmp.size.less': 'A larger number under the line means smaller pieces. So this fraction is less.',
   'sk.frac.cmp.size.more': 'A smaller number under the line means larger pieces. So this fraction is more.',
   'sk.frac.cmp.amount': 'How much is this part of {whole}?',
@@ -67,7 +69,7 @@ export const fractionsEn = {
   'sk.frac.cmp.via.hint': 'Take both fractions of {whole}. The one that gives more is the largest.',
   'sk.frac.cmp.via.slip': 'Take both of {whole} once more. This one gives less.',
   'sk.frac.cmp.top.hint': 'Which fraction has {d} under the line? Copy the number above it.',
-  'sk.frac.of.see': 'The whole is cut into {d} equal pieces.',
+  'sk.frac.of.see': 'How much is {n}/{d} of {whole}? The whole is cut into {d} equal pieces.',
   'sk.frac.of.piece': 'How much is one piece?',
   'sk.frac.of.piece.hint': 'Share the whole fairly over {d} pieces.',
   'sk.frac.of.pieces': 'How much are {n} pieces together?',
@@ -92,7 +94,8 @@ export const fractionsEn = {
   'sk.frac.whole.small': 'You took a part of {part}. But {part} is the part itself, so the whole is more.',
   'sk.frac.mixed': 'Take the wholes out of the fraction.',
   'sk.frac.mixed.see': 'You see {n} pieces of 1/{d}. How many wholes is that, and how many pieces are left?',
-  'sk.frac.mixed.jumps': 'Each jump is one whole: {d}/{d}. Take the wholes out of the fraction.',
+  'sk.frac.mixed.jumps':
+    'Each big jump is one whole: {d}/{d}. The last jump is smaller. Take the wholes out of the fraction.',
   'sk.frac.mixed.wholes': 'How many wholes are in it?',
   'sk.frac.mixed.wholes.hint': '{d}/{d} is one whole. How often can you take {d} pieces?',
   'sk.frac.mixed.wholes.many': 'That is too many: for so many wholes, {n} pieces of 1/{d} are not enough.',
@@ -108,6 +111,7 @@ export const fractionsEn = {
   'sk.frac.mixed.back.hint': 'Cut every whole into {d} pieces: {w} × {d}. Then add the loose pieces.',
   'sk.frac.mixed.back.forgot': 'Those are only the pieces of the wholes. Add the loose pieces of 1/{d}.',
   'sk.frac.mixed.back.plus': 'A whole is not one piece. Each whole is {d} pieces.',
+  'sk.frac.mixed.back.times': 'You did {w} × {r}. Do {w} × {d} for the wholes, then add the loose pieces.',
   'sk.frac.mixed.back.wholes': 'How many pieces of 1/{d} is that?',
   'sk.frac.mixed.back.wholes.hint': 'One whole is {d} pieces. How many wholes are there?',
   'sk.frac.mixed.back.wholes.slip': 'That is the number of wholes. Each whole is {d} pieces.',
@@ -151,17 +155,18 @@ export const fractionsEn = {
   'sk.frac.sum.same.plus': 'The pieces are the same size: 1/{d}. Only count how many there are together.',
   'sk.frac.sum.same.minus': 'The pieces are the same size: 1/{d}. Only count how many are left.',
   'sk.frac.sum.open': 'Cut the whole into pieces too: 1 = {d}/{d}. Add the loose pieces.',
+  'sk.frac.sum.take': 'You have {n} pieces now. Take {b} away.',
   'sk.frac.sum.turned': 'You did {b} − {r}. Not enough loose pieces? Then cut a whole into pieces first.',
   'sk.frac.sum.two': 'For two wholes you need twice {d} pieces. You do not have that many.',
   'sk.frac.sum.isplus': 'You took away. Here you add.',
   'sk.frac.sum.isminus': 'You added. Here you take away.',
   'sk.frac.sum.first': 'That is only the first fraction. The second one counts too.',
   'sk.frac.sum.second': 'That is only the second fraction. The first one counts too.',
+  'sk.frac.sum.from.whole': 'That is what you take away. One whole is {d}/{d}. Take {b}/{d} off that.',
   'sk.frac.sum.raw': 'The pieces are not the same size yet. First make them all pieces of 1/{d}.',
   'sk.frac.sum.rename.hint': 'Write both fractions with {d} under the line first.',
   'sk.frac.common': 'Make the pieces the same size. What is the smallest number that can go under the line?',
-  'sk.frac.common.fits':
-    '{b} is in the table of {a}. So you can write both fractions with {b} under the line.',
+  'sk.frac.common.fits': 'Look at the largest number under the line. Is it in the table of {a} too?',
   'sk.frac.common.hint': 'Look for the first number that is in the table of {a} and in the table of {b}.',
   'sk.frac.common.plus':
     'You added the numbers under the line. They say how large the pieces are, so you do not add them.',
@@ -184,7 +189,8 @@ export const fractionsEn = {
   'sk.frac.times.bow': 'One bow needs {b} metre of ribbon. How many metres do {k} bows need?',
   'sk.frac.times.plain': 'How much is {k} times {b}?',
   'sk.frac.times.pieces': 'You take {k} pieces of 1/{d}. Which part of {thing} is that?',
-  'sk.frac.times.bottom': 'What size are the pieces? Do not make the fraction smaller yet.',
+  'sk.frac.times.bottom':
+    'What size are the pieces? Do not make the fraction smaller yet. Which number goes under the line?',
   'sk.frac.times.bottom.hint': 'You take more pieces, but each piece stays the same size.',
   'sk.frac.times.bottom.slip':
     'The pieces do not get smaller: they stay 1/{d}. Only the number of pieces grows.',
@@ -202,6 +208,7 @@ export const fractionsEn = {
   'sk.frac.times.split.pieces': 'Then the fractions. How many pieces is that?',
   'sk.frac.times.split.once': 'The fraction goes {k} times too.',
   'sk.frac.times.all.wholes': 'Put it together. How many wholes is it?',
+  'sk.frac.times.all.total': 'How many wholes is it altogether?',
   'sk.frac.times.all.hint':
     'Split the number into {w} and {b}. Multiply both. The pieces make wholes too: {d}/{d} is one whole.',
   'sk.frac.times.all.forgot': 'The pieces make wholes too. {d}/{d} is one whole: add those.',
@@ -217,6 +224,8 @@ export const fractionsEn = {
   'sk.frac.part.cut.hint': 'A whole has {d} pieces. Each of them is cut into {q} small ones.',
   'sk.frac.part.cut.slip': 'Those are the pieces before cutting. Each one is cut into {q}.',
   'sk.frac.part.plus': 'You added. Every piece is cut into {q}, so it is times {q}.',
+  'sk.frac.part.plus.fits':
+    'You added the numbers under the line. You do not do that here: you can share {n} pieces over {q} without cutting.',
   'sk.frac.part.only': '{q} is only how you share. Look at the size of the pieces you end up with.',
   'sk.frac.part.top.fits': 'Share {n} pieces over {q}. You take {p} of those shares.',
   'sk.frac.part.top.cut':
@@ -245,6 +254,7 @@ export const fractionsEn = {
   'sk.frac.div.plus': 'You did {w} + {d}. In every whole it fits {d} times.',
   'sk.frac.div.rename': 'How many pieces of 1/{q} is that?',
   'sk.frac.div.rename.hint': 'One whole is {q} pieces of 1/{q}. Then add the loose part.',
+  'sk.frac.div.rename.whole': 'One whole is {q} pieces of 1/{q}. You have {w} wholes.',
   'sk.frac.div.count': 'Count in pieces of 1/{q}. How many are there?',
   'sk.frac.div.loose': 'In each whole it fits {q} times. Add the pieces of 1/{q} in the loose part.',
   'sk.frac.div.same': 'Make pieces of 1/{q} of everything. Then see how many times {p} pieces fit.',
@@ -316,6 +326,8 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
     'De stukken zijn even groot: 1/{d}. Dit is de breuk met meer stukken, en je zoekt de kleinste.',
   'sk.frac.cmp.size.hint':
     'Boven de streep staat twee keer {n}. Welke stukken zijn groter? Hoe meer stukken, hoe kleiner elk stuk.',
+  'sk.frac.cmp.size.hint.least':
+    'Boven de streep staat twee keer {n}. Welke stukken zijn kleiner? Hoe meer stukken, hoe kleiner elk stuk.',
   'sk.frac.cmp.size.less':
     'Een groter getal onder de streep betekent kleinere stukken. Deze breuk is dus kleiner.',
   'sk.frac.cmp.size.more':
@@ -326,7 +338,7 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
     'Neem allebei de breuken van {whole}. De breuk die het meest geeft, is de grootste.',
   'sk.frac.cmp.via.slip': 'Neem ze allebei nog eens van {whole}. Deze geeft minder.',
   'sk.frac.cmp.top.hint': 'Welke breuk heeft {d} onder de streep? Neem het getal erboven over.',
-  'sk.frac.of.see': 'Het geheel is in {d} gelijke stukken verdeeld.',
+  'sk.frac.of.see': 'Hoeveel is {n}/{d} deel van {whole}? Het geheel is in {d} gelijke stukken verdeeld.',
   'sk.frac.of.piece': 'Hoeveel is één stuk?',
   'sk.frac.of.piece.hint': 'Verdeel het geheel eerlijk over {d} stukken.',
   'sk.frac.of.pieces': 'Hoeveel zijn {n} stukken samen?',
@@ -354,7 +366,8 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
   'sk.frac.mixed': 'Haal de helen eruit.',
   'sk.frac.mixed.see':
     'Je ziet {n} stukken van 1/{d}. Hoeveel helen zijn dat, en hoeveel stukken blijven er over?',
-  'sk.frac.mixed.jumps': 'Elke sprong is één hele: {d}/{d}. Haal de helen eruit.',
+  'sk.frac.mixed.jumps':
+    'Elke grote sprong is één hele: {d}/{d}. De laatste sprong is kleiner. Haal de helen eruit.',
   'sk.frac.mixed.wholes': 'Hoeveel helen zitten erin?',
   'sk.frac.mixed.wholes.hint': '{d}/{d} is één hele. Hoe vaak kun je {d} stukken pakken?',
   'sk.frac.mixed.wholes.many':
@@ -372,6 +385,8 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
   'sk.frac.mixed.back.forgot':
     'Dat zijn alleen de stukken van de helen. Tel de losse stukken van 1/{d} erbij.',
   'sk.frac.mixed.back.plus': 'Een hele is niet één stuk. Elke hele is {d} stukken.',
+  'sk.frac.mixed.back.times':
+    'Je hebt {w} × {r} gedaan. Doe {w} × {d} voor de helen, en tel daar de losse stukken bij op.',
   'sk.frac.mixed.back.wholes': 'Hoeveel stukken van 1/{d} zijn dat?',
   'sk.frac.mixed.back.wholes.hint': 'Eén hele is {d} stukken. Hoeveel helen heb je?',
   'sk.frac.mixed.back.wholes.slip': 'Dat is het aantal helen. Elke hele is {d} stukken.',
@@ -419,6 +434,7 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
   'sk.frac.sum.same.plus': 'De stukken zijn even groot: 1/{d}. Tel alleen hoeveel stukken het samen zijn.',
   'sk.frac.sum.same.minus': 'De stukken zijn even groot: 1/{d}. Tel alleen hoeveel stukken er overblijven.',
   'sk.frac.sum.open': 'Verdeel de hele ook in stukken: 1 = {d}/{d}. Tel de losse stukken erbij.',
+  'sk.frac.sum.take': 'Je hebt nu {n} stukken. Haal er {b} af.',
   'sk.frac.sum.turned':
     'Je hebt {b} − {r} gedaan. Heb je te weinig losse stukken? Verdeel dan eerst een hele in stukken.',
   'sk.frac.sum.two': 'Voor twee helen heb je twee keer {d} stukken nodig. Zoveel heb je er niet.',
@@ -426,11 +442,11 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
   'sk.frac.sum.isminus': 'Je hebt opgeteld. Hier haal je eraf.',
   'sk.frac.sum.first': 'Dat is alleen de eerste breuk. De tweede doet ook mee.',
   'sk.frac.sum.second': 'Dat is alleen de tweede breuk. De eerste doet ook mee.',
+  'sk.frac.sum.from.whole': 'Dat is wat eraf gaat. Eén hele is {d}/{d}. Haal daar {b}/{d} vanaf.',
   'sk.frac.sum.raw': 'De stukken zijn nog niet even groot. Maak er eerst allemaal stukken van 1/{d} van.',
   'sk.frac.sum.rename.hint': 'Schrijf eerst allebei de breuken met {d} onder de streep.',
   'sk.frac.common': 'Maak de breuken gelijknamig. Wat is het kleinste getal dat onder de streep past?',
-  'sk.frac.common.fits':
-    '{b} zit in de tafel van {a}. Je kunt dus allebei de breuken met {b} onder de streep schrijven.',
+  'sk.frac.common.fits': 'Kijk naar het grootste getal onder de streep. Zit dat ook in de tafel van {a}?',
   'sk.frac.common.hint': 'Zoek het eerste getal dat in de tafel van {a} én in de tafel van {b} zit.',
   'sk.frac.common.plus':
     'Je hebt de getallen onder de streep opgeteld. Die zeggen hoe groot de stukken zijn. Die tel je niet op.',
@@ -472,6 +488,7 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
   'sk.frac.times.split.pieces': 'Dan de breuken. Hoeveel stukken zijn dat?',
   'sk.frac.times.split.once': 'De breuk gaat ook {k} keer.',
   'sk.frac.times.all.wholes': 'Neem het samen. Hoeveel helen zijn het?',
+  'sk.frac.times.all.total': 'Hoeveel helen zijn het in totaal?',
   'sk.frac.times.all.hint':
     'Splits het getal in {w} en {b}. Vermenigvuldig ze allebei. In de stukken zitten ook helen: {d}/{d} is één hele.',
   'sk.frac.times.all.forgot': 'In de stukken zitten ook helen. {d}/{d} is één hele: tel die erbij.',
@@ -488,6 +505,8 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
   'sk.frac.part.cut.hint': 'Een hele heeft {d} stukken. Elk stuk snijd je in {q} stukjes.',
   'sk.frac.part.cut.slip': 'Dat zijn de stukken vóór het snijden. Elk stuk gaat in {q} stukjes.',
   'sk.frac.part.plus': 'Je hebt opgeteld. Elk stuk gaat in {q} stukjes, dus het is keer {q}.',
+  'sk.frac.part.plus.fits':
+    'Je hebt de getallen onder de streep opgeteld. Dat doe je hier niet: je kunt {n} stukken over {q} verdelen zonder te snijden.',
   'sk.frac.part.only':
     '{q} is alleen over hoeveel je verdeelt. Kijk hoe groot de stukken zijn die je krijgt.',
   'sk.frac.part.top.fits': 'Verdeel {n} stukken over {q}. Van die delen neem je er {p}.',
@@ -516,6 +535,7 @@ export const fractionsNl: Record<keyof typeof fractionsEn, string> = {
   'sk.frac.div.plus': 'Je hebt {w} + {d} gedaan. In elke hele past het {d} keer.',
   'sk.frac.div.rename': 'Hoeveel stukken van 1/{q} zijn dat?',
   'sk.frac.div.rename.hint': 'Eén hele is {q} stukken van 1/{q}. Tel het losse deel erbij.',
+  'sk.frac.div.rename.whole': 'Eén hele is {q} stukken van 1/{q}. Je hebt {w} helen.',
   'sk.frac.div.count': 'Reken in stukken van 1/{q}. Hoeveel zijn het er?',
   'sk.frac.div.loose': 'In elke hele past het {q} keer. Tel de stukken van 1/{q} in het losse deel erbij.',
   'sk.frac.div.same': 'Maak overal stukken van 1/{q} van. Kijk dan hoe vaak {p} stukken erin passen.',
