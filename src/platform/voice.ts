@@ -50,6 +50,17 @@ const kept = new Set<string>();
 
 /** How much of a language's voice is on the device: for the grown-ups page. Null until it is known. */
 export const voiceStored = signal<{ lang: string; have: number; total: number } | null>(null);
+/**
+ * The count of every language that was looked at, and the language that talks now. The page for grown-ups
+ * tells about that one: two languages can be fetching at once, and one that is whole is not counted again.
+ */
+const counts = new Map<string, { have: number; total: number }>();
+let talking = '';
+
+function tell(lang: string, have: number, total: number): void {
+  counts.set(lang, { have, total });
+  if (lang === talking) voiceStored.value = { lang, have, total };
+}
 
 /** For tests and the device report: the clips that were started, by name. */
 export const saidClips: string[] = [];
@@ -105,11 +116,19 @@ export function loadVoice(lang: string): Promise<boolean> {
 export function keepVoice(lang: string): void {
   if (wanted.size === 0 && typeof window !== 'undefined') {
     const again = (): void => {
-      if (!document.hidden) for (const l of wanted) keepVoice(l);
+      if (!document.hidden) for (const l of wanted) keep(l);
     };
     window.addEventListener('online', again);
     document.addEventListener('visibilitychange', again);
   }
+  // after a change of language and back, the count is that of this language again
+  talking = lang;
+  const count = counts.get(lang);
+  if (count) voiceStored.value = { lang, ...count };
+  keep(lang);
+}
+
+function keep(lang: string): void {
   wanted.add(lang);
   if (keeping.has(lang) || kept.has(lang)) return;
   keeping.add(lang);
@@ -200,9 +219,6 @@ async function keepAll(voice: Voice): Promise<boolean> {
   const cache = await store();
   if (!cache) return false;
   const urls = voice.files.map((f) => fileUrl(voice, f));
-  const tell = (have: number): void => {
-    voiceStored.value = { lang: voice.lang, have, total: urls.length };
-  };
   try {
     const mine = fileUrl(voice, '');
     for (const req of await cache.keys())
@@ -213,7 +229,7 @@ async function keepAll(voice: Voice): Promise<boolean> {
       if (await cache.match(url)) have++;
       else missing.push(url);
     }
-    tell(have);
+    tell(voice.lang, have, urls.length);
     for (const url of missing) {
       // a line that was said in the meantime may have fetched its file already, or be fetching it now
       if (!(await cache.match(url))) {
@@ -221,7 +237,7 @@ async function keepAll(voice: Voice): Promise<boolean> {
         // no room on the device: what is there is used
         if (!(await cache.match(url))) return false;
       }
-      tell(++have);
+      tell(voice.lang, ++have, urls.length);
     }
     return true;
   } catch {

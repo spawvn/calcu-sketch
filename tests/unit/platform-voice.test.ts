@@ -46,6 +46,12 @@ beforeEach(async () => {
     if (url.endsWith('voice/nl/index.json'))
       return Promise.resolve({ ok: true, json: () => Promise.resolve(index) });
     if (url.endsWith('voice/en/index.json')) return Promise.resolve({ ok: false });
+    if (url.endsWith('voice/fr/index.json'))
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({ v: 1, lang: 'fr', packs: [{ f: 'core-0.dddd.aac', n: 10, c: ['a', 10, 500] }] }),
+      });
     if (url.endsWith('voice/xx/index.json'))
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ packs: 3 }) });
     return Promise.reject(new Error('no network'));
@@ -121,6 +127,22 @@ describe('the files of the recorded voice', () => {
     expect(stored.has(fileUrl('../en/core-0.cccc.aac'))).toBe(true);
     // the file that was there already was not fetched again
     expect(files()).toEqual([fileUrl('frac-0.bbbb.aac')]);
+  });
+
+  it('tells how much there is of the language that talks now, also after a change and back', async () => {
+    online = true;
+    voice.keepVoice('nl');
+    await vi.waitFor(() => expect(voice.voiceStored.value).toEqual({ lang: 'nl', have: 2, total: 2 }));
+    voice.keepVoice('fr');
+    await vi.waitFor(() => expect(voice.voiceStored.value).toEqual({ lang: 'fr', have: 1, total: 1 }));
+    // Dutch is whole and is not counted again: what was counted is told
+    voice.keepVoice('nl');
+    expect(voice.voiceStored.value).toEqual({ lang: 'nl', have: 2, total: 2 });
+    // a language that is still coming in does not push the one that talks aside
+    voice.keepVoice('fr');
+    voice.keepVoice('nl');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(voice.voiceStored.value).toEqual({ lang: 'nl', have: 2, total: 2 });
   });
 
   it('tries again later what it could not fetch', async () => {

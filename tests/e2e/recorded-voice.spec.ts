@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { clipId, pieces } from '../../src/i18n/clips';
+import { en } from '../../src/i18n/en';
 import { nl } from '../../src/i18n/nl';
 import { open, screenName, typeAnswer, untilReady, watchErrors } from './helpers';
 
@@ -52,6 +53,20 @@ test.describe("Stip's recorded voice", () => {
       .toBe(true);
     expect(asked).toEqual([...new Set(asked)]);
     expect(asked.length).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('talks in English too: the first line of the story comes from its sound file', async ({ page }) => {
+    test.slow();
+    const errors = watchErrors(page);
+    await open(page, './?debug&voice', { intro: true });
+    await page.getByTestId('first-en').click();
+    await expect.poll(() => screenName(page)).toBe('scene');
+    const first = clipId(en['intro.1']);
+    await expect.poll(async () => (await hooks(page)).said, { timeout: 20_000 }).toContain(first);
+    expect(await page.evaluate(() => window.speechSynthesis?.speaking ?? false)).toBe(false);
+    // and it is the English voice that is being kept on the device
+    await expect.poll(async () => (await hooks(page)).stored?.lang, { timeout: 20_000 }).toBe('en');
     expect(errors).toEqual([]);
   });
 

@@ -9,6 +9,21 @@ describe('a line as the voice model is given it', () => {
     expect(forModel('Kijk naar de maat.', 'nl')).toBe('Kijk naar de maat.');
   });
 
+  it('writes the two steps between metre and kilometre in full: "hm" came out as "hmm"', () => {
+    expect(forModel('Van hm naar km is één trede omhoog.', 'nl')).toBe(
+      'Van hectometer naar kilometer is één trede omhoog.',
+    );
+    expect(forModel('Reken eerst de dam om naar m.', 'nl')).toBe('Reken eerst de decameter om naar meter.');
+    expect(forModel('hm is a smaller unit than km.', 'en')).toBe(
+      'Hectometres is a smaller unit than kilometres.',
+    );
+    expect(forModel('From dam to m is one step down.', 'en')).toBe(
+      'From decametres to metres is one step down.',
+    );
+    // the same letters in a word are left alone
+    expect(forModel('De dammen zijn dicht.', 'nl')).toBe('De dammen zijn dicht.');
+  });
+
   it('says a sign in words and a word in capitals as a word', () => {
     expect(forModel('Je deed tientallen × tientallen.', 'nl')).toBe('Je deed tientallen keer tientallen.');
     expect(forModel('Dat is ZO gemeen!', 'nl')).toBe('Dat is zo gemeen!');
