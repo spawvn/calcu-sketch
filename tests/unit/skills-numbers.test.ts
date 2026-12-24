@@ -280,6 +280,72 @@ describe('numbers, worked out again', () => {
     }
   });
 
+  it('num.divis: only sends the player on from the last digit where that digit decides', () => {
+    const said = { last: 0, two: 0 };
+    for (const { at, ex } of every('num.divis')) {
+      const st = last(ex);
+      const [n, d] = [read(st.ask?.params?.n), Number(st.ask?.params?.d)];
+      for (const sl of st.slips) {
+        if (sl.say.key === 'sk.num.divis.slip.last') {
+          // taking out d as often as it goes has to end at the rest
+          expect(sl.typed >= d && sl.typed % d === st.expected, `${at}: ${n} : ${d}`).toBe(true);
+          said.last++;
+        }
+        if (sl.say.key === 'sk.num.divis.slip.lasttwo') {
+          expect(d, at).toBe(4);
+          expect((n % 100) % d, at).toBe(st.expected);
+          said.two++;
+        }
+      }
+    }
+    expect(Math.min(said.last, said.two)).toBeGreaterThan(0);
+  });
+
+  it('says there is a zero too many or too few only where that is so', () => {
+    for (const { at, ex } of everyExercise(NUMBER_SKILLS))
+      for (const st of ex.steps)
+        for (const sl of st.slips) {
+          const what = `${at}: ${sl.typed} for ${st.expected}`;
+          if (sl.say.key === 'sk.num.slip.many') expect(same(sl.typed, st.expected * 10), what).toBe(true);
+          if (sl.say.key === 'sk.num.slip.few') expect(same(sl.typed * 10, st.expected), what).toBe(true);
+        }
+  });
+
+  it('num.round: says how round, and names a number that is not round enough', () => {
+    let named = 0;
+    for (const { at, ex, support } of every('num.round')) {
+      if (support !== 'see') continue;
+      for (const st of ex.steps.slice(0, 2)) {
+        const n = read(st.ask?.params?.n);
+        const unit = unitOf(st.ask?.params?.unit);
+        for (const sl of st.slips) {
+          // a jump of the wrong size, not a zero too many
+          if (sl.say.key === 'sk.num.line.slip.jump') expect(read(sl.say.params?.jump), at).toBe(unit);
+          if (sl.say.key !== 'sk.num.round.slip.fine') continue;
+          expect(sl.typed % (unit / 10), at).toBe(0);
+          expect(sl.typed % unit, at).not.toBe(0);
+          expect(Math.abs(sl.typed - n), at).toBeLessThan(unit / 10);
+          named++;
+        }
+      }
+    }
+    expect(named).toBeGreaterThan(0);
+  });
+
+  it('num.place: has two digits to choose from, and names a zero left out behind the comma', () => {
+    for (const { at, ex, level } of everyExercise([skill('num.place')], 1000)) {
+      const st = last(ex);
+      if (level <= 3) {
+        if (st.tokens.includes('w:word.within')) expect(read(st.tokens[2]), at).not.toBe(st.expected);
+        continue;
+      }
+      if (st.places !== 2) continue;
+      const [whole = '', behind = ''] = st.expected.toFixed(2).split('.');
+      const zero = st.slips.filter((s) => s.say.key === 'sk.num.place.slip.zero').map((s) => s.typed);
+      expect(zero, at).toEqual(behind.startsWith('0') ? [Number(`${whole}.${behind[1]}`)] : []);
+    }
+  });
+
   it('makes dozens of different sums at every level', () => {
     for (const s of NUMBER_SKILLS)
       for (let level = 1; level <= s.levels; level++) {

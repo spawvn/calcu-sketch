@@ -76,7 +76,9 @@ const place: Skill = {
     if (level >= 4) return bigWords(support, rng);
     const length = level === 1 ? 4 : level === 2 ? 5 : rng.pick([6, 6, 7]);
     const top = length - 1;
-    const digits = digitNumber(length, rng);
+    // never 7000, where the 7 is worth the number itself: at least two digits are more than zero
+    let digits = digitNumber(length, rng);
+    while (digits.filter((x) => x > 0).length < 2) digits = digitNumber(length, rng);
     const n = Number(digits.join(''));
     const parts = digits.map((d, i) => d * 10 ** (top - i));
     const filled = digits.map((d, i) => ({ d, power: top - i })).filter((x) => x.d > 0);
@@ -140,7 +142,9 @@ const place: Skill = {
       steps: [
         asked([fmt(n), '=', ...row], worth, {
           ask: say('sk.num.place.gap', { n: fmt(n) }),
-          hint: say('sk.num.place.gap.hint', { n: fmt(n) }),
+          hint: say(digits.includes(0) ? 'sk.num.place.gap.hint.zero' : 'sk.num.place.gap.hint', {
+            n: fmt(n),
+          }),
           slips: [slip(d, 'sk.num.place.slip.digit', { d }), ...zeroSlips(worth)],
           slot: support === 'see' ? 'part' : null,
         }),
@@ -159,6 +163,14 @@ function bigWords(support: Support, rng: Rng): Exercise {
   const mText = fmt(m);
   const n = (whole * 100 + behind) * 10000;
   const back = rng.chance(0.4);
+  const inMillionsHint = say(
+    tenths ? 'sk.num.place.inmillions.hint' : 'sk.num.place.inmillions.hint.hundredths',
+  );
+  const backSlips = [
+    // 8.010.000 is not 8,1 million
+    ...(behind < 10 ? [slip(dec(whole * 10 + behind, 1), 'sk.num.place.slip.zero')] : []),
+    ...millionSlips(m),
+  ];
 
   if (support === 'see') {
     if (back)
@@ -169,8 +181,8 @@ function bigWords(support: Support, rng: Rng): Exercise {
           asked([fmt(n), '=', '?', million], m, {
             places: 2,
             ask: say('sk.num.place.inmillions'),
-            hint: say('sk.num.place.inmillions.hint'),
-            slips: millionSlips(m),
+            hint: inMillionsHint,
+            slips: backSlips,
           }),
         ],
       };
@@ -214,7 +226,7 @@ function bigWords(support: Support, rng: Rng): Exercise {
             places: 2,
             ask: say('sk.num.place.inmilliards'),
             hint: say('sk.num.place.inmilliards.hint'),
-            slips: millionSlips(m),
+            slips: backSlips,
           }),
         ],
       };
@@ -240,8 +252,8 @@ function bigWords(support: Support, rng: Rng): Exercise {
         asked([fmt(n), '=', '?', million], m, {
           places: 2,
           ask: say('sk.num.place.inmillions'),
-          hint: say('sk.num.place.inmillions.hint'),
-          slips: millionSlips(m),
+          hint: inMillionsHint,
+          slips: backSlips,
         }),
       ],
     };
@@ -500,8 +512,10 @@ const rounding: Skill = {
       return { story: null, model: null, steps: [st] };
     }
     const between = { n: names.n, unit: names.unit };
+    // 66.500 is round too, but not to thousands
+    const finer = unit / 10;
     return {
-      story: say('sk.num.round.see', between),
+      story: say('sk.num.round.see', { n: names.n }),
       // the ends are one round number further out, so that neither neighbour is written before it is typed
       model: line(lo - unit, hi + unit, {
         minor: unit / 10,
@@ -514,6 +528,7 @@ const rounding: Skill = {
           hint: say('sk.num.round.below.hint', { place: unitName(unit) }),
           slips: [
             slip(hi, 'sk.num.round.below.slip', between),
+            ...(unit > 10 ? [slip(Math.floor(n / finer) * finer, 'sk.num.round.slip.fine', between)] : []),
             slip(lo - unit, 'sk.num.round.slip.further', between),
             slip(lo / unit, 'sk.num.round.slip.zeros'),
           ],
@@ -523,8 +538,9 @@ const rounding: Skill = {
           ask: say('sk.num.round.above', between),
           hint: say('sk.num.round.above.hint', { step: fmt(unit), a: fmt(lo) }),
           slips: [
+            ...(unit > 10 ? [slip(Math.ceil(n / finer) * finer, 'sk.num.round.slip.fine', between)] : []),
             slip(hi + unit, 'sk.num.round.slip.further', between),
-            slip(lo + unit * 10, 'sk.num.slip.many'),
+            slip(lo + unit * 10, 'sk.num.line.slip.jump', { jump: fmt(unit) }),
             slip(hi / unit, 'sk.num.round.slip.zeros'),
           ],
           slot: 'hi',
@@ -646,8 +662,10 @@ const zeros: Skill = {
       tokens: sum(a, ':', b),
       answer: a / b,
       hint: q
-        ? say('sk.num.zeros.divide.hint', { a: fmt(a / 10 ** q), b: x, z: q })
-        : say('sk.num.zeros.one.divide.hint', { a: little, b: x, z: p }),
+        ? say('sk.num.zeros.divide.hint', { a: fmt(a / 10 ** q), b: x })
+        : p === 1
+          ? say('sk.num.zeros.one.divide.hint.single', { a: little, b: x })
+          : say('sk.num.zeros.one.divide.hint', { a: little, b: x, z: p }),
       zeros: rest,
       slips: q ? [slip(y * 10 ** p, 'sk.num.zeros.slip.strike')] : [],
     });
@@ -997,7 +1015,7 @@ function orderOf(level: number, rng: Rng): Order {
         tokens: [a, '+', p, ':', b],
         small: [small([p, ':', b], c), small([a, '+', c], a + c)],
         slips: [slip((a + p) / b, LEFT)],
-        hint: 'sk.num.order.hint.divide',
+        hint: 'sk.num.order.hint.divide.plus',
       };
     case 1: {
       // (4 + 24) : 4
@@ -1116,7 +1134,8 @@ const divis: Skill = {
               ...(d === 3 || d === 9 ? [slip(digitSum(n), 'sk.num.divis.slip.sum', { d })] : []),
               ...(d === 3 || d === 9
                 ? [slip((n % 10) % d, 'sk.num.divis.slip.lastdigit', { d })]
-                : [slip(n % 10, 'sk.num.divis.slip.last', { d })]),
+                : // the last digit alone says nothing about the rest by 4
+                  [slip(n % 10, d === 4 ? 'sk.num.divis.slip.lasttwo' : 'sk.num.divis.slip.last', { d })]),
             ],
           }),
         ],
