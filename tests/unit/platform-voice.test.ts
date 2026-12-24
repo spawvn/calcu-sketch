@@ -13,12 +13,36 @@ const index = {
 
 let voice: Voice;
 let asked: string[];
+/** Whether the sound files can be fetched: the lists always can. */
+let online: boolean;
+/** What the game has put in its cache. */
+let stored: Map<string, unknown>;
+
+const HERE = 'http://game.test/calcu-sketch/';
+const fileUrl = (name: string): string => new URL(`${import.meta.env.BASE_URL}voice/nl/${name}`, HERE).href;
+const files = (): string[] => asked.filter((u) => u.endsWith('.aac'));
 
 beforeEach(async () => {
   vi.resetModules();
   asked = [];
+  online = false;
+  stored = new Map();
+  vi.stubGlobal('location', { href: HERE });
+  vi.stubGlobal('caches', {
+    open: () =>
+      Promise.resolve({
+        match: (url: string) => Promise.resolve(stored.get(url)),
+        put: (url: string, res: unknown) => Promise.resolve(void stored.set(url, res)),
+        keys: () => Promise.resolve([...stored.keys()].map((url) => ({ url }))),
+        delete: (req: { url: string }) => Promise.resolve(stored.delete(req.url)),
+      }),
+  });
   vi.stubGlobal('fetch', (url: string) => {
     asked.push(url);
+    if (url.endsWith('.aac') && online) {
+      const res = { ok: true, clone: () => res, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) };
+      return Promise.resolve(res);
+    }
     if (url.endsWith('voice/nl/index.json'))
       return Promise.resolve({ ok: true, json: () => Promise.resolve(index) });
     if (url.endsWith('voice/en/index.json')) return Promise.resolve({ ok: false });
@@ -70,5 +94,43 @@ describe('the list of the recorded voice', () => {
     expect(await voice.playClips('nl', ['a'])).toBe('none');
     expect(await voice.playClips('en', ['a'])).toBe('none');
     expect(voice.saidClips).toEqual([]);
+  });
+});
+
+describe('the files of the recorded voice', () => {
+  it('fetches every file once and keeps it on the device', async () => {
+    online = true;
+    voice.keepVoice('nl');
+    await vi.waitFor(() => expect(voice.voiceStored.value).toEqual({ lang: 'nl', have: 2, total: 2 }));
+    expect(files().sort()).toEqual([fileUrl('core-0.aaaa.aac'), fileUrl('frac-0.bbbb.aac')]);
+    expect([...stored.keys()].sort()).toEqual(files().sort());
+    // asked again, it has nothing left to do
+    voice.keepVoice('nl');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(files()).toHaveLength(2);
+  });
+
+  it('throws away the files of an older voice, and keeps what is not its own', async () => {
+    online = true;
+    stored.set(fileUrl('core-0.old1.aac'), {});
+    stored.set(fileUrl('core-0.aaaa.aac'), {});
+    stored.set(fileUrl('../en/core-0.cccc.aac'), {});
+    voice.keepVoice('nl');
+    await vi.waitFor(() => expect(voice.voiceStored.value).toEqual({ lang: 'nl', have: 2, total: 2 }));
+    expect(stored.has(fileUrl('core-0.old1.aac'))).toBe(false);
+    expect(stored.has(fileUrl('../en/core-0.cccc.aac'))).toBe(true);
+    // the file that was there already was not fetched again
+    expect(files()).toEqual([fileUrl('frac-0.bbbb.aac')]);
+  });
+
+  it('tries again later what it could not fetch', async () => {
+    voice.keepVoice('nl');
+    await vi.waitFor(() => expect(voice.voiceStored.value).toEqual({ lang: 'nl', have: 0, total: 2 }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(stored.size).toBe(0);
+    online = true;
+    voice.keepVoice('nl');
+    await vi.waitFor(() => expect(voice.voiceStored.value).toEqual({ lang: 'nl', have: 2, total: 2 }));
+    expect(stored.size).toBe(2);
   });
 });

@@ -357,11 +357,11 @@ export const en = {
   'page.mini.done': "It's alive! Look, it is blinking at you.",
   'play.resume': 'On we go, right where we stopped.',
   // said by the recorded voice where a question is all numbers: the sum itself stays on the page
-  'voice.ask.1': 'And this one?',
-  'voice.ask.2': 'Here is the next sum.',
-  'voice.ask.3': 'Have a look at this one.',
-  'voice.ask.4': 'What will it be?',
-  'voice.ask.5': 'Do you know this one?',
+  'voice.ask.1': 'Have a look at this one.',
+  'voice.ask.2': 'What will it be?',
+  'voice.ask.3': 'Do you know this one?',
+  'voice.ask.4': 'This one is for you.',
+  'voice.ask.5': 'What do you think?',
   'page.c2p1.intro':
     'The canals are grey. The Evil Eraser has rubbed out all the blue! Painting is hungry work: share the pancakes fairly between the boats.',
   'page.c2p2.intro': 'On the bridge, sums belong together: first stamp, then share fairly.',

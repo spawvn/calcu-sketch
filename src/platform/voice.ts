@@ -134,12 +134,43 @@ export const clipMs = (lang: string, id: string): number => voices.get(lang)?.cl
 
 // ---------- the files
 
+/** The whole address of a file of a voice: one spelling of it everywhere, so that a file is known by one name. */
+const fileUrl = (voice: Voice, file: string): string => new URL(voice.base + file, location.href).href;
+
 const store = (): Promise<Cache | null> =>
   typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(CACHE).catch(() => null);
 
+/** Files being read right now. A line that is said and the fetching in the background can want the same one. */
+const coming = new Map<string, Promise<ArrayBuffer | null>>();
+
+/** The bytes of a file from the cache, or else from the network, and then it is put in the cache. Asked for once. */
+function fetched(url: string): Promise<ArrayBuffer | null> {
+  const had = coming.get(url);
+  if (had) return had;
+  const job = (async () => {
+    try {
+      const cache = await store();
+      const hit = await cache?.match(url);
+      if (hit) return await hit.arrayBuffer();
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const copy = res.clone();
+      const bytes = await res.arrayBuffer();
+      // in the cache before anyone hears of it: whoever asks next finds it there
+      await cache?.put(url, copy).catch(() => {});
+      return bytes;
+    } catch {
+      return null;
+    }
+  })();
+  coming.set(url, job);
+  void job.then(() => coming.delete(url));
+  return job;
+}
+
 const held = new Map<string, Promise<ArrayBuffer | null>>();
 
-/** The bytes of a file: from memory, from the cache, or from the network (and then into the cache). */
+/** The bytes of a file: from memory, from the cache, or from the network. */
 function fileBytes(url: string): Promise<ArrayBuffer | null> {
   const had = held.get(url);
   if (had) {
@@ -148,19 +179,7 @@ function fileBytes(url: string): Promise<ArrayBuffer | null> {
     held.set(url, had);
     return had;
   }
-  const job = (async () => {
-    try {
-      const cache = await store();
-      const hit = await cache?.match(url);
-      if (hit) return await hit.arrayBuffer();
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      void cache?.put(url, res.clone()).catch(() => {});
-      return await res.arrayBuffer();
-    } catch {
-      return null;
-    }
-  })();
+  const job = fetched(url);
   held.set(url, job);
   void job.then((bytes) => {
     // a file that could not be had is asked for again next time
@@ -180,12 +199,12 @@ function fileBytes(url: string): Promise<ArrayBuffer | null> {
 async function keepAll(voice: Voice): Promise<boolean> {
   const cache = await store();
   if (!cache) return false;
-  const urls = voice.files.map((f) => new URL(voice.base + f, location.href).href);
+  const urls = voice.files.map((f) => fileUrl(voice, f));
   const tell = (have: number): void => {
     voiceStored.value = { lang: voice.lang, have, total: urls.length };
   };
   try {
-    const mine = new URL(voice.base, location.href).href;
+    const mine = fileUrl(voice, '');
     for (const req of await cache.keys())
       if (req.url.startsWith(mine) && !urls.includes(req.url)) await cache.delete(req);
     let have = 0;
@@ -196,11 +215,11 @@ async function keepAll(voice: Voice): Promise<boolean> {
     }
     tell(have);
     for (const url of missing) {
-      // a line that was said in the meantime may have fetched its file already
+      // a line that was said in the meantime may have fetched its file already, or be fetching it now
       if (!(await cache.match(url))) {
-        const res = await fetch(url);
-        if (!res.ok) return false;
-        await cache.put(url, res);
+        if (!(await fetched(url))) return false;
+        // no room on the device: what is there is used
+        if (!(await cache.match(url))) return false;
       }
       tell(++have);
     }
@@ -236,8 +255,9 @@ async function buffer(ctx: AudioContext, voice: Voice, id: string): Promise<Audi
   const had = decoded.get(key);
   if (had) return had;
   const clip = voice.clips.get(id);
-  if (!clip) return null;
-  const bytes = await fileBytes(voice.base + voice.files[clip.pack]);
+  const file = clip && voice.files[clip.pack];
+  if (!clip || !file) return null;
+  const bytes = await fileBytes(fileUrl(voice, file));
   if (!bytes || bytes.byteLength < clip.at + clip.bytes) return null;
   const buf = await decode(ctx, bytes.slice(clip.at, clip.at + clip.bytes));
   if (buf) {
