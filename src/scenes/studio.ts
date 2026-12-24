@@ -6,7 +6,7 @@
 import { signal } from '@preact/signals';
 import { PAGE_H, PAGE_W } from '../core/layout';
 import { StrokeCapture } from '../draw/capture';
-import { doodleFor } from '../draw/doodles';
+import { doodleFor, lookOf } from '../draw/doodles';
 import { FrameCache, Living } from '../draw/living';
 import {
   addMark,
@@ -101,6 +101,8 @@ export class StudioScene implements Scene {
 
   /** Where the marks of the last surprise sit in the drawing, for the next one to take their place. */
   private surprised: { start: number; end: number } | null = null;
+  /** What the last surprise looked like, so the next one is another. */
+  private lastLook = '';
 
   /** "Surprise me" never draws over the player's own work: only on an empty page, or over another surprise. */
   get canSurprise(): boolean {
@@ -290,13 +292,19 @@ export class StudioScene implements Scene {
     this.touched();
   }
 
-  /** Puts a ready-made doodle on the page, which draws itself. */
-  async surprise(seed: number | string = Math.floor(Math.random() * 1e9)): Promise<void> {
+  /** Puts a ready-made doodle of what the prompt asks for on the page, which draws itself. */
+  async surprise(seed?: number | string): Promise<void> {
     const scope = this.scope;
     if (this.busy.value || !scope || !this.canSurprise) return;
     const d = this.drawing;
-    const own = d.kind === 'hero' || d.kind === 'helper' || d.kind === 'name';
-    const doodle = doodleFor(own ? d.id : 'creature', seed);
+    // what the page asks for: a boat for the boat, a key for the key, and one of its looks at each tap;
+    // a creature where nothing in particular is asked (the helper, a free page, a monster)
+    const any = () => Math.floor(Math.random() * 1e9);
+    let doodle = doodleFor(d.id, seed ?? any(), true);
+    // not the same look twice in a row: a tap that seems to do nothing is no surprise
+    if (seed === undefined)
+      for (let i = 0; i < 8 && lookOf(doodle) === this.lastLook; i++) doodle = doodleFor(d.id, any(), true);
+    this.lastLook = lookOf(doodle);
     const now = Date.now();
     // A surprise never takes the player's marks away: what was on the page is wiped by a mark like any
     // other, so undo walks back through it. Only the doodle of the surprise just before, with nothing done
