@@ -164,6 +164,54 @@ describe('sums with units', () => {
         }
   });
 
+  it('have both amounts in the story when two units are put together', () => {
+    const stories = new Map([
+      ['trip', 1],
+      ['path.longer', 1],
+      ['ropes', 1],
+      ['cut', -1],
+      ['used', -1],
+    ]);
+    const seen = new Set<string>();
+    for (const { at, ex } of everyExercise([skill('meas.length'), skill('meas.weight')])) {
+      const name = ex.story!.key.replace('sk.meas.story.', '');
+      const sign = stories.get(name);
+      if (!sign) continue;
+      seen.add(name);
+      const p = ex.story!.params!;
+      const size = (v: unknown, u: unknown) => milli(String(v)) * UNIT[String(u)]!;
+      const { expected, tokens } = last(ex);
+      expect(expected * 1000 * UNIT[tokens.at(-1)!]!, at).toBeCloseTo(
+        size(p.v1, p.u1) + sign * size(p.v2, p.u2),
+        3,
+      );
+    }
+    expect(seen.size).toBe(stories.size);
+  });
+
+  it('have a comma on the levels that are about one', () => {
+    for (const { at, level, support, ex } of everyExercise([skill('meas.length'), skill('meas.weight')])) {
+      const [st] = ex.steps;
+      // one amount in another unit: 3,5 km = ? m
+      if (support !== 'bare' || st!.tokens.length !== 5) continue;
+      if (ex.steps.length > 1 || level !== (at.startsWith('meas.length') ? 3 : 2)) continue;
+      expect(st!.places > 0 || st!.tokens[0]!.includes(','), `${at} ${st!.tokens.join(' ')}`).toBe(true);
+    }
+  });
+
+  it('are about things of that size', () => {
+    for (const { at, ex } of everyExercise(MEASURE_SKILLS)) {
+      const { key, params: p = {} } = ex.story ?? { key: '' };
+      const size = () => plain(p.v) * UNIT[String(p.u)]!;
+      const name = key.replace('sk.meas.story.', '');
+      if (name === 'walk' || name === 'ride') expect(size(), at).toBeGreaterThanOrEqual(UNIT.km!);
+      if (name === 'stick') expect(size(), at).toBeLessThanOrEqual(UNIT.m!);
+      if (name === 'apples') expect(size(), at).toBeGreaterThanOrEqual(UNIT.kg!);
+      if (name === 'floor' || name === 'cloth') expect(size(), at).toBeGreaterThanOrEqual(UNIT['m²']!);
+      if (name === 'forest') expect(size(), at).toBeGreaterThanOrEqual(UNIT.ha! / 2);
+    }
+  });
+
   it('fill cups from a jug', () => {
     let seen = 0;
     for (const { at, level, ex } of all('meas.volume')) {
@@ -242,7 +290,8 @@ describe('the staircase', () => {
         if (u) expect(UNIT[u], at).toBe(UNIT[m.units[i]!]);
       });
       const [given, asked] = m.values;
-      expect(given?.slot, at).toBeNull();
+      // the number the sum starts from is written, or it is typed on its own step
+      expect(given?.slot === null, at).toBe(given?.n !== null);
       if (m.arrow) {
         const { from, to, by } = m.arrow;
         expect([given?.at, asked?.at], at).toEqual([from, to]);
@@ -254,6 +303,17 @@ describe('the staircase', () => {
       expect(factor?.expected ?? null, at).toBe(m.arrow?.slot ? m.arrow.by : null);
     }
     expect(seen).toBeGreaterThan(500);
+  });
+
+  it('says a true sum once it is filled in', () => {
+    for (const { at, ex } of everyExercise(MEASURE_SKILLS)) {
+      if (ex.model?.type !== 'stairs' || !ex.model.arrow) continue;
+      const { from, to, by } = ex.model.arrow;
+      const [a, b] = ex.model.values.map(
+        (v) => v.n ?? ex.steps.find((s) => s.slot === v.slot)?.expected ?? Number.NaN,
+      ) as [number, number];
+      expect(b, `${at}: ${a} by ${by}`).toBeCloseTo(from < to ? a * by : a / by, 6);
+    }
   });
 
   it('knows the slip of × 10 on the stairs of areas', () => {
@@ -357,6 +417,42 @@ describe('time', () => {
       JSON.stringify([...seen]),
     ).toBe(true);
     expect(seen.size).toBe(7);
+  });
+
+  it('names only slips that are true of the minutes', () => {
+    const seen = new Map<string, number>();
+    for (const { at, level, ex } of all('meas.time')) {
+      if (level !== 2 && level !== 4) continue;
+      const { a, b } = ex.story!.params ?? {};
+      for (const st of ex.steps)
+        for (const { typed: n, say } of st.slips) {
+          const kind = say.key.replace('sk.meas.time.long.slip.', '');
+          const what = `${at} ${st.tokens.join(' ')}: ${n} ${say.key}`;
+          // what still comes after the last whole hour makes the answer
+          if (kind === 'rest') expect(n + Number(say.params?.m2), what).toBe(st.expected);
+          // counted from the whole hour: the minutes of the first time are in it too
+          else if (kind === 'from') expect(n - Number(say.params?.m1), what).toBe(st.expected);
+          // counted back: only when the end has fewer minutes than the begin
+          else if (kind === 'back') expect(minutes(b) % 60, what).toBeLessThan(minutes(a) % 60);
+          // an hour that is not full: only when the sum has one
+          else if (kind === 'hour') expect(minutes(b) % 60, what).toBeLessThan(minutes(a) % 60);
+          else if (kind === 'jump') expect(n, what).toBe(st.expected + 1);
+          else continue;
+          seen.set(kind, (seen.get(kind) ?? 0) + 1);
+        }
+    }
+    expect([...seen.keys()].sort()).toEqual(['back', 'from', 'hour', 'jump', 'rest']);
+  });
+
+  it('tells how long before it asks for it in the small unit', () => {
+    for (const { at, level, ex } of all('meas.time')) {
+      if (level !== 3) continue;
+      const { n, r = 0, v } = (ex.story!.params ?? {}) as { n?: number | string; r?: number; v?: number };
+      if (v !== undefined) {
+        const [whole, rest] = [ex.steps[0]!.expected, last(ex).expected];
+        expect(whole * 60 + rest, at).toBe(v);
+      } else expect(last(ex).expected, at).toBe(Number(String(n).replace('½', '.5')) * 60 + r);
+    }
   });
 
   it('goes to another time zone and back', () => {
@@ -468,6 +564,20 @@ describe('perimeter and area', () => {
 });
 
 describe('the volume of a box', () => {
+  it('counts cubes in the bottom layer only when they fit', () => {
+    let halves = 0;
+    for (const { at, level, ex } of all('meas.box')) {
+      if (level !== 2 || ex.model?.type !== 'blocks') continue;
+      const fits = Number.isInteger(ex.model.d);
+      const st = ex.steps[0]!;
+      const keys = [st.hint.say, ...st.slips.map((s) => s.say)].map((s) => s?.key);
+      expect(keys.includes('sk.meas.box.lb.hint'), at).toBe(fits);
+      expect(keys.includes('sk.meas.box.slip.row'), at).toBe(fits);
+      if (!fits) halves++;
+    }
+    expect(halves).toBeGreaterThan(10);
+  });
+
   it('is that of its edges, in cubes or in litres', () => {
     for (const { at, level, ex } of all('meas.box')) {
       const p = ex.story?.params ?? {};

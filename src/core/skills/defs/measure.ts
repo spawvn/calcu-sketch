@@ -262,9 +262,16 @@ function mixedSum(
   op: '+' | '−',
   second: [number, string],
   target: string,
-  story: Say | null,
+  story: string,
   support: Support,
 ): Exercise {
+  // both amounts are in the story: with the picture only one of them is in the first sum
+  const told = say(`sk.meas.story.${story}`, {
+    v1: fmt(first[0]),
+    u1: first[1],
+    v2: fmt(second[0]),
+    u2: second[1],
+  });
   const movesFirst = first[1] !== target;
   const [v, unit] = movesFirst ? first : second;
   const m = moveOf(s, unit, target);
@@ -287,7 +294,7 @@ function mixedSum(
   const lastTokens = [x, op, y];
   if (support === 'bare')
     return oneBox(
-      story,
+      told,
       boxStep(sum(first[0], first[1], op, second[0], second[1], '=', '?', target), answer, {
         ask: say('sk.meas.conv.ask', { b: target }),
         hint: say('sk.meas.sum.hint', { a: unit, b: target }),
@@ -296,7 +303,7 @@ function mixedSum(
       }),
     );
   return {
-    story,
+    story: told,
     model: stairs(s, m, v, null, placesOf(part)),
     steps: [
       boxStep(sum(v, unit, '=', '?', target), part, {
@@ -321,22 +328,32 @@ function mixedSum(
  */
 type Row = readonly [a: string, b: string, min: number, max: number, mult: number, places: number];
 
-/** A number of a row. When the row is about decimals, the number (or its answer) has a comma. */
-function amountOf(row: Row, rng: Rng): number {
-  const [, , min, max, mult, places] = row;
+/** A number of a row. When the row can have a comma, in the number or in its answer, it has one. */
+function amountOf(s: Stair, row: Row, rng: Rng): number {
+  const [a, b, min, max, mult, places] = row;
   let n = rng.int(min, max);
   if (places > 0 && n % 10 === 0) n = n < max ? n + 1 : n - 1;
+  const m = moveOf(s, a, b);
+  const size = max - min + 1;
+  for (let i = 0; i < size; i++) {
+    const v = dec((min + ((n - min + i) % size)) * mult, places);
+    if (!Number.isInteger(v) || !Number.isInteger(inUnit(v, m))) return v;
+  }
+  // a row of whole numbers only
   return dec(n * mult, places);
 }
 
 const storyOf = (kind: string, v: number, u: string): Say => say(`sk.meas.story.${kind}`, { v: fmt(v), u });
 
-/** What is that long? Roads for the large units, things you can hold for the small ones. */
+/** What is that long? A trip from 1 km, a path below that, and things you can hold for the small units. */
 function lengthStory(a: string, b: string, v: number, rng: Rng): Say {
   const far = ['km', 'hm', 'dam'];
-  if (far.includes(a) || far.includes(b)) return storyOf(rng.pick(['walk', 'ride', 'path']), v, a);
-  if (a === 'mm' || b === 'mm') return storyOf(rng.pick(['ribbon', 'stick']), v, a);
-  return storyOf(rng.pick(['rope', 'ribbon', 'fence']), v, a);
+  const metres = inUnit(v, moveOf(LENGTH, a, 'm'));
+  if (far.includes(a) || far.includes(b))
+    return storyOf(rng.pick(metres >= 1000 ? ['walk', 'ride', 'path'] : ['path', 'fence']), v, a);
+  if (a === 'mm' || b === 'mm')
+    return storyOf(rng.pick(metres <= 1 ? ['ribbon', 'stick'] : ['ribbon']), v, a);
+  return storyOf(rng.pick(metres >= 1 ? ['rope', 'ribbon', 'fence'] : ['rope', 'ribbon']), v, a);
 }
 
 const LENGTH_ROWS: readonly (readonly Row[])[] = [
@@ -398,32 +415,31 @@ const length: Skill = {
       return together(LENGTH, 'm', 'cm', n, r, to, story, support);
     }
     if (level === 4 && rng.chance(0.7)) {
-      const story = (key: string) => say(`sk.meas.story.${key}`);
       switch (rng.int(1, 5)) {
         case 1: {
           const v = dec(rng.int(12, 85), 1);
-          return mixedSum(LENGTH, [v, 'km'], '+', [rng.int(20, 79) * 25, 'm'], 'm', story('trip'), support);
+          return mixedSum(LENGTH, [v, 'km'], '+', [rng.int(20, 79) * 25, 'm'], 'm', 'trip', support);
         }
         case 2: {
           const v = dec(rng.int(12, 85), 1);
-          return mixedSum(LENGTH, [v, 'km'], '+', [rng.int(5, 39) * 100, 'm'], 'km', story('trip'), support);
+          return mixedSum(LENGTH, [v, 'km'], '+', [rng.int(5, 39) * 100, 'm'], 'km', 'trip', support);
         }
         case 3: {
           const v = dec(rng.int(12, 95), 1);
-          return mixedSum(LENGTH, [v, 'm'], '+', [rng.int(3, 19) * 5, 'cm'], 'cm', story('ropes'), support);
+          return mixedSum(LENGTH, [v, 'm'], '+', [rng.int(3, 19) * 5, 'cm'], 'cm', 'ropes', support);
         }
         case 4: {
           const v = dec(rng.int(12, 95), 1);
-          return mixedSum(LENGTH, [v, 'dam'], '+', [rng.int(4, 54) * 10, 'm'], 'm', story('trip'), support);
+          return mixedSum(LENGTH, [v, 'dam'], '+', [rng.int(4, 54) * 10, 'm'], 'm', 'path.longer', support);
         }
         default: {
           const v = dec(rng.int(12, 60), 1);
-          return mixedSum(LENGTH, [v, 'm'], '−', [rng.int(3, 19) * 5, 'cm'], 'cm', story('cut'), support);
+          return mixedSum(LENGTH, [v, 'm'], '−', [rng.int(3, 19) * 5, 'cm'], 'cm', 'cut', support);
         }
       }
     }
     const row = rng.pick(LENGTH_ROWS[level - 1] ?? LENGTH_ROWS[0]!);
-    const v = amountOf(row, rng);
+    const v = amountOf(LENGTH, row, rng);
     return convert(LENGTH, row[0], row[1], v, lengthStory(row[0], row[1], v, rng), support);
   },
 };
@@ -454,7 +470,8 @@ function weightStory(a: string, b: string, v: number, rng: Rng): Say {
   if (a === 'ton' || b === 'ton') return storyOf(rng.pick(['truck', 'boat']), v, a);
   if (a === 'mg' || b === 'mg') return storyOf(rng.pick(['salt', 'feather']), v, a);
   if (a === 'g' && v < 100) return storyOf(rng.pick(['letter', 'cookie']), v, a);
-  return storyOf(rng.pick(['apples', 'flour', 'parcel']), v, a);
+  const grams = a === 'kg' ? v * 1000 : v;
+  return storyOf(rng.pick(grams >= 1000 ? ['apples', 'flour', 'parcel'] : ['flour', 'parcel']), v, a);
 }
 
 const weight: Skill = {
@@ -465,24 +482,20 @@ const weight: Skill = {
   stepMs: (level) => [8000, 11000, 13000][level - 1] ?? 11000,
   make(level, support, rng) {
     if (level === 1 && rng.chance(0.3))
-      return mixedSum(
-        WEIGHT,
-        [rng.int(1, 3), 'kg'],
-        '−',
-        [rng.int(2, 18) * 50, 'g'],
-        'g',
-        say('sk.meas.story.used'),
-        support,
-      );
-    if (level <= 2 && rng.chance(0.3)) {
+      return mixedSum(WEIGHT, [rng.int(1, 3), 'kg'], '−', [rng.int(2, 18) * 50, 'g'], 'g', 'used', support);
+    const s = level === 3 ? WEIGHT_BIG : WEIGHT;
+    if (rng.chance(level === 3 ? 0.15 : 0.3)) {
       const n = rng.int(1, 6);
-      const r = level === 1 ? rng.int(2, 19) * 50 : rng.pick([25, 50, 75, 125, 250, 350, 450, 500, 750]);
+      // thousandths are for level 3
+      const r =
+        level === 1
+          ? rng.int(2, 19) * 50
+          : rng.pick(level === 2 ? [50, 100, 250, 350, 450, 500, 750] : [25, 75, 125]);
       const story = say('sk.meas.story.parcel.both', { n, big: 'kg', r, little: 'g' });
-      return together(WEIGHT, 'kg', 'g', n, r, level === 1 ? 'little' : 'big', story, support);
+      return together(s, 'kg', 'g', n, r, level === 1 ? 'little' : 'big', story, support);
     }
     const row = rng.pick(WEIGHT_ROWS[level - 1] ?? WEIGHT_ROWS[0]!);
-    const v = amountOf(row, rng);
-    const s = level === 3 ? WEIGHT_BIG : WEIGHT;
+    const v = amountOf(s, row, rng);
     return convert(s, row[0], row[1], v, weightStory(row[0], row[1], v, rng), support);
   },
 };
@@ -535,8 +548,8 @@ const volume: Skill = {
   make(level, support, rng) {
     if (level === 2 && rng.chance(0.3)) return cups(support, rng);
     const row = rng.pick(VOLUME_ROWS[level - 1] ?? VOLUME_ROWS[0]!);
-    const v = amountOf(row, rng);
     const s = level === 3 ? CUBIC : VOLUME;
+    const v = amountOf(s, row, rng);
     const large = row[0] === 'm³' || row[1] === 'm³';
     const inLitres = inUnit(v, moveOf(s, row[0], 'l'));
     const kind = large
@@ -654,7 +667,9 @@ function readClock(rng: Rng): Exercise {
           ask: say('sk.meas.time.hands.m'),
           hint: say('sk.meas.time.hands.m.hint'),
           slips: [
-            slip(Math.floor(m / 5), 'sk.meas.time.hands.m.slip'),
+            m < 5
+              ? slip(12, 'sk.meas.time.hands.m.slip.top')
+              : slip(Math.floor(m / 5), 'sk.meas.time.hands.m.slip'),
             slip(60 - m, 'sk.meas.time.hands.m.slip.back'),
           ],
           slot: 'm',
@@ -740,14 +755,14 @@ function howLong(
     : start < 24
       ? [small([24, '−', start], 24 - start), small([24 - start, '+', h2], hours)]
       : [];
-  const hourSlips = [
-    slip(end - h1, 'sk.meas.time.long.slip.hour'),
-    ...(night ? [slip(h1 - h2, 'sk.meas.time.long.slip.night')] : []),
-  ];
+  const nightSlips = night ? [slip(h1 - h2, 'sk.meas.time.long.slip.night')] : [];
   const minuteSlips = [
     ...(borrow ? [slip(100 - m1 + m2, 'sk.meas.time.slip.hundred')] : []),
     slip(Math.abs(m1 - m2), 'sk.meas.time.long.slip.back'),
-    slip(rest, 'sk.meas.time.long.slip.rest', { m2 }),
+    // the way past a whole hour is only there when the end has fewer minutes than the begin
+    borrow
+      ? slip(rest, 'sk.meas.time.long.slip.rest', { m2 })
+      : slip(m2, 'sk.meas.time.long.slip.from', { m1 }),
   ];
   const minuteSmall = borrow
     ? [small([60, '−', m1], rest), small([rest, '+', m2], minutes)]
@@ -768,7 +783,7 @@ function howLong(
                 : 'sk.meas.time.long.whole.hint',
           ),
           small: hourSmall,
-          slips: hourSlips,
+          slips: [slip(end - h1, 'sk.meas.time.long.slip.hour'), ...nightSlips],
         }),
       );
     if (minutes > 0)
@@ -803,7 +818,7 @@ function howLong(
         ask: say('sk.meas.time.long.whole'),
         hint: say(night ? 'sk.meas.time.long.h.hint.night' : 'sk.meas.time.long.whole.hint'),
         small: hourSmall,
-        slips: hourSlips,
+        slips: [slip(hours + 1, 'sk.meas.time.long.slip.jump'), ...nightSlips],
         slot: 'h',
       }),
     );
@@ -820,7 +835,7 @@ function howLong(
             ask: say('sk.meas.time.long.more'),
             hint: say('sk.meas.time.long.m.hint.plain'),
             small: minuteSmall,
-            slips: [slip(m2, 'sk.meas.time.long.slip.back')],
+            slips: minuteSlips,
             slot: 'm',
           }),
     );
@@ -884,7 +899,7 @@ function shifted(
       story,
       model: null,
       steps: [
-        boxStep([...head, '?', CLOCK], h, {
+        boxStep([...head, '?', ':', '…'], h, {
           ask: say(later ? 'sk.meas.time.end.h' : 'sk.meas.time.begin.h'),
           hint: say(later ? 'sk.meas.time.end.h.hint' : 'sk.meas.time.begin.h.hint'),
           small: carry ? [hourSmall, carrySmall] : [hourSmall],
@@ -902,7 +917,7 @@ function shifted(
   const known = digits(h1, m1, caption(later ? 'start' : 'end'));
   const asked = digits(h, m, caption(later ? 'end' : 'start'), { h: 'h', m: 'm' });
   const model = clocks(later ? [known, asked] : [asked, known], { h: dh, m: dm, slots: NO_SLOTS });
-  const first = boxStep([time, op, String(dh), HOUR, '=', '?', CLOCK], mid, {
+  const first = boxStep([time, op, String(dh), HOUR, '=', '?', ':', '…'], mid, {
     ask: say(later ? 'sk.meas.time.end.whole' : 'sk.meas.time.begin.whole'),
     hint: say('sk.meas.time.shift.whole.hint'),
     small: [hourSmall],
@@ -966,7 +981,8 @@ function durationOf(grain: number, rng: Rng): { dh: number; dm: number; m1: numb
 function eventTimes(rng: Rng, support: Support): Exercise {
   const { dh, dm, m1 } = durationOf(5, rng);
   const h1 = rng.int(8, 18);
-  const thing = ref(`sk.meas.event.${rng.pick(EVENTS)}`);
+  // no film or party is over within the hour
+  const thing = ref(`sk.meas.event.${rng.pick(dh > 0 ? EVENTS : (['ride', 'lesson'] as const))}`);
   if (rng.chance(0.4) && dh > 0) {
     const story = say('sk.meas.time.story.end', { thing, a: at(h1, m1), h: dh, m: dm });
     return shifted(h1, m1, dh, dm, 1, story, support);
@@ -997,7 +1013,7 @@ function sixties(rng: Rng, support: Support): Exercise {
     const v = rng.int(2, 10);
     const answer = v * 60;
     const slips = [slip(v * 100, 'sk.meas.time.slip.hundred'), slip(v * 10, 'sk.meas.sixty.slip.ten')];
-    const story = say(`sk.meas.sixty.story.${unit}`);
+    const story = say(`sk.meas.sixty.story.${unit}`, { n: v });
     if (support === 'bare')
       return oneBox(
         story,
@@ -1027,10 +1043,12 @@ function sixties(rng: Rng, support: Support): Exercise {
     const w = half ? rng.int(1, 5) : n;
     const r = half ? 30 : rng.int(1, 11) * 5;
     const answer = w * 60 + r;
-    const story = say(`sk.meas.sixty.story.${unit}`);
+    const story = half
+      ? say(`sk.meas.sixty.story.${unit}`, { n: `${w}½` })
+      : say(`sk.meas.sixty.story.${unit}.both`, { n: w, r });
     const slips = [
       slip(w * 100 + (half ? 50 : r), 'sk.meas.time.slip.hundred'),
-      slip(w * 60, 'sk.meas.sixty.slip.rest'),
+      slip(w * 60, `sk.meas.sixty.slip.rest.${unit}`),
       ...(half ? [slip(w * 60 + 50, 'sk.meas.sixty.slip.half')] : []),
     ];
     const bits = [
@@ -1053,14 +1071,16 @@ function sixties(rng: Rng, support: Support): Exercise {
       model: stairs(TIME, m, half ? exact(w + 0.5) : w, null, 0),
       steps: [
         boxStep(sum(w, '×', 60, '=', '?', little), w * 60, {
-          ask: say('sk.meas.sixty.wholes'),
+          ask: say(`sk.meas.sixty.wholes.${unit}`),
           hint,
           slips: [slip(w * 100, 'sk.meas.time.slip.hundred')],
+          // 5 min × 60 is 300 sec; the loose seconds are not on the stairs
+          slot: half ? null : 'to',
         }),
         ...(half
           ? [
               boxStep(sum(60, ':', 2, '=', '?', little), 30, {
-                ask: say('sk.meas.sixty.half.ask'),
+                ask: say(`sk.meas.sixty.half.ask.${unit}`),
                 hint: say(`sk.meas.sixty.half.${unit}`),
                 slips: [slip(50, 'sk.meas.sixty.slip.half')],
               }),
@@ -1070,7 +1090,7 @@ function sixties(rng: Rng, support: Support): Exercise {
           ask: say('sk.meas.sixty.all'),
           hint: say('sk.meas.sixty.all.hint'),
           slips,
-          slot: 'to',
+          slot: half ? 'to' : null,
         }),
       ],
     };
@@ -1079,7 +1099,7 @@ function sixties(rng: Rng, support: Support): Exercise {
   const w = rng.int(1, 5);
   const r = rng.int(1, 11) * 5;
   const v = w * 60 + r;
-  const story = say(`sk.meas.sixty.story.${unit}.back`);
+  const story = say(`sk.meas.sixty.story.${unit}.back`, { v });
   const wholes = (slot: string | null) =>
     boxStep(sum(v, little, '=', '?', big, '…', little), w, {
       ask: say(`sk.meas.sixty.back.${unit}`),
@@ -1091,8 +1111,9 @@ function sixties(rng: Rng, support: Support): Exercise {
       slot,
     });
   const restSlips = [
-    slip(v % 100, 'sk.meas.time.slip.hundred'),
-    slip(w * 60, 'sk.meas.sixty.back.slip.used'),
+    ...(v >= 100 ? [slip(v % 100, 'sk.meas.time.slip.hundred')] : []),
+    slip(w * 60, `sk.meas.sixty.back.slip.used.${unit}`),
+    slip(v, 'sk.meas.sixty.back.slip.all'),
   ];
   const used = small([w, '×', 60], w * 60);
   const rest = small([v, '−', w * 60], r);
@@ -1110,15 +1131,24 @@ function sixties(rng: Rng, support: Support): Exercise {
         }),
       ],
     };
+  // the stairs go down from the whole ones: 80 : 60 is not 1, but 1 × 60 is 60
+  const model: StairsModel = {
+    ...stairs(TIME, m, w, null, 0),
+    values: [
+      { at: m.from, n: null, slot: 'whole', places: 0 },
+      { at: m.to, n: null, slot: 'to', places: 0 },
+    ],
+  };
   return {
     story,
-    model: stairs(TIME, moveOf(TIME, little, big), v, null, 0),
+    model,
     steps: [
-      wholes('to'),
+      wholes('whole'),
       boxStep(sum(w, '×', 60, '=', '?', little), w * 60, {
         ask: say('sk.meas.sixty.back.used'),
         hint,
         slips: [slip(w * 100, 'sk.meas.time.slip.hundred')],
+        slot: 'to',
       }),
       boxStep(sum(v, '−', w * 60, '=', '?', little), r, {
         ask: say('sk.meas.sixty.back.rest'),
@@ -1249,7 +1279,7 @@ function timeZone(rng: Rng, support: Support): Exercise {
       story,
       model: null,
       steps: [
-        boxStep([...head, '?', CLOCK], there, {
+        boxStep([...head, '?', ':', '…'], there, {
           ask: say('sk.meas.zone.h'),
           hint,
           small: over ? [helper, last] : [last],
@@ -1484,13 +1514,13 @@ function rectArea(support: Support, rng: Rng): Exercise {
       areas: [areaSlot([1 + l / 2, 1 + b / 2], 'area', unit)],
     }),
     steps: [
-      boxStep(['?', unit], l, {
+      boxStep(['?', word('word.squares')], l, {
         ask: say('sk.meas.area.row'),
         hint: say('sk.meas.area.row.hint'),
         slips: [slip(b, 'sk.meas.area.row.slip')],
         slot: 'l',
       }),
-      boxStep(['?', unit], b, {
+      boxStep(['?', word('word.rows')], b, {
         ask: say('sk.meas.area.rows'),
         hint: say('sk.meas.area.rows.hint'),
         slips: [slip(l, 'sk.meas.area.rows.slip')],
@@ -1779,8 +1809,10 @@ const area: Skill = {
         return rectArea(support, rng);
       case 3: {
         const row = rng.pick(AREA_ROWS);
-        const v = amountOf(row, rng);
-        return convert(AREA, row[0], row[1], v, storyOf(rng.pick(['floor', 'cloth']), v, row[0]), support);
+        const v = amountOf(AREA, row, rng);
+        const large = inUnit(v, moveOf(AREA, row[0], 'm²')) >= 1;
+        const story = storyOf(rng.pick(large ? ['floor', 'cloth'] : ['tile']), v, row[0]);
+        return convert(AREA, row[0], row[1], v, story, support);
       }
       case 4:
         return triangle(support, rng);
@@ -1788,8 +1820,10 @@ const area: Skill = {
         if (rng.chance(0.65)) return twoParts(support, rng);
         if (rng.chance(0.5)) return field(support, rng);
         const row = rng.pick(LAND_ROWS);
-        const v = amountOf(row, rng);
-        return convert(LAND, row[0], row[1], v, storyOf(rng.pick(['forest', 'park']), v, row[0]), support);
+        const v = amountOf(LAND, row, rng);
+        const plot = row[0] === 'are' || row[1] === 'are';
+        const story = storyOf(rng.pick(plot ? ['garden'] : ['forest', 'park']), v, row[0]);
+        return convert(LAND, row[0], row[1], v, story, support);
       }
     }
   },
@@ -1854,7 +1888,7 @@ function layers(support: Support, rng: Rng): Exercise {
       boxStep(sum(l, '×', b, '=', '?'), layer, {
         ask: say('sk.meas.box.layer'),
         hint: say('sk.meas.box.layer.hint', { l, b }),
-        slips: [slip(l + b, 'sk.meas.area.slip.add')],
+        slips: [slip(l + b, 'sk.meas.box.slip.row', { l, b })],
         slot: 'layer',
       }),
       boxStep(sum(h, '×', layer, '=', '?'), all, {
@@ -1884,7 +1918,9 @@ const boxThing = (unit: string, rng: Rng): string =>
 
 function times(support: Support, rng: Rng): Exercise {
   const unit = rng.pick(['dm', 'dm', 'cm', 'm']);
-  const [l, b, h] = edgesOf(rng, true);
+  let [l, b, h] = edgesOf(rng, true);
+  // a shed or a container is not as high as a house
+  if (unit === 'm') h = rng.int(2, 3);
   const floor = exact(l * b);
   const all = exact(floor * h);
   const u3 = `${unit}³`;
@@ -1910,18 +1946,24 @@ function times(support: Support, rng: Rng): Exercise {
         slips,
       }),
     );
-  const cubes = Number.isInteger(b) ? 'layer' : 'none';
+  const whole = Number.isInteger(b);
+  const w = Math.floor(b);
   return {
     story,
-    model: boxModel(l, b, h, unit, cubes, [
+    model: boxModel(l, b, h, unit, whole ? 'layer' : 'none', [
       { at: 'layer', slot: 'layer', places: 0, unit: '' },
       { at: 'total', slot: 'total', places: 0, unit: u3 },
     ]),
     steps: [
       boxStep(sum(l, '×', b, '=', '?'), floor, {
         ask: say('sk.meas.box.lb'),
-        hint: say('sk.meas.box.lb.hint'),
-        slips: [slip(l + b, 'sk.meas.area.slip.add')],
+        hint: whole ? say('sk.meas.box.lb.hint') : say('sk.meas.box.lb.hint.half', { l, w }),
+        small: whole
+          ? []
+          : [small([l, '×', w], l * w), small([l, ':', 2], l / 2), small([l * w, '+', l / 2], floor)],
+        slips: [
+          whole ? slip(l + b, 'sk.meas.box.slip.row', { l, b }) : slip(l + b, 'sk.meas.box.slip.bottom'),
+        ],
         slot: 'layer',
       }),
       boxStep(sum(floor, '×', h, '=', '?', u3), all, {
@@ -1945,8 +1987,17 @@ function litres(support: Support, rng: Rng): Exercise {
   const all = exact(floor * h);
   const u3 = `${unit}³`;
   const answer = unit === 'dm' ? all : unit === 'cm' ? all / 1000 : all * 1000;
-  const thing = ref(`sk.meas.thing.${unit === 'm' ? 'pool' : 'tank'}`);
-  const story = say('sk.meas.box.story', { thing, l: fmt(l), b: fmt(b), h: fmt(h), u: unit });
+  // a pool is deep, not high
+  const pool = unit === 'm';
+  const thing = ref(`sk.meas.thing.${pool ? 'pool' : 'tank'}`);
+  const floorSlip = slip(floor, pool ? 'sk.meas.box.slip.floor.pool' : 'sk.meas.box.slip.floor');
+  const story = say(pool ? 'sk.meas.box.story.pool' : 'sk.meas.box.story', {
+    thing,
+    l: fmt(l),
+    b: fmt(b),
+    h: fmt(h),
+    u: unit,
+  });
   const toLitres: SmallStep[] = unit === 'dm' ? [] : [small([all, unit === 'cm' ? ':' : '×', 1000], answer)];
   const hint = say(`sk.meas.litres.${unit}`);
   const slips = [
@@ -1963,9 +2014,9 @@ function litres(support: Support, rng: Rng): Exercise {
       story,
       boxStep([word('word.volume'), '=', '?', 'l'], answer, {
         ask: say('sk.meas.litres.ask'),
-        hint,
+        hint: pool ? say('sk.meas.litres.pool') : hint,
         small: [...allSmall, ...toLitres],
-        slips: [...slips, slip(floor, 'sk.meas.box.slip.floor')],
+        slips: [...slips, floorSlip],
       }),
     );
   return {
@@ -1977,9 +2028,9 @@ function litres(support: Support, rng: Rng): Exercise {
     steps: [
       boxStep(sum(l, '×', b, '×', h, '=', '?', u3), all, {
         ask: say('sk.meas.box.ask'),
-        hint: say('sk.meas.box.hint'),
+        hint: say(pool ? 'sk.meas.box.hint.pool' : 'sk.meas.box.hint'),
         small: allSmall,
-        slips: [slip(floor, 'sk.meas.box.slip.floor'), slip(l + b + h, 'sk.meas.box.slip.add')],
+        slips: [floorSlip, slip(l + b + h, 'sk.meas.box.slip.add')],
         slot: 'total',
       }),
       boxStep(sum(all, u3, '=', '?', 'l'), answer, {
