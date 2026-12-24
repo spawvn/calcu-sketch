@@ -49,7 +49,7 @@ import {
   type Tool,
 } from './problems';
 import { createRng, type Rng, type RngSnapshot, restoreRng } from './rng';
-import { same } from './skills/num';
+import { placesOf, same } from './skills/num';
 import { skillOf } from './skills/registry';
 import { recordSkill } from './skills/state';
 import type { Model, Say, Slip } from './skills/types';
@@ -401,7 +401,8 @@ export function currentView(session: PageSession): StepView | null {
     step: small ? 'small' : step.kind,
     tokens: small ? small.tokens : step.tokens,
     expected: small ? small.expected : step.expected,
-    maxDigits: small ? digitsOf(small.expected) + 1 : step.maxDigits,
+    // a small sum with a decimal answer needs room for the digits behind its comma
+    maxDigits: small ? digitsOf(small.expected) + placesOf(small.expected) + 1 : step.maxDigits,
     tools: small ? [] : step.tools,
     item: small ? null : step.item,
     support: fact ? fact.support : null,
@@ -414,7 +415,9 @@ export function currentView(session: PageSession): StepView | null {
     firstStamp: fact ? fact.firstStamp : false,
     division: divisionScene(a.problem),
     skill,
-    places: small ? (Number.isInteger(small.expected) ? 0 : step.places) : step.places,
+    places: small
+      ? Math.max(placesOf(small.expected), Number.isInteger(small.expected) ? 0 : step.places)
+      : step.places,
     comma:
       step.places > 0 ||
       (spec.kind === 'skill' && [...step.tokens, ...(small?.tokens ?? [])].some((tk) => /\d,\d/.test(tk))),
