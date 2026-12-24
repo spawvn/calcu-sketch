@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /** What the device's voice was given, and what the recorded voice was asked to play. */
 const spoken: string[] = [];
 const played: string[][] = [];
+let clipStops = 0;
 /** The texts the recorded voice has a sound file for. */
 const have = new Set<string>();
 let ends: (() => void)[] = [];
@@ -25,6 +26,7 @@ vi.mock('../../src/platform/voice', async () => {
     hasClip: (_lang: string, id: string) => ids().has(id),
     clipMs: () => 2000,
     stopClips: () => {
+      clipStops++;
       for (const end of ends.splice(0)) end();
     },
     playClips: (_lang: string, list: string[]) =>
@@ -50,6 +52,7 @@ beforeEach(async () => {
   await settle();
   spoken.length = 0;
   played.length = 0;
+  clipStops = 0;
   ends = [];
   have.clear();
   lang.value = 'nl';
@@ -123,6 +126,28 @@ describe("Stip's recorded voice", () => {
     expect(played).toEqual([[id('Goed zo!')], [id('Nu de volgende.')]]);
     ends.shift()?.();
     await voiceDone();
+  });
+
+  it('stops for the player: a hush ends the line, and one that waited its turn is dropped', async () => {
+    have.add('Goed zo!');
+    have.add('Nu de volgende.');
+    void sayText('Goed zo!');
+    inTurn(() => void sayText('Nu de volgende.'));
+    await settle();
+    const before = clipStops;
+    hush();
+    await settle();
+    expect(clipStops).toBeGreaterThan(before);
+    expect(played).toEqual([[id('Goed zo!')]]);
+    expect(voiceLeftMs()).toBe(0);
+  });
+
+  it('is cut off by a line that is all numbers and cuts in', async () => {
+    have.add('Goed zo!');
+    void sayText('Goed zo!');
+    const before = clipStops;
+    void sayText('6 × 14 = 84');
+    expect(clipStops).toBeGreaterThan(before);
   });
 
   it('counts the length of the sound for the longest wait', () => {

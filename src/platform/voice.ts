@@ -43,7 +43,10 @@ const VOLUME = 1;
 
 const voices = new Map<string, Voice | null>();
 const loading = new Map<string, Promise<boolean>>();
+/** The languages whose sound is wanted on the device, those being fetched now, and those that are complete. */
+const wanted = new Set<string>();
 const keeping = new Set<string>();
+const kept = new Set<string>();
 
 /** How much of a language's voice is on the device: for the grown-ups page. Null until it is known. */
 export const voiceStored = signal<{ lang: string; have: number; total: number } | null>(null);
@@ -96,16 +99,29 @@ export function loadVoice(lang: string): Promise<boolean> {
 
 /**
  * Fetches the sound of a language in the background and keeps it on the device, so that the voice is there
- * without a network too. Once for a language; what is there already is not fetched again.
+ * without a network too. What is there already is not fetched again. A game on an iPad stays open for days,
+ * so what could not be fetched is tried again when the network comes back and when the game is looked at again.
  */
 export function keepVoice(lang: string): void {
-  if (keeping.has(lang)) return;
+  if (wanted.size === 0 && typeof window !== 'undefined') {
+    const again = (): void => {
+      if (!document.hidden) for (const l of wanted) keepVoice(l);
+    };
+    window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', again);
+  }
+  wanted.add(lang);
+  if (keeping.has(lang) || kept.has(lang)) return;
   keeping.add(lang);
-  void loadVoice(lang).then((ok) => {
-    const voice = voices.get(lang);
-    if (ok && voice) return keepAll(voice);
-    keeping.delete(lang);
-  });
+  void loadVoice(lang)
+    .then((ok) => {
+      const voice = voices.get(lang);
+      return ok && voice ? keepAll(voice) : false;
+    })
+    .then((all) => {
+      keeping.delete(lang);
+      if (all) kept.add(lang);
+    });
 }
 
 /** True when the recorded voice has lines in this language. Known once `loadVoice` is over. */
@@ -157,10 +173,13 @@ function fileBytes(url: string): Promise<ArrayBuffer | null> {
   return job;
 }
 
-/** Fetches every file of a voice that is not on the device yet, one after another, and drops old ones. */
-async function keepAll(voice: Voice): Promise<void> {
+/**
+ * Fetches every file of a voice that is not on the device yet, one after another, and drops old ones.
+ * True when all of them are there.
+ */
+async function keepAll(voice: Voice): Promise<boolean> {
   const cache = await store();
-  if (!cache) return;
+  if (!cache) return false;
   const urls = voice.files.map((f) => new URL(voice.base + f, location.href).href);
   const tell = (have: number): void => {
     voiceStored.value = { lang: voice.lang, have, total: urls.length };
@@ -177,13 +196,18 @@ async function keepAll(voice: Voice): Promise<void> {
     }
     tell(have);
     for (const url of missing) {
-      const res = await fetch(url);
-      if (!res.ok) return;
-      await cache.put(url, res);
+      // a line that was said in the meantime may have fetched its file already
+      if (!(await cache.match(url))) {
+        const res = await fetch(url);
+        if (!res.ok) return false;
+        await cache.put(url, res);
+      }
       tell(++have);
     }
+    return true;
   } catch {
-    // no network, or no room: what is there is used, and the rest is tried at the next start
+    // no network, or no room: what is there is used, and the rest is tried again later
+    return false;
   }
 }
 
