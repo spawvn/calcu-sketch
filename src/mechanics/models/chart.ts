@@ -266,6 +266,10 @@ function pie(ctx: CanvasRenderingContext2D, m: ChartModel, area: Rect, state: Mo
   const lx = cx + r + 44;
   const rh = Math.min(56, (area.h - 20) / m.values.length);
   const y0 = cy - (rh * m.values.length) / 2;
+  const names = m.values.map((_, i) => (m.labels[i] ? state.words(m.labels[i] as never) : ''));
+  // the numbers stand under each other, after the longest name
+  const widest = Math.max(...names.map((s) => widthOf(ctx, s, 25, 400, FONT_TALK)));
+  const nx = Math.min(area.x + area.w - 60, lx + 38 + widest + 66);
   m.values.forEach((_, i) => {
     const y = y0 + rh * (i + 0.5);
     ctx.save();
@@ -276,17 +280,8 @@ function pie(ctx: CanvasRenderingContext2D, m: ChartModel, area: Rect, state: Mo
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    const name = m.labels[i] ? state.words(m.labels[i] as never) : '';
-    text(ctx, name, lx + 38, y, { size: 25, weight: 400, font: FONT_TALK, align: 'left' });
-    label(
-      ctx,
-      m,
-      state,
-      i,
-      Math.min(area.x + area.w - 60, lx + 38 + widthOf(ctx, name, 25, 400, FONT_TALK) + 66),
-      y,
-      25,
-    );
+    text(ctx, names[i] as string, lx + 38, y, { size: 25, weight: 400, font: FONT_TALK, align: 'left' });
+    label(ctx, m, state, i, nx, y, 25);
   });
 }
 
