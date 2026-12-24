@@ -1,6 +1,7 @@
 /**
  * The number line (getallenlijn): ticks and numbers, marks that are given or asked, and jumps over it. Whole
- * numbers, decimals and fractions all live on it.
+ * numbers, decimals and fractions all live on it. Without numbers it is the empty number line: nothing is
+ * measured on it, the jumps are drawn as round hops so that a small one fits inside a large one.
  */
 import { fmt, placesOf } from '../../core/skills/num';
 import type { LineModel } from '../../core/skills/types';
@@ -29,6 +30,7 @@ export const paintLine: Painter<LineModel> = (ctx, m, area, state) => {
   const span = m.to - m.from || 1;
   const X = (v: number): number => x0 + ((v - m.from) / span) * (x1 - x0);
   const jumps = m.jumps.length > 0;
+  const empty = m.numbers === 'none';
   // the jumps need the room over the line, the marks the room under it
   const y = area.y + Math.max(jumps ? 150 : 70, Math.min(area.h * (jumps ? 0.56 : 0.42), area.h - 170));
   const num = (v: number): string => fmt(v, Math.max(m.places, Math.min(placesOf(v), 3)));
@@ -67,8 +69,10 @@ export const paintLine: Painter<LineModel> = (ctx, m, area, state) => {
         tick(v, every > 0 && k % every === 0);
       }
   }
-  tick(m.from, true);
-  tick(m.to, true);
+  if (!empty) {
+    tick(m.from, true);
+    tick(m.to, true);
+  }
 
   // the jumps: wider ones go higher, so jumps from the same place sit inside each other
   const room = y - area.y - 46;
@@ -77,8 +81,12 @@ export const paintLine: Painter<LineModel> = (ctx, m, area, state) => {
     const xa = X(j.from);
     const xb = X(j.to);
     const w = Math.abs(xb - xa);
-    const h = Math.min(room, 24 + (room - 24) * Math.min(1, w / (x1 - x0)) ** 0.62);
-    const top = arc(ctx, xa, xb, y - 6, h, { color: '#3f6fd8' });
+    const share = Math.min(1, w / (x1 - x0));
+    // on the empty line a small hop stays low, under the shoulder of the large one it sits in
+    const h = empty
+      ? Math.min(room, share < 0.4 ? 44 : room * 0.92)
+      : Math.min(room, 24 + (room - 24) * share ** 0.62);
+    const top = arc(ctx, xa, xb, y - 6, h, { color: '#3f6fd8', round: empty });
     if (j.slot && state.asked.has(j.slot))
       slot(ctx, state, j.slot, top.x, top.y - 22, { size: 24, format: num });
     else if (j.label) {

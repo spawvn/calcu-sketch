@@ -37,6 +37,7 @@ export const journeyEn = {
   'place.page': 'Page {n}: {what}',
   'place.locked': 'Page {n}, still closed',
   'journey.intro': 'This page is about: {what}. Every answer paints a bit of it!',
+  'journey.intro.asks': 'This page is about: {what} Every answer paints a bit of it!',
   'journey.intro.test': 'Everything from this place, mixed up. You can do this!',
   'parent.group.title': 'Group and maths journey',
   'parent.group.why':
@@ -151,6 +152,7 @@ export const journeyNl: Record<keyof typeof journeyEn, string> = {
   'place.page': 'Bladzijde {n}: {what}',
   'place.locked': 'Bladzijde {n}, nog dicht',
   'journey.intro': 'Deze bladzijde gaat over: {what}. Elk antwoord verft er een stukje van!',
+  'journey.intro.asks': 'Deze bladzijde gaat over: {what} Elk antwoord verft er een stukje van!',
   'journey.intro.test': 'Alles van deze plek door elkaar. Dat kun jij!',
   'parent.group.title': 'Groep en rekenreis',
   'parent.group.why':

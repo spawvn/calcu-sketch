@@ -153,7 +153,7 @@ has a *slot*: the step names the slot, and the number lands there when it is rig
 |---|---|
 | strip | fractions (as food to cut), a part of an amount, percentages |
 | table | ratios, prices, scale, speed, percentages through 1% |
-| line | fractions, decimals, large numbers, dividing by a fraction |
+| line | fractions, decimals, large numbers, dividing by a fraction; without numbers (the empty number line) for a clever way round in the head |
 | place | place value, × and : by 10, 100, 1000 |
 | written | sums under each other |
 | grid | perimeter and area |
@@ -161,6 +161,8 @@ has a *slot*: the step names the slot, and the number lands there when it is rig
 | chart | tables, bar, line, picture and circle graphs |
 | clock | time |
 | stairs | the metric system |
+| tree | a sum worked out line by line: order of operations, estimating with round numbers |
+| digits | a number in digit cards, the cards that decide coloured: divisibility |
 
 The models are data (`src/core/skills/types.ts`); what draws them is in `src/mechanics/models/`.
 

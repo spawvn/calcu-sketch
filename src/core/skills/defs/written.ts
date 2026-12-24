@@ -313,8 +313,11 @@ function fillingUp(support: Support, rng: Rng): Exercise {
   };
 }
 
-/** 299 + 146 and 684 − 299: a round number instead, and then put right. */
-function cleverWay(rng: Rng): Exercise {
+/**
+ * 299 + 146 and 684 − 299: a round number instead, and then put right. The picture is an empty number line:
+ * one large jump and a small one back, drawn so that both can be seen (to scale the small one would vanish).
+ */
+function cleverWay(support: Support, rng: Rng): Exercise {
   const off = rng.int(1, 3);
   const round = rng.int(1, 6) * 100;
   const near = round - off;
@@ -329,6 +332,55 @@ function cleverWay(rng: Rng): Exercise {
   const back = plus ? MINUS : '+';
   const tokens = plus && rng.chance(0.5) ? sum(near, '+', other) : sum(other, sign, near);
   const params = { near, round, off };
+  if (support === 'see') {
+    // where the three numbers stand on the empty line: the start, the round jump, and back again
+    const at = plus ? { start: 10, mid: 90, end: 72 } : { start: 90, mid: 10, end: 28 };
+    return {
+      // the sum itself stands on the sheet: the boxes on the line are only the way to it
+      story: say(plus ? 'sk.add.clever.see.plus' : 'sk.add.clever.see.minus', {
+        ...params,
+        sum: tokens.join(' '),
+      }),
+      model: {
+        type: 'line',
+        from: 0,
+        to: 100,
+        minor: 0,
+        major: 0,
+        places: 0,
+        numbers: 'none',
+        marks: [
+          { at: at.start, slot: null, label: fmt(other), frac: null },
+          { at: at.mid, slot: 'm', label: null, frac: null },
+          { at: at.end, slot: 's', label: null, frac: null },
+        ],
+        jumps: [
+          { from: at.start, to: at.mid, label: `${sign} ${round}`, slot: null },
+          { from: at.mid, to: at.end, label: `${back} ${off}`, slot: null },
+        ],
+      },
+      steps: [
+        step(sum(other, sign, round), rough, {
+          ask: say('sk.add.clever.jump', { round }),
+          hint: say('sk.add.clever.jump.hint', { round }),
+          slips: [slip(answer, 'sk.add.clever.early.slip', { round })],
+          slot: 'm',
+        }),
+        step(sum(rough, back, off), answer, {
+          ask: say(plus ? 'sk.add.clever.back.plus' : 'sk.add.clever.back.minus', params),
+          hint: say('sk.add.clever.back.hint', { off }),
+          slips: [
+            slip(
+              plus ? rough + off : rough - off,
+              plus ? 'sk.add.clever.plus.slip' : 'sk.add.clever.minus.slip',
+              params,
+            ),
+          ],
+          slot: 's',
+        }),
+      ],
+    };
+  }
   return bare(
     step(tokens, answer, {
       hint: say(plus ? 'sk.add.clever.plus' : 'sk.add.clever.minus', params),
@@ -349,12 +401,11 @@ const mental: Skill = {
   id: 'add.mental',
   domain: 'addsub',
   levels: 3,
-  // the clever way moves by one or two on a jump of hundreds: too small to see on a line
-  pictured: (level) => level <= 2,
+  pictured: () => true,
   stepMs: (level) => (level === 3 ? 13000 : 9000),
   make(level: number, support: Support, rng: Rng): Exercise {
     if (level === 1) return tensInTheHead(support, rng);
-    return level === 2 ? fillingUp(support, rng) : cleverWay(rng);
+    return level === 2 ? fillingUp(support, rng) : cleverWay(support, rng);
   },
 };
 

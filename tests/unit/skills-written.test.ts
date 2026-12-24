@@ -188,7 +188,7 @@ describe('add.mental', () => {
   });
 
   it('level 3: one number is just under a round hundred', () => {
-    each('add.mental', 3, ({ at, bare }) => {
+    each('add.mental', 3, ({ at, see, bare }) => {
       const pair = askedOf(bare);
       expect(
         pair.some((n) => n % 100 >= 97),
@@ -196,8 +196,31 @@ describe('add.mental', () => {
       ).toBe(true);
       expect(Math.max(...pair, bare.steps[0]?.expected ?? 0), at).toBeLessThan(1000);
       expect(bare.steps[0]?.hint.steps, at).toHaveLength(2);
+
+      // with its picture: an empty number line, a round jump and a small one back
+      const line = see.model;
+      if (line?.type !== 'line') throw new Error('no line');
+      expect(line.numbers, at).toBe('none');
+      expect(slots(see), at).toEqual(['m', 's']);
+      const [first, second] = see.steps as [ExStep, ExStep];
+      const [big, back] = line.jumps.map((j) => (j.label ?? '').split(' ')) as [string[], string[]];
+      const round = read(big[1] as string);
+      const off = read(back[1] as string);
+      expect(round % 100, at).toBe(0);
+      expect(off, at).toBeLessThanOrEqual(3);
+      expect(big[0], at).not.toBe(back[0]);
+      const way = big[0] === '+' ? 1 : -1;
+      const start = read(line.marks[0]?.label ?? '');
+      expect(first.expected, at).toBe(start + way * round);
+      expect(second.expected, at).toBe(start + way * (round - off));
+      // the jumps go the way their signs say, and the small one lands between the two others
+      const [j1, j2] = line.jumps as [(typeof line.jumps)[number], (typeof line.jumps)[number]];
+      expect(Math.sign(j1.to - j1.from), at).toBe(way);
+      expect(Math.sign(j2.to - j2.from), at).toBe(-way);
+      expect(Math.abs(j2.to - j2.from), at).toBeLessThan(Math.abs(j1.to - j1.from) / 2);
+      for (const m of line.marks) expect(m.at > line.from && m.at < line.to, at).toBe(true);
     });
-    expect(skillOf('add.mental').pictured(3)).toBe(false);
+    expect(skillOf('add.mental').pictured(3)).toBe(true);
   });
 });
 

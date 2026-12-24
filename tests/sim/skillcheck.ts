@@ -102,6 +102,13 @@ export function slotsOf(model: Model | null): Set<string> {
       for (const v of model.values) if (v.slot) out.add(v.slot);
       if (model.arrow?.slot) out.add(model.arrow.slot);
       break;
+    case 'tree':
+      for (const line of model.lines) for (const it of line) if (it.slot) out.add(it.slot);
+      break;
+    case 'digits':
+      if (model.first.slot) out.add(model.first.slot);
+      out.add(model.rest);
+      break;
     default:
       break;
   }
