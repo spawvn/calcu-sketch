@@ -166,9 +166,10 @@ played again for more.
 - 54 skills in eight families (`src/core/skills/defs/`), each with levels. A skill makes an exercise from a
   seed: a story line, a picture, and one or more steps that each end in a typed number. Every step has a
   hint made of smaller sums and a line for the wrong numbers that are typed most.
-- Ten kinds of picture (`src/mechanics/models/`): the strip, the ratio table, the number line, the
-  place-value chart, the written sum on squared paper, grid paper for area, a box of blocks, graphs, clocks
-  and the unit stairs. A picture is data that a painter draws; the numbers the player types land in it.
+- Twelve kinds of picture (`src/mechanics/models/`): the strip, the ratio table, the number line, the
+  place-value chart, the written sum on squared paper, grid paper for area, a box of blocks, graphs, clocks,
+  the unit stairs, a sum worked out line by line and a number in digit cards (the last two were added
+  later the same day, with the empty number line: [DECISIONS.md](DECISIONS.md), 217 and 218). A picture is data that a painter draws; the numbers the player types land in it.
 - The pages are data (`src/content/journeys.ts`). A new group is a new list of places there.
 - Nothing of an existing save is rewritten ([GROUPS.md](GROUPS.md), section 5).
 - On the page for grown-ups: the group can be changed, and "all pages open" lifts the one-after-another

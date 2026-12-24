@@ -1,13 +1,14 @@
 /**
  * Numbers (getallen): what digits are worth, the number row, rounding, sums with zeros, estimating, the
- * order of operations and divisibility. The pictures are the place-value chart and the number line.
+ * order of operations and divisibility. The pictures are the place-value chart, the number line, the sum
+ * worked out line by line and the number in cards.
  */
 import type { SmallStep } from '../../hints';
 import type { Support } from '../../items';
 import type { Rng } from '../../rng';
-import { ref, say, slip, step } from '../kit';
+import { ref, say, slip, step, type TreePart, tree } from '../kit';
 import { dec, euro, fmt, placesOf, round, small, sum, word } from '../num';
-import type { Exercise, ExStep, LineModel, PlaceModel, Say, Skill, Slip } from '../types';
+import type { DigitsModel, Exercise, ExStep, LineModel, PlaceModel, Say, Skill, Slip } from '../types';
 
 interface AskOptions {
   ask?: Say | null;
@@ -736,12 +737,13 @@ const estimate: Skill = {
   id: 'num.estimate',
   domain: 'numbers',
   levels: 3,
-  pictured: (level) => level === 1,
+  // level 1 rounds on the number line; from there on the sum is written out: the round numbers under it
+  pictured: () => true,
   stepMs: (level) => [10000, 12000, 14000][level - 1] ?? 12000,
   make(level: number, support: Support, rng: Rng): Exercise {
-    if (level === 1) return roundThenAdd(support, 1000, 9, rng);
+    if (level === 1) return roundThenAdd(support, 1000, 9, rng, true);
     if (level === 2) {
-      if (rng.chance(0.4)) return prices(rng);
+      if (rng.chance(0.4)) return prices(support, rng);
       const [ta, ub] = rng.pick([
         [10, 10],
         [10, 100],
@@ -750,15 +752,15 @@ const estimate: Skill = {
       const ra = ta * rng.int(2, 9);
       const rb = ub * rng.int(2, 9);
       const a = ta === 1 ? ra : near(ra, ta, 1, rng);
-      return timesAbout(a, ra, ta, near(rb, ub, 1, rng), rb, ub);
+      return timesAbout(support, a, ra, ta, near(rb, ub, 1, rng), rb, ub);
     }
     const kind = rng.pick(['add', 'times', 'divide'] as const);
-    if (kind === 'add') return roundThenAdd('bare', rng.pick([10000, 100000]), 9, rng);
+    if (kind === 'add') return roundThenAdd(support, rng.pick([10000, 100000]), 9, rng, false);
     if (kind === 'times') {
       const ub = rng.pick([100, 1000]);
       const ra = 10 * rng.int(2, 9);
       const rb = ub * rng.int(2, 9);
-      return timesAbout(near(ra, 10, 1, rng), ra, 10, near(rb, ub, ub / 100, rng), rb, ub);
+      return timesAbout(support, near(ra, 10, 1, rng), ra, 10, near(rb, ub, ub / 100, rng), rb, ub);
     }
     // 7198 : 82 is about 7200 : 80
     const rb = 10 * rng.int(3, 9);
@@ -766,7 +768,7 @@ const estimate: Skill = {
     const ra = rb * q;
     const a = near(ra, 100, 1, rng);
     const b = near(rb, 10, 1, rng);
-    return about([fmt(a), ':', fmt(b)], q, {
+    return about(support, [fmt(a), ':', fmt(b)], q, {
       a: [a, ra, 100],
       b: [b, rb, 10],
       last: [ra, ':', rb],
@@ -783,10 +785,49 @@ interface About {
   slips: Slip[];
 }
 
-/** One box: round both numbers first, then the easy sum. */
-function about(tokens: string[], answer: number, o: About): Exercise {
+/** A number of a sum made round: the step that asks for it, with the two usual mistakes. */
+function roundStep(n: number, r: number, unit: number, slot: string): ExStep {
+  const names = { unit: unitName(unit) };
+  return asked([fmt(n), '≈', '?'], r, {
+    ask: say('sk.num.round.ask', { n: fmt(n), ...names }),
+    hint: say('sk.num.estimate.round.hint', names),
+    slips: [
+      slip(n > r ? r + unit : r - unit, 'sk.num.round.slip.way', { n: fmt(n), ...names }),
+      slip(r / unit, 'sk.num.round.slip.zeros'),
+    ],
+    slot,
+  });
+}
+
+/**
+ * Round both numbers first, then the easy sum. Bare: one box. With its picture the sum is written out: the
+ * round numbers stand under the numbers they come from, and the easy sum under those.
+ */
+function about(support: Support, tokens: string[], answer: number, o: About): Exercise {
   const [a, ra, ua] = o.a;
   const [b, rb, ub] = o.b;
+  if (support === 'see') {
+    const parts: TreePart[] = [];
+    const steps: ExStep[] = [];
+    if (ua) {
+      parts.push({ from: 0, to: 0, slot: 'ra' });
+      steps.push(roundStep(a, ra, ua, 'ra'));
+    }
+    if (ub) {
+      parts.push({ from: 2, to: 2, slot: 'rb' });
+      steps.push(roundStep(b, rb, ub, 'rb'));
+    }
+    parts.push({ from: 0, to: 2, slot: 'a' });
+    steps.push(
+      asked(sum(...o.last), answer, {
+        ask: say('sk.num.estimate.easy'),
+        hint: say('sk.num.estimate.easy.hint'),
+        slips: o.slips,
+        slot: 'a',
+      }),
+    );
+    return { story: null, model: tree(tokens, parts), steps };
+  }
   const rounded: SmallStep[] = [];
   if (ua) rounded.push(small([a, '≈', '?'], ra));
   if (ub) rounded.push(small([b, '≈', '?'], rb));
@@ -810,10 +851,18 @@ function about(tokens: string[], answer: number, o: About): Exercise {
   };
 }
 
-function timesAbout(a: number, ra: number, ua: number, b: number, rb: number, ub: number): Exercise {
+function timesAbout(
+  support: Support,
+  a: number,
+  ra: number,
+  ua: number,
+  b: number,
+  rb: number,
+  ub: number,
+): Exercise {
   const answer = ra * rb;
   const down = Math.floor(a / ua) * ua * Math.floor(b / ub) * ub;
-  return about([fmt(a), '×', fmt(b)], answer, {
+  return about(support, [fmt(a), '×', fmt(b)], answer, {
     a: [a, ra, ua === 1 ? 0 : ua],
     b: [b, rb, ub],
     last: [ra, '×', rb],
@@ -826,7 +875,7 @@ function timesAbout(a: number, ra: number, ua: number, b: number, rb: number, ub
 }
 
 /** 4 × € 2,95 is about 4 × € 3; 4 × € 489 is about 4 × € 500. */
-function prices(rng: Rng): Exercise {
+function prices(support: Support, rng: Rng): Exercise {
   const n = rng.int(3, 9);
   const large = rng.chance(0.4);
   const rounded = large ? 100 * rng.int(2, 9) : rng.pick([2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20]);
@@ -836,6 +885,41 @@ function prices(rng: Rng): Exercise {
   const one = dec(cents, 2);
   const text = large ? fmt(one) : euro(one);
   const answer = n * rounded;
+  const exact = slip(dec(cents * n, 2), 'sk.num.estimate.slip.exact');
+  if (support === 'see') {
+    const unit = large ? 100 : 1;
+    return {
+      story: null,
+      model: tree(
+        [fmt(n), '×', '€', text],
+        [
+          { from: 2, to: 3, slot: 'r', unit: '€' },
+          { from: 0, to: 3, slot: 'a', unit: '€' },
+        ],
+      ),
+      steps: [
+        asked(['€', text, '≈', '€', '?'], rounded, {
+          ask: say(large ? 'sk.num.estimate.see.hundreds' : 'sk.num.estimate.see.euros', { price: text }),
+          hint: say(large ? 'sk.num.estimate.see.hundreds.hint' : 'sk.num.estimate.see.euros.hint'),
+          slips: [
+            slip(one > rounded ? rounded + unit : rounded - unit, 'sk.num.round.slip.way', { n: text }),
+            ...(large ? [slip(rounded / 100, 'sk.num.round.slip.zeros')] : []),
+          ],
+          slot: 'r',
+        }),
+        asked([fmt(n), '×', '€', fmt(rounded), '=', '€', '?'], answer, {
+          ask: say('sk.num.estimate.easy'),
+          hint: say('sk.num.estimate.easy.hint'),
+          slips: [
+            exact,
+            slip(rounded, 'sk.num.estimate.slip.one', { n }),
+            ...(large ? zeroSlips(answer) : []),
+          ],
+          slot: 'a',
+        }),
+      ],
+    };
+  }
   return {
     story: null,
     model: null,
@@ -846,7 +930,7 @@ function prices(rng: Rng): Exercise {
         hint: say('sk.num.estimate.hint'),
         small: [small(['€', text, '≈', '€', '?'], rounded), small([n, '×', '€', rounded], answer)],
         slips: [
-          slip(dec(cents * n, 2), 'sk.num.estimate.slip.exact'),
+          exact,
           slip(rounded, 'sk.num.estimate.slip.one', { n }),
           ...(large ? zeroSlips(answer) : [slip(n * Math.floor(one), 'sk.num.estimate.slip.down')]),
         ],
@@ -855,8 +939,11 @@ function prices(rng: Rng): Exercise {
   };
 }
 
-/** Adding and taking away with round numbers: 3180 + 4199 is about 3000 + 4000. */
-function roundThenAdd(support: Support, unit: number, max: number, rng: Rng): Exercise {
+/**
+ * Adding and taking away with round numbers: 3180 + 4199 is about 3000 + 4000. With its picture the numbers
+ * are rounded on a number line (`onLine`), or, where they are too large to tell apart on one, under the sum.
+ */
+function roundThenAdd(support: Support, unit: number, max: number, rng: Rng, onLine: boolean): Exercise {
   const plus = rng.chance(0.55);
   // two different round numbers, and an answer within the row
   const x = rng.int(plus ? 1 : 4, plus ? 7 : max);
@@ -874,8 +961,8 @@ function roundThenAdd(support: Support, unit: number, max: number, rng: Rng): Ex
     slip(plus ? ra - rb : ra + rb, plus ? 'sk.num.estimate.slip.plus' : 'sk.num.estimate.slip.minus'),
     ...zeroSlips(answer),
   ];
-  if (support === 'bare')
-    return about([fmt(a), sign, fmt(b)], answer, {
+  if (support === 'bare' || !onLine)
+    return about(support, [fmt(a), sign, fmt(b)], answer, {
       a: [a, ra, unit],
       b: [b, rb, unit],
       last: [ra, sign, rb],
@@ -917,6 +1004,8 @@ function roundThenAdd(support: Support, unit: number, max: number, rng: Rng): Ex
 interface Order {
   tokens: (string | number)[];
   small: SmallStep[];
+  /** The part of the sum each small sum works out, as its first and last token. */
+  spans: [number, number][];
   /** What comes out when the player just goes from left to right, or skips the brackets. */
   slips: Slip[];
   hint: string;
@@ -938,6 +1027,10 @@ function orderOf(level: number, rng: Rng): Order {
         return {
           tokens: [more, '+', b, '×', c],
           small: [small([b, '×', c], p), small([more, '+', p], more + p)],
+          spans: [
+            [2, 4],
+            [0, 4],
+          ],
           slips: [slip((more + b) * c, LEFT)],
           hint: 'sk.num.order.hint.times',
         };
@@ -945,6 +1038,10 @@ function orderOf(level: number, rng: Rng): Order {
         return {
           tokens: [big, '−', b, '×', c],
           small: [small([b, '×', c], p), small([big, '−', p], more)],
+          spans: [
+            [2, 4],
+            [0, 4],
+          ],
           slips: [slip((big - b) * c, LEFT)],
           hint: 'sk.num.order.hint.times.minus',
         };
@@ -957,6 +1054,11 @@ function orderOf(level: number, rng: Rng): Order {
             small([c, '×', d], c * d),
             small([a * b, '+', c * d], a * b + c * d),
           ],
+          spans: [
+            [0, 2],
+            [4, 6],
+            [0, 6],
+          ],
           slips: [slip((a * b + c) * d, LEFT)],
           hint: 'sk.num.order.hint.times',
         };
@@ -965,6 +1067,10 @@ function orderOf(level: number, rng: Rng): Order {
         return {
           tokens: [a, '+', b, '×', c, '+', more],
           small: [small([b, '×', c], p), small([a, '+', p, '+', more], a + p + more)],
+          spans: [
+            [2, 4],
+            [0, 6],
+          ],
           slips: [slip((a + b) * c + more, LEFT)],
           hint: 'sk.num.order.hint.times',
         };
@@ -978,6 +1084,10 @@ function orderOf(level: number, rng: Rng): Order {
         return {
           tokens: [big, '−', '(', b, '+', c, ')'],
           small: [small([b, '+', c], s), small([big, '−', s], big - s)],
+          spans: [
+            [2, 6],
+            [0, 6],
+          ],
           slips: [slip(big - b + c, BRACKETS)],
           hint: 'sk.num.order.hint.brackets',
         };
@@ -986,6 +1096,10 @@ function orderOf(level: number, rng: Rng): Order {
         return {
           tokens: ['(', b, '+', c, ')', '×', a],
           small: [small([b, '+', c], s), small([s, '×', a], s * a)],
+          spans: [
+            [0, 4],
+            [0, 6],
+          ],
           slips: [slip(b + c * a, BRACKETS)],
           hint: 'sk.num.order.hint.brackets',
         };
@@ -993,6 +1107,10 @@ function orderOf(level: number, rng: Rng): Order {
         return {
           tokens: [a, '×', '(', s, '−', b, ')'],
           small: [small([s, '−', b], c), small([a, '×', c], a * c)],
+          spans: [
+            [2, 6],
+            [0, 6],
+          ],
           slips: [slip(a * s - b, BRACKETS)],
           hint: 'sk.num.order.hint.brackets',
         };
@@ -1001,6 +1119,11 @@ function orderOf(level: number, rng: Rng): Order {
         return {
           tokens: [big, '−', a, '×', '(', b, '+', c, ')'],
           small: [small([b, '+', c], s), small([a, '×', s], a * s), small([big, '−', a * s], more)],
+          spans: [
+            [4, 8],
+            [2, 8],
+            [0, 8],
+          ],
           slips: [slip(big - a * b + c, BRACKETS), slip((big - a) * s, LEFT)],
           hint: 'sk.num.order.hint.all',
         };
@@ -1014,6 +1137,10 @@ function orderOf(level: number, rng: Rng): Order {
       return {
         tokens: [a, '+', p, ':', b],
         small: [small([p, ':', b], c), small([a, '+', c], a + c)],
+        spans: [
+          [2, 4],
+          [0, 4],
+        ],
         slips: [slip((a + p) / b, LEFT)],
         hint: 'sk.num.order.hint.divide.plus',
       };
@@ -1023,6 +1150,10 @@ function orderOf(level: number, rng: Rng): Order {
       return {
         tokens: ['(', first, '+', p - first, ')', ':', b],
         small: [small([first, '+', p - first], p), small([p, ':', b], c)],
+        spans: [
+          [0, 4],
+          [0, 6],
+        ],
         slips: [slip(first + (p - first) / b, BRACKETS)],
         hint: 'sk.num.order.hint.brackets',
       };
@@ -1033,6 +1164,11 @@ function orderOf(level: number, rng: Rng): Order {
       return {
         tokens: [a, '×', d, '+', p, ':', b],
         small: [small([a, '×', d], a * d), small([p, ':', b], c), small([a * d, '+', c], a * d + c)],
+        spans: [
+          [0, 2],
+          [4, 6],
+          [0, 6],
+        ],
         slips: [slip((a * d + p) / b, LEFT)],
         hint: 'sk.num.order.hint.divide',
       };
@@ -1042,6 +1178,10 @@ function orderOf(level: number, rng: Rng): Order {
       return {
         tokens: [big, '−', p, ':', b],
         small: [small([p, ':', b], c), small([big, '−', c], more)],
+        spans: [
+          [2, 4],
+          [0, 4],
+        ],
         slips: [slip((big - p) / b, LEFT)],
         hint: 'sk.num.order.hint.divide.minus',
       };
@@ -1053,6 +1193,11 @@ function orderOf(level: number, rng: Rng): Order {
       return {
         tokens: [big, '−', p, ':', '(', b + less, '−', less, ')'],
         small: [small([b + less, '−', less], b), small([p, ':', b], c), small([big, '−', c], more)],
+        spans: [
+          [4, 8],
+          [2, 8],
+          [0, 8],
+        ],
         slips: [slip((big - p) / b, LEFT), slip(big - p / (b + less) - less, BRACKETS)],
         hint: 'sk.num.order.hint.all',
       };
@@ -1060,17 +1205,52 @@ function orderOf(level: number, rng: Rng): Order {
   }
 }
 
+/** A small sum of two numbers, read with another sign: what comes out when the sign is not looked at. */
+function otherSign(sm: SmallStep): Slip[] {
+  if (sm.tokens.length !== 3) return [];
+  const [x, sign, y] = [readNumber(sm.tokens[0]), sm.tokens[1], readNumber(sm.tokens[2])];
+  const others = sign === '×' ? [x + y] : sign === ':' ? [x - y, x * y] : sign === '+' ? [x * y] : [x + y];
+  return others.map((n) => slip(n, 'sk.num.order.see.slip.sign'));
+}
+
+/** A whole number as the workbooks write it, read back. */
+const readNumber = (token: string | undefined): number => Number((token ?? '').replaceAll('.', ''));
+
 const order: Skill = {
   id: 'num.order',
   domain: 'numbers',
   levels: 3,
-  pictured: () => false,
+  pictured: () => true,
   stepMs: (level) => [10000, 11000, 13000][level - 1] ?? 11000,
-  make(level: number, _support: Support, rng: Rng): Exercise {
+  make(level: number, support: Support, rng: Rng): Exercise {
     // a sum whose first step already gives the answer (6 − 24 : 8) shows nothing about the order
     let o = orderOf(level, rng);
     while (o.small[0]?.expected === o.small.at(-1)?.expected) o = orderOf(level, rng);
     const answer = o.small.at(-1)?.expected ?? 0;
+    const whole = [...o.slips, slip(o.small[0]?.expected ?? 0, 'sk.num.order.slip.first')];
+    if (support === 'see') {
+      // the sum written out: every part that goes first becomes one number on the line under it
+      const steps = o.small.map((sm, i) => {
+        const lastOne = i === o.small.length - 1;
+        return asked(sm.tokens, sm.expected, {
+          ask: say(i === 0 ? o.hint : lastOne ? 'sk.num.order.see.last' : 'sk.num.order.see.next'),
+          hint: say(lastOne ? 'sk.num.order.see.last.hint' : 'sk.num.order.see.hint'),
+          slips: lastOne ? whole : [slip(answer, 'sk.num.order.see.slip.whole'), ...otherSign(sm)],
+          slot: `s${i}`,
+        });
+      });
+      // every step can name a mistake: a sum where one cannot is drawn again
+      if (steps.every((st) => st.slips.length > 0))
+        return {
+          story: null,
+          model: tree(
+            sum(...o.tokens),
+            o.spans.map(([from, to], i) => ({ from, to, slot: `s${i}` })),
+          ),
+          steps,
+        };
+      return order.make(level, support, rng);
+    }
     return {
       story: null,
       model: null,
@@ -1079,7 +1259,7 @@ const order: Skill = {
           ask: say('sk.num.order.ask'),
           hint: say(o.hint),
           small: o.small,
-          slips: [...o.slips, slip(o.small[0]?.expected ?? 0, 'sk.num.order.slip.first')],
+          slips: whole,
         }),
       ],
     };
@@ -1102,13 +1282,45 @@ function shortCut(n: number, d: number): SmallStep[] {
   return [rest(n % (d === 4 ? 100 : 10))];
 }
 
+/**
+ * The number in cards: the cards that decide are coloured, and under them stands what they come to, shared
+ * by d. For 3 and 9 the player adds the digits up first (when there is more than one to add).
+ */
+function cards(n: number, d: number): { model: DigitsModel; add: ExStep | null } {
+  const digits = digitsOf(n);
+  const plus = d === 3 || d === 9;
+  const adding = plus && digits.filter((x) => x > 0).length > 1;
+  const first = plus ? digitSum(n) : n % (d === 4 ? 100 : 10);
+  const model: DigitsModel = {
+    type: 'digits',
+    n,
+    last: plus ? digits.length : d === 4 ? 2 : 1,
+    plus,
+    first: adding ? { n: null, slot: 'sum' } : { n: first, slot: null },
+    by: d,
+    rest: 'rest',
+  };
+  if (!adding) return { model, add: null };
+  const add = asked(
+    digits.flatMap((x, i) => (i ? ['+', fmt(x)] : [fmt(x)])),
+    first,
+    {
+      ask: say('sk.num.divis.see.add', { d }),
+      hint: say(`sk.num.divis.hint.${d}`),
+      slips: [slip(n, 'sk.num.divis.see.slip.itself'), slip(first % d, 'sk.num.divis.see.slip.early', { d })],
+      slot: 'sum',
+    },
+  );
+  return { model, add };
+}
+
 const divis: Skill = {
   id: 'num.divis',
   domain: 'numbers',
   levels: 2,
-  pictured: () => false,
+  pictured: () => true,
   stepMs: (level) => (level === 1 ? 9000 : 14000),
-  make(level: number, _support: Support, rng: Rng): Exercise {
+  make(level: number, support: Support, rng: Rng): Exercise {
     const d = rng.pick(level === 1 ? [2, 5, 5, 10] : [3, 4, 9]);
     const kind = rng.pick(['rest', 'below', 'above'] as const);
     const size = level === 1 ? rng.pick([100, 1000, 10000]) : rng.pick([100, 1000]);
@@ -1119,40 +1331,53 @@ const divis: Skill = {
     const rest = n % d;
     const names = { n: fmt(n), d };
     const hint = say(`sk.num.divis.hint.${d}`);
+    const see = support === 'see' ? cards(n, d) : null;
+    /** The rest of n : d. With the picture it lands under the cards, and what was added up is not asked again. */
+    const restStep = (ask: Say): ExStep =>
+      asked([fmt(n), ':', fmt(d), word('word.rest'), '?'], rest, {
+        ask,
+        hint,
+        small: see?.add ? shortCut(n, d).slice(-1) : shortCut(n, d),
+        slips: [
+          slip(Math.floor(n / d), 'sk.num.divis.slip.quotient'),
+          // 55 : 10: every other mistake comes to 5 as well, but this one never does
+          ...(rest ? [slip(0, 'sk.num.divis.slip.none', names)] : []),
+          ...(rest ? [slip(d - rest, 'sk.num.divis.slip.short', { d })] : []),
+          ...(d === 3 || d === 9 ? [slip(digitSum(n), 'sk.num.divis.slip.sum', { d })] : []),
+          ...(d === 3 || d === 9
+            ? [slip((n % 10) % d, 'sk.num.divis.slip.lastdigit', { d })]
+            : // the last digit alone says nothing about the rest by 4
+              [slip(n % 10, d === 4 ? 'sk.num.divis.slip.lasttwo' : 'sk.num.divis.slip.last', { d })]),
+        ],
+        slot: see ? 'rest' : null,
+      });
+    const first = see?.add ? [see.add] : [];
     if (kind === 'rest')
       return {
         story: null,
-        model: null,
-        steps: [
-          asked([fmt(n), ':', fmt(d), word('word.rest'), '?'], rest, {
-            ask: say('sk.num.divis.rest', names),
-            hint,
-            small: shortCut(n, d),
-            slips: [
-              slip(Math.floor(n / d), 'sk.num.divis.slip.quotient'),
-              ...(rest ? [slip(d - rest, 'sk.num.divis.slip.short', { d })] : []),
-              ...(d === 3 || d === 9 ? [slip(digitSum(n), 'sk.num.divis.slip.sum', { d })] : []),
-              ...(d === 3 || d === 9
-                ? [slip((n % 10) % d, 'sk.num.divis.slip.lastdigit', { d })]
-                : // the last digit alone says nothing about the rest by 4
-                  [slip(n % 10, d === 4 ? 'sk.num.divis.slip.lasttwo' : 'sk.num.divis.slip.last', { d })]),
-            ],
-          }),
-        ],
+        model: see?.model ?? null,
+        steps: [...first, restStep(say('sk.num.divis.rest', names))],
       };
     const below = n - rest;
     const above = below + d;
     const down = kind === 'below';
     const go = down ? small([n, '−', rest], below) : small([n, '+', d - rest], above);
     const missing = small([d, '−', rest], d - rest);
+    const question = say(down ? 'sk.num.divis.below' : 'sk.num.divis.above', names);
+    const way = down ? [go] : [missing, go];
     return {
-      story: null,
-      model: null,
+      // with the picture the question is on the sheet from the start: the rest is only the way to it
+      story: see ? question : null,
+      model: see?.model ?? null,
       steps: [
+        ...first,
+        ...(see ? [restStep(say('sk.num.divis.see.first', names))] : []),
         asked(['?', ':', fmt(d), word('word.rest'), '0'], down ? below : above, {
-          ask: say(down ? 'sk.num.divis.below' : 'sk.num.divis.above', names),
-          hint,
-          small: down ? [...shortCut(n, d), go] : [...shortCut(n, d), missing, go],
+          ask: see
+            ? say(down ? 'sk.num.divis.see.below' : 'sk.num.divis.see.above', { ...names, rest })
+            : question,
+          hint: see ? say(down ? 'sk.num.divis.see.below.hint' : 'sk.num.divis.see.above.hint', { d }) : hint,
+          small: see ? way : [...shortCut(n, d), ...way],
           slips: [
             slip(down ? above : below, down ? 'sk.num.divis.slip.over' : 'sk.num.divis.slip.under', names),
             slip(n, 'sk.num.divis.slip.itself', names),

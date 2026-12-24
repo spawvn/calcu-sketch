@@ -107,8 +107,12 @@ export interface LineModel {
   minor: number;
   major: number;
   places: number;
-  /** Where numbers are written: at both ends only, or at every long tick. */
-  numbers: 'ends' | 'major';
+  /**
+   * Where numbers are written: at both ends only, or at every long tick. `none`: an empty number line (lege
+   * getallenlijn). Nothing is measured on it: `from` and `to` only give the marks and jumps their places, so
+   * a jump of 300 and one of 1 back can both be seen.
+   */
+  numbers: 'ends' | 'major' | 'none';
   /**
    * Marks on the line. `label` is a token written at the mark: a number as text, or a fraction token.
    * `slot`: the player fills the number in. For a mark that is a fraction, `frac` says which one belongs
@@ -331,6 +335,41 @@ export interface StairsModel {
   arrow: { from: number; to: number; by: number; slot: string | null } | null;
 }
 
+/**
+ * A sum worked out line by line, the way it is written out on paper: the sum on top, and under it what is
+ * left of it each time a part has become one number. Every number stands right under the part it came from.
+ *
+ * `lines[i]` is line i under the sum. An item of a line stands for the tokens `from` to `to` of the sum. With
+ * a `slot` it is the number the player works out for that part (the order of operations) or rounds it to
+ * (estimating); without one it is that one token, written again. `unit` is written with a number: "€".
+ */
+export interface TreeModel {
+  type: 'tree';
+  /** The sum, as tokens: numbers, signs and brackets. */
+  tokens: string[];
+  lines: { from: number; to: number; slot: string | null; places: number; unit: string }[][];
+}
+
+/**
+ * A number in cards, a digit a card, for the rules of dividing. The cards that decide are coloured: the last
+ * one (2, 5 and 10), the last two (4), or all of them with plus signs between (3 and 9). Under them stands the
+ * small sum that is left: what the coloured cards come to, shared by `by`, and its rest.
+ *
+ * Slots: `first.slot` when the coloured cards are added up by the player (else `first.n` is written), and
+ * `rest`, which is always for the player.
+ */
+export interface DigitsModel {
+  type: 'digits';
+  n: number;
+  /** Cards that count, from the right. With `plus` that is all of them. */
+  last: number;
+  /** The cards that count are added up: plus signs stand between them. */
+  plus: boolean;
+  first: { n: number | null; slot: string | null };
+  by: number;
+  rest: string;
+}
+
 export type Model =
   | StripModel
   | TableModel
@@ -341,7 +380,9 @@ export type Model =
   | BlocksModel
   | ChartModel
   | ClockModel
-  | StairsModel;
+  | StairsModel
+  | TreeModel
+  | DigitsModel;
 
 // ---------------------------------------------------------------------------------------------------------
 // Exercises

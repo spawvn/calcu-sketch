@@ -277,7 +277,7 @@ export function brace(
   x2: number,
   y: number,
   up: boolean,
-  color = INK,
+  color: string = INK,
 ): void {
   const h = up ? -12 : 12;
   ctx.save();
@@ -352,14 +352,17 @@ export function rich(
   }
 }
 
-/** An arc from one point of a line to another with an arrowhead where it lands; returns its top. */
+/**
+ * An arc from one point of a line to another with an arrowhead where it lands; returns its top. `round`: half
+ * an oval, which goes straight up and comes straight down, so that a smaller arc fits under its shoulder.
+ */
 export function arc(
   ctx: CanvasRenderingContext2D,
   xa: number,
   xb: number,
   y: number,
   h: number,
-  o: { color?: string; width?: number; down?: boolean } = {},
+  o: { color?: string; width?: number; down?: boolean; round?: boolean } = {},
 ): { x: number; y: number } {
   const dir = o.down ? 1 : -1;
   const mx = (xa + xb) / 2;
@@ -370,11 +373,14 @@ export function arc(
   ctx.lineWidth = o.width ?? 2.6;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(xa, y);
-  ctx.quadraticCurveTo(mx, cy, xb, y);
+  if (o.round) ctx.ellipse(mx, y, Math.abs(xb - xa) / 2, h, 0, Math.PI, 0, Boolean(o.down));
+  else {
+    ctx.moveTo(xa, y);
+    ctx.quadraticCurveTo(mx, cy, xb, y);
+  }
   ctx.stroke();
   // the head, along the way the arc comes in
-  const ang = Math.atan2(y - cy, xb - mx);
+  const ang = o.round ? (dir * -Math.PI) / 2 : Math.atan2(y - cy, xb - mx);
   const s = 10;
   ctx.beginPath();
   ctx.moveTo(xb, y);

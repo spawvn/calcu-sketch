@@ -39,6 +39,16 @@ export const writtenEn = {
   'sk.add.clever.minus':
     '{near} is almost {round}. Take away {round}. That is {off} too many, so put {off} back.',
   'sk.add.clever.rough.slip': 'That is with {round}. It has to be {near}: put the {off} right.',
+  'sk.add.clever.see.plus': '{sum}. {near} is almost {round}: jump {round} on first, then {off} back.',
+  'sk.add.clever.see.minus': '{sum}. {near} is almost {round}: jump {round} back first, then {off} on again.',
+  'sk.add.clever.jump': 'First the round jump of {round}. Where do you land?',
+  'sk.add.clever.jump.hint': 'A jump of {round}: only the hundreds change.',
+  'sk.add.clever.early.slip':
+    'That is the answer to the whole sum already. Where does the jump of {round} land?',
+  'sk.add.clever.back.plus': 'You jumped {round}, but it was {near}. That is {off} too far: go {off} back.',
+  'sk.add.clever.back.minus':
+    'You took {round} off, but it was {near}. That is {off} too many: put {off} back on.',
+  'sk.add.clever.back.hint': 'A small jump of {off}. Look which way the arrow goes.',
   'sk.add.clever.plus.slip': 'You added {round}, and that was too many. So which way does the {off} go?',
   'sk.add.clever.minus.slip': 'You took away {round}, and that was too many. So which way does the {off} go?',
   // adding
@@ -209,6 +219,17 @@ export const writtenNl: Record<keyof typeof writtenEn, string> = {
   'sk.add.clever.minus':
     '{near} is bijna {round}. Haal er {round} af. Dat is {off} te veel, dus doe er {off} bij.',
   'sk.add.clever.rough.slip': 'Dat is met {round}. Het moet {near} zijn: maak die {off} nog goed.',
+  'sk.add.clever.see.plus':
+    '{sum}. {near} is bijna {round}: spring eerst {round} verder, en dan {off} terug.',
+  'sk.add.clever.see.minus':
+    '{sum}. {near} is bijna {round}: spring eerst {round} terug, en dan weer {off} verder.',
+  'sk.add.clever.jump': 'Eerst de ronde sprong van {round}. Waar kom je uit?',
+  'sk.add.clever.jump.hint': 'Een sprong van {round}: alleen de honderdtallen veranderen.',
+  'sk.add.clever.early.slip': 'Dat is al het antwoord van de hele som. Waar komt de sprong van {round} uit?',
+  'sk.add.clever.back.plus': 'Je sprong {round}, maar het was {near}. Dat is {off} te ver: ga {off} terug.',
+  'sk.add.clever.back.minus':
+    'Je haalde er {round} af, maar het was {near}. Dat is {off} te veel: doe er {off} weer bij.',
+  'sk.add.clever.back.hint': 'Een klein sprongetje van {off}. Kijk welke kant de pijl op gaat.',
   'sk.add.clever.plus.slip':
     'Je telde er {round} bij op, en dat was te veel. Welke kant moet de {off} dan op?',
   'sk.add.clever.minus.slip': 'Je haalde er {round} af, en dat was te veel. Welke kant moet de {off} dan op?',

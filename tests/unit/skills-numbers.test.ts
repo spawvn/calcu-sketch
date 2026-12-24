@@ -231,6 +231,35 @@ describe('numbers, worked out again', () => {
         expect(st.expected, at).toBe(calc([String(a.expected), names.sign as string, String(b.expected)]));
         continue;
       }
+      if (support === 'see') {
+        // written out: every number that is made round has its own step and its own place under the sum
+        const model = ex.model;
+        if (model?.type !== 'tree') throw new Error(`${at}: the sum is not written out`);
+        const whole = model.tokens.filter((x) => x !== '€');
+        const sign = whole[1] as string;
+        let [ra, rb] = [read(whole[0]), read(whole[2])];
+        const rounding = ex.steps.slice(0, -1);
+        expect(rounding.length, at).toBeGreaterThan(0);
+        for (const r of rounding) {
+          const n = read(r.tokens.filter((x) => x !== '€')[0]);
+          const key = r.ask?.key;
+          const want =
+            key === 'sk.num.estimate.see.euros'
+              ? Math.round(n)
+              : byRule(n, key === 'sk.num.estimate.see.hundreds' ? 100 : unitOf(r.ask?.params?.unit));
+          expect(r.expected, `${at}: ${n}`).toBe(want);
+          expect(r.expected, at).not.toBe(n);
+          expect([read(whole[0]), read(whole[2])], at).toContain(n);
+          if (r.slot === 'ra') ra = r.expected;
+          else rb = r.expected;
+        }
+        expect(st.expected, `${at}: ${whole.join(' ')}`).toBe(calc([String(ra), sign, String(rb)]));
+        expect(calc(st.tokens.filter((x) => x !== '€' && x !== '=' && x !== '?')), at).toBe(st.expected);
+        // the lines under the sum: the round numbers under their own numbers, then one number for all of it
+        expect(model.lines, at).toHaveLength(2);
+        expect(model.lines[1], at).toEqual([expect.objectContaining({ from: 0, slot: 'a' })]);
+        continue;
+      }
       const t = st.tokens.filter((x) => x !== '€');
       const [a, sign, b] = [read(t[0]), t[1] as string, read(t[2])];
       const params = st.ask?.params ?? {};
@@ -251,10 +280,31 @@ describe('numbers, worked out again', () => {
   });
 
   it('num.order: worked out by the rules, and the usual mistake gives another number', () => {
-    for (const { at, ex, level } of every('num.order')) {
-      const { tokens, expected, slips } = last(ex);
+    for (const { at, ex, level, support } of every('num.order')) {
+      const { expected, slips } = last(ex);
+      const model = ex.model;
+      // with its picture the whole sum stands on the sheet, and every step is one part of it
+      const tokens = model?.type === 'tree' ? model.tokens : last(ex).tokens;
       expect(expected, `${at}: ${tokens.join(' ')}`).toBe(calc(tokens));
       for (const sl of slips) expect(sl.typed, at).not.toBe(expected);
+      if (support === 'see') {
+        if (model?.type !== 'tree') throw new Error(`${at}: the sum is not written out`);
+        expect(ex.steps.length, at).toBeGreaterThanOrEqual(2);
+        for (const st of ex.steps) expect(st.expected, `${at}: ${st.tokens.join(' ')}`).toBe(calc(st.tokens));
+        // every part is worked out on a line of its own or beside one it does not touch; the last line is the answer
+        const slots = model.lines.map((l) => l.filter((it) => it.slot).map((it) => it.slot));
+        expect(slots.flat(), at).toEqual(ex.steps.map((st) => st.slot));
+        expect(model.lines.at(-1), at).toEqual([
+          expect.objectContaining({ from: 0, to: tokens.length - 1, slot: last(ex).slot }),
+        ]);
+        // a part is one small sum of what stands on the line above it
+        model.lines.forEach((l, i) => {
+          const above = i === 0 ? tokens.map((_, k) => ({ from: k, to: k })) : (model.lines[i - 1] ?? []);
+          for (const it of l)
+            if (it.slot && !above.some((a) => a.from === it.from && a.to === it.to))
+              expect(above.filter((a) => a.from >= it.from && a.to <= it.to).length, at).toBeGreaterThan(1);
+        });
+      } else expect(model, at).toBeNull();
       if (level < 3) expect(tokens.includes('('), at).toBe(level === 2);
       if (level === 3) expect(tokens, at).toContain(':');
       else expect(tokens, at).not.toContain(':');
@@ -263,17 +313,36 @@ describe('numbers, worked out again', () => {
   });
 
   it('num.divis: the rest, and the nearest number without one', () => {
-    for (const { at, ex, level } of every('num.divis')) {
+    for (const { at, ex, level, support } of every('num.divis')) {
       const st = last(ex);
       const n = read(st.ask?.params?.n);
       const d = Number(st.ask?.params?.d);
       expect(level === 1 ? [2, 5, 10] : [3, 4, 9], at).toContain(d);
+      if (support === 'see') {
+        // the number in cards: the cards that decide, what they come to, and the rest by d
+        const model = ex.model;
+        if (model?.type !== 'digits') throw new Error(`${at}: the number is not in cards`);
+        const digits = [...String(n)].map(Number);
+        const adds = d === 3 || d === 9;
+        expect([model.n, model.by, model.plus], at).toEqual([n, d, adds]);
+        expect(model.last, at).toBe(adds ? digits.length : d === 4 ? 2 : 1);
+        const counted = digits.slice(-model.last);
+        const comes = adds ? counted.reduce((a, b) => a + b, 0) : Number(counted.join(''));
+        const add = ex.steps.find((x) => x.slot === 'sum');
+        expect(add?.expected ?? model.first.n, at).toBe(comes);
+        expect(model.first.slot, at).toBe(add ? 'sum' : null);
+        // the coloured cards have the same rest as the whole number
+        const rest = ex.steps.find((x) => x.slot === 'rest') as ExStep;
+        expect(rest.expected, at).toBe(n % d);
+        expect(comes % d, at).toBe(n % d);
+        expect([read(rest.tokens[0]), read(rest.tokens[2])], at).toEqual([n, d]);
+      } else expect(ex.model, at).toBeNull();
       if (st.ask?.key === 'sk.num.divis.rest') {
         expect(st.expected, at).toBe(n - Math.floor(n / d) * d);
         expect([read(st.tokens[0]), read(st.tokens[2])], at).toEqual([n, d]);
         continue;
       }
-      const dir = st.ask?.key === 'sk.num.divis.below' ? -1 : 1;
+      const dir = st.ask?.key?.endsWith('below') ? -1 : 1;
       let want = n + dir;
       while (want % d !== 0) want += dir;
       expect(st.expected, at).toBe(want);
