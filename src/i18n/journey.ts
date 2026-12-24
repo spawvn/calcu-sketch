@@ -2,7 +2,7 @@
 export const journeyEn = {
   'cover.journey': 'Maths journey',
   'cover.journey.new':
-    "Psst! I'm Dot. New here: the maths journey, with sums for groups 6, 7 and 8. Tap the blue button!",
+    "Hey! I'm Dot. New here: the maths journey, with sums for groups 6, 7 and 8. Tap the blue button!",
   'group.title': 'Which group are you in?',
   'group.n': 'Group {n}',
   'group.sub.6': 'Fractions, decimals, sums on paper',
@@ -117,7 +117,7 @@ export const journeyEn = {
 export const journeyNl: Record<keyof typeof journeyEn, string> = {
   'cover.journey': 'Rekenreis',
   'cover.journey.new':
-    'Psst! Ik ben Stip. Nieuw hier: de Rekenreis, met sommen van groep 6, 7 en 8. Tik op de blauwe knop!',
+    'Hé! Ik ben Stip. Nieuw hier: de Rekenreis, met sommen van groep 6, 7 en 8. Tik op de blauwe knop!',
   'group.title': 'In welke groep zit je?',
   'group.n': 'Groep {n}',
   'group.sub.6': 'Breuken, kommagetallen, sommen op papier',
