@@ -1,6 +1,10 @@
 /**
- * What the characters say. Every line is a caption first; the device voice reads it out when there is one
- * and the player has not turned it off.
+ * What the characters say. Every line is a caption first; a voice reads it out when there is one and the
+ * player has not turned it off.
+ *
+ * There are two voices. Stip's own is recorded: it says the words of a line and leaves the numbers on the
+ * page (src/i18n/clips.ts). The device's voice reads everything, numbers too, and is used where the recorded
+ * one has no lines, or when it is picked on the grown-ups page.
  *
  * The voice is never cut off by the game itself (docs/PLAN.md §5.3). A line that follows another without
  * the player having done anything waits for the voice to finish (`inTurn`), and where the page moves on
@@ -8,10 +12,12 @@
  * an answer, a tap, a new screen.
  */
 import { signal } from '@preact/signals';
-import { type Key, lang, type Params, t } from '../i18n';
+import { type Key, type Lang, lang, type Params, t } from '../i18n';
+import { clipId, pieces, sentences } from '../i18n/clips';
 import { spoken } from '../i18n/spoken';
 import { longestMs, speak, stopSpeaking } from '../platform/speech';
-import { settings } from './services';
+import { clipMs, GAP_MS, hasClip, playClips, recorded, stopClips } from '../platform/voice';
+import { type Settings, settings } from './services';
 
 export interface Caption {
   text: string;
@@ -70,19 +76,71 @@ export function voiceLeftMs(): number {
 export function sayText(text: string, who: Caption['who'] = 'stip', quiet = false): Promise<void> {
   count++;
   caption.value = { text, n: count, who };
-  return read(text, who, quiet);
+  return read([{ text }], who, quiet);
 }
 
-/** Shows one thing and reads out another: a short question in the bubble, the whole story of the sum by voice. */
-export function sayAs(shown: string, spoken: string): string {
+/**
+ * Shows the question of a sum in the bubble and reads out its story with it: the story is on the page
+ * already. Either may be empty.
+ */
+export function sayAs(shown: string, story: string, ask: string): string {
   count++;
   caption.value = { text: shown, n: count, who: 'stip' };
-  void read(spoken, 'stip', false);
+  const parts: Part[] = [];
+  if (story) parts.push({ text: story, whole: true });
+  if (ask) parts.push({ text: ask, ask: true });
+  void read(parts, 'stip', false);
   return shown;
 }
 
+/** A part of what is read out. */
+interface Part {
+  text: string;
+  /** A story: the recorded voice tells it whole or not at all. Half a story is no story. */
+  whole?: boolean;
+  /** The question of a sum. Where it is all numbers, the recorded voice asks for the sum in a few words of its own. */
+  ask?: boolean;
+}
+
+/** True when Stip's recorded voice does the talking: nothing else was picked, and it has this language. */
+export const ownVoice = (s: Settings = settings.peek(), l: Lang = lang.peek()): boolean =>
+  s.voiceName === null && recorded(l);
+
+/** How many ways the recorded voice has to ask for a sum: `voice.ask.1` and on, in the language files. */
+const ASKS = 5;
+let asked = 0;
+
+/**
+ * The sound files of a piece without a number. It nearly always has one of its own. Where a word was filled
+ * in that the recordings do not know, the sentences around that word are still said: the longest runs of
+ * sentences that do have a file.
+ */
+function clipsIn(piece: string, l: Lang): string[] {
+  const own = clipId(piece);
+  if (hasClip(l, own)) return [own];
+  const all = sentences(piece);
+  const ids: string[] = [];
+  for (let from = 0; from < all.length; ) {
+    let to = all.length;
+    while (to > from && !hasClip(l, clipId(all.slice(from, to).join(' ')))) to--;
+    if (to > from) ids.push(clipId(all.slice(from, to).join(' ')));
+    from = Math.max(to, from + 1);
+  }
+  return ids;
+}
+
+/** The sound files of one part: the whole of it where it has its own, else its pieces without a number. */
+function clipsOf(part: Part, l: Lang): string[] {
+  const whole = clipId(part.text);
+  if (hasClip(l, whole)) return [whole];
+  const ids = part.whole ? [] : pieces(part.text).flatMap((piece) => clipsIn(piece, l));
+  if (ids.length || !part.ask) return ids;
+  const standIn = clipId(t(`voice.ask.${(asked++ % ASKS) + 1}` as Key, undefined, l));
+  return hasClip(l, standIn) ? [standIn] : [];
+}
+
 /** The voice alone: reads this, at once or (inside `inTurn`) when the line before it is over. */
-function read(text: string, who: Caption['who'], quiet: boolean): Promise<void> {
+function read(parts: readonly Part[], who: Caption['who'], quiet: boolean): Promise<void> {
   const behind = waiting > 0;
   const s = settings.peek();
   const silent = !s.voice || quiet;
@@ -91,17 +149,30 @@ function read(text: string, who: Caption['who'], quiet: boolean): Promise<void> 
   if (!behind) stop();
   // A line without a voice changes the caption only. Said in turn, it leaves the voice to finish.
   if (silent) return Promise.resolve();
-  const rate = (who === 'stip' ? 1.05 : 0.9) * s.voiceRate;
-  // the voice gets words where the caption has signs: "156 gedeeld door 4" for "156 : 4"
-  const words = spoken(text, lang.peek());
-  const start = (): Promise<unknown> =>
-    speak(words, {
-      lang: lang.peek(),
-      pitch: who === 'stip' ? 1.45 : 0.6,
-      rate,
-      voiceName: s.voiceName,
-    }).catch(() => {});
-  voiceUntil = Math.max(performance.now(), behind ? voiceUntil : 0) + longestMs(words, rate);
+  const l = lang.peek();
+  let start: () => Promise<unknown>;
+  let ms: number;
+  if (who === 'stip' && ownVoice(s, l)) {
+    const ids = parts.flatMap((p) => clipsOf(p, l));
+    // nothing but numbers: the caption says it, and the voice keeps quiet
+    if (ids.length === 0) return behind ? voice.then(() => {}) : Promise.resolve();
+    start = () => playClips(l, ids).catch(() => {});
+    // the sound itself, a breath between its pieces, and the time a file may take to arrive
+    ms = ids.reduce((sum, id) => sum + clipMs(l, id) + GAP_MS, 0) + 3000;
+  } else {
+    const rate = (who === 'stip' ? 1.05 : 0.9) * s.voiceRate;
+    // the voice gets words where the caption has signs: "156 gedeeld door 4" for "156 : 4"
+    const words = spoken(parts.map((p) => p.text).join(' '), l);
+    start = () =>
+      speak(words, {
+        lang: l,
+        pitch: who === 'stip' ? 1.45 : 0.6,
+        rate,
+        voiceName: s.voiceName,
+      }).catch(() => {});
+    ms = longestMs(words, rate);
+  }
+  voiceUntil = Math.max(performance.now(), behind ? voiceUntil : 0) + ms;
   // at once where it cuts in: the first line of all must be said inside the tap that allowed the voice
   const said = behind ? voice.then(() => (mine === turn ? start() : undefined)) : start();
   voice = said;
@@ -111,6 +182,7 @@ function read(text: string, who: Caption['who'], quiet: boolean): Promise<void> 
 /** Stops the voice, and with it the wait for it. */
 function stop(): void {
   stopSpeaking();
+  stopClips();
   voice = Promise.resolve();
   voiceUntil = 0;
 }
@@ -119,7 +191,10 @@ function stop(): void {
 export function say(key: Key, params?: Params, who: Caption['who'] = 'stip', quiet = false): string {
   saidOnPage.add(key);
   const text = t(key, params);
-  void sayText(text, who, quiet);
+  count++;
+  caption.value = { text, n: count, who };
+  // the lines that put a sum on the page are questions to the player
+  void read([{ text, ask: key.startsWith('prompt.') }], who, quiet);
   return text;
 }
 
@@ -134,7 +209,7 @@ export function addToLine(key: Key, params?: Params): string {
   const text = now ? `${now.text} ${tail}` : tail;
   count++;
   caption.value = { text, n: count, who };
-  void read(tail, who, false);
+  void read([{ text: tail }], who, false);
   return text;
 }
 

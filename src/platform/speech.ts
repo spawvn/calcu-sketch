@@ -28,6 +28,11 @@ export interface SpeakOptions {
  * device then speaks with that better voice is for a real iPad to show: a trial, behind `?debug`.
  */
 export const DEVICE_VOICE = '@device';
+/**
+ * In place of a voice's name: the game picks one of the device's voices for the language, as it always did.
+ * It has a name of its own since Stip got a recorded voice, which is what "nothing picked" now means.
+ */
+export const ANY_VOICE = '@any';
 
 const synth = (): SpeechSynthesis | null =>
   typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;

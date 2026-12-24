@@ -830,8 +830,8 @@ export class PlayScene implements Scene {
       // The story stays on the sheet. The bubble has what this step asks; the voice reads the story first.
       const story = sk.at === 0 && sk.story ? tSay(sk.story) : '';
       const ask = sk.ask ? tSay(sk.ask) : '';
-      if (ask) sayAs(ask, story ? `${story} ${ask}` : ask);
-      else if (story) sayAs(story, story);
+      if (ask) sayAs(ask, story, ask);
+      else if (story) sayAs(story, story, '');
       return;
     }
     if (this.mech === 'cut' && v.division) {

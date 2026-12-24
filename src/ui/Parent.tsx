@@ -46,11 +46,13 @@ import { GROUPS } from '../core/journey';
 import type { SaveSummary } from '../core/savefile';
 import type { Stage } from '../engine/stage';
 import { type Key, lang, t } from '../i18n';
+import { clipId } from '../i18n/clips';
 import { APP_VERSION, deviceReport } from '../platform/device';
 import { updateReady } from '../platform/pwa';
 import { copyText } from '../platform/share';
-import { DEVICE_VOICE, listVoices, speak, type VoiceInfo } from '../platform/speech';
+import { ANY_VOICE, DEVICE_VOICE, listVoices, speak, type VoiceInfo } from '../platform/speech';
 import type { SnapshotNote } from '../platform/storage';
+import { playClips, recorded, voiceStored } from '../platform/voice';
 import { lastSpeed, type SpeedResult, type SpeedScene } from '../scenes/speed';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
@@ -116,6 +118,10 @@ export function Parent({ stage }: { stage: Stage }) {
   useEffect(() => {
     void listVoices().then(setVoices);
   }, []);
+  // Stip's recorded voice: whether it has this language, and whether it is the one that talks now
+  const own = recorded(lang.value);
+  const ownNow = own && settings.value.voiceName === null;
+  const stored = voiceStored.value;
 
   const refresh = () => {
     const store = getStore();
@@ -494,7 +500,7 @@ export function Parent({ stage }: { stage: Stage }) {
             </button>
           </div>
           <p data-testid="music-why">{t('parent.sound.music.why')}</p>
-          {voices.length > 0 && (
+          {(voices.length > 0 || own) && (
             <label class="prow">
               {t('parent.sound.which')}
               <select
@@ -503,7 +509,9 @@ export function Parent({ stage }: { stage: Stage }) {
                 value={settings.value.voiceName ?? ''}
                 onChange={(e) => updateSettings({ voiceName: (e.target as HTMLSelectElement).value || null })}
               >
-                <option value="">{t('parent.sound.auto')}</option>
+                {/* nothing picked: Stip's recorded voice where it has this language, else a voice of the device */}
+                <option value="">{t(own ? 'parent.sound.own' : 'parent.sound.auto')}</option>
+                {own && voices.length > 0 && <option value={ANY_VOICE}>{t('parent.sound.any')}</option>}
                 {(debugOn || settings.value.voiceName === DEVICE_VOICE) && (
                   <option value={DEVICE_VOICE}>{t('parent.sound.device')}</option>
                 )}
@@ -520,21 +528,35 @@ export function Parent({ stage }: { stage: Stage }) {
           {settings.value.voiceName === DEVICE_VOICE && (
             <p data-testid="voice-device-why">{t('parent.sound.device.why')}</p>
           )}
-          <div class="prow">
-            <span class="plabel">{t('parent.sound.rate')}</span>
-            {RATES.map((r) => (
-              <button
-                key={r.v}
-                type="button"
-                class={`pbtn ${s.voiceRate === r.v ? 'on' : ''}`}
-                data-testid={`set-rate-${r.v}`}
-                aria-pressed={s.voiceRate === r.v}
-                onClick={() => updateSettings({ voiceRate: r.v })}
-              >
-                {t(r.key)}
-              </button>
-            ))}
-          </div>
+          {ownNow && (
+            <p data-testid="voice-own-why">
+              {t('parent.sound.own.why')}{' '}
+              {stored &&
+                stored.lang === lang.value &&
+                t(stored.have >= stored.total ? 'parent.sound.own.all' : 'parent.sound.own.stored', {
+                  have: stored.have,
+                  total: stored.total,
+                })}
+            </p>
+          )}
+          {/* a recording has one pace: only the device's voice can be told to read slower or quicker */}
+          {!ownNow && (
+            <div class="prow">
+              <span class="plabel">{t('parent.sound.rate')}</span>
+              {RATES.map((r) => (
+                <button
+                  key={r.v}
+                  type="button"
+                  class={`pbtn ${s.voiceRate === r.v ? 'on' : ''}`}
+                  data-testid={`set-rate-${r.v}`}
+                  aria-pressed={s.voiceRate === r.v}
+                  onClick={() => updateSettings({ voiceRate: r.v })}
+                >
+                  {t(r.key)}
+                </button>
+              ))}
+            </div>
+          )}
 
           <h3 class="num">{t('parent.look')}</h3>
           <div class="prow">
@@ -663,12 +685,16 @@ export function Parent({ stage }: { stage: Stage }) {
               // how the line ended is told too: the game waits for that end before it moves on
               const from = performance.now();
               setSpoke('');
-              void speak(t('parent.about.speech.line'), {
-                lang: settings.value.lang ?? lang.value,
-                pitch: 1.4,
-                rate: 1.05,
-                voiceName: settings.value.voiceName,
-              }).then((how) =>
+              const line = t('parent.about.speech.line');
+              const said = ownNow
+                ? playClips(lang.value, [clipId(line)])
+                : speak(line, {
+                    lang: settings.value.lang ?? lang.value,
+                    pitch: 1.4,
+                    rate: 1.05,
+                    voiceName: settings.value.voiceName,
+                  });
+              void said.then((how) =>
                 setSpoke(
                   t(`parent.about.speech.${how}`, {
                     s: ((performance.now() - from) / 1000)

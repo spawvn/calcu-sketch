@@ -25,6 +25,7 @@ import { needsInstall } from './platform/install';
 import { musicState, setMusic } from './platform/music';
 import { initPwa, pretendNewVersion, pretendUpdate, updateReady } from './platform/pwa';
 import { taps, watchTaps } from './platform/taps';
+import { keepVoice, loadVoice, saidClips, voiceStored } from './platform/voice';
 import { App } from './ui/App';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
@@ -61,7 +62,14 @@ if (hooks) {
 }
 
 async function start(): Promise<void> {
+  // Which lines Stip's recorded voice has, in both languages: known before the first line is said, or the
+  // device's voice would say it. The lists come with the game; a slow one is not waited for.
+  // A test that drives the game has the device's voice, which it can replace by one that keeps a diary, and
+  // does not wait for sound nobody hears; `?voice` in the address gives a test the recorded voice.
+  const ownVoice = !navigator.webdriver || param('voice') !== null;
+  const voices = ownVoice ? Promise.all([loadVoice('nl'), loadVoice('en')]) : null;
   await boot(APP_VERSION);
+  await Promise.race([voices, new Promise((r) => setTimeout(r, 1500))]);
   if (!trouble.value && !(await loadGame())) trouble.value = 'unreadable';
   if (trouble.value) {
     // the data cannot be used as it is: say so, and start nothing that could write over it
@@ -72,6 +80,11 @@ async function start(): Promise<void> {
   }
   // the layout follows the setting, also when an import or a copy put back changes it under the page
   effect(() => stage.setLeftHanded(settings.value.leftHanded));
+  // the sound of the recorded voice is fetched and kept where that voice does the talking
+  effect(() => {
+    const s = settings.value;
+    if (ownVoice && s.lang && s.voice && s.voiceName === null) keepVoice(s.lang);
+  });
   // the music, when it is switched on: one more instrument for every colour the story has won back
   effect(() => setMusic(settings.value.music, musicLayers(game.story.value.done)));
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
@@ -108,6 +121,9 @@ async function start(): Promise<void> {
       game,
       homework,
       played,
+      /** The clips of the recorded voice that were started, and how much of it is on the device. */
+      saidClips,
+      voiceStored,
       music: musicState,
       settings,
       /** For tests: a new version has "arrived"; putting it in is one reload, and it is counted. */
