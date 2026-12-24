@@ -96,7 +96,10 @@ SAME = {
 }
 # Words the voice turns into another word that is a letter or two away ("are" came out as "R", "A" and
 # "aarde"): in a long line that is within what may differ, so these have to be heard as themselves.
-MUST = {"nl": ["are"], "en": []}
+# In English the parts of a whole lose their "th" and become other numbers: "hundreds" for "hundredths".
+# "tents" for "tenths" is not on the list: the recogniser writes that for every take of a line where it
+# makes a sentence ("Look at the tents first."), and it is not another number.
+MUST = {"nl": ["are"], "en": ["hundredths", "thousandths"]}
 
 
 def same(text):
