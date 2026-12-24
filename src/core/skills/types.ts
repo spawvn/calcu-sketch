@@ -192,60 +192,143 @@ export interface WrittenModel {
   rest: string | null;
 }
 
-/** Squared paper: figures on a grid, with or without the squares showing. */
+/**
+ * Squared paper: figures on a grid, with or without the squares showing. Corners are counted in squares from
+ * the top left of the paper, across and then down; there is a free square all round the figure.
+ *
+ * Slots: a side of `lengths` and a number of `areas` that is for the player has a `slot` and no `text`; the
+ * place is shown as an empty box until the number is typed. What is given has a `text` and no slot.
+ */
 export interface GridModel {
   type: 'grid';
+  /** The size of the paper, in squares. */
   cols: number;
   rows: number;
   /** One square is this long, in `unit`. */
   per: number;
   unit: string;
+  /** The lines of the paper are drawn. False: a plain sheet, for a field that is measured in metres. */
   squares: boolean;
+  /**
+   * Figures, the first one at the back. `fill`: 0 is no colour (only an outline), 1 and up are colours.
+   * `sides`: the outline is a full line; false: a dashed helping line, as the rectangle round a triangle.
+   */
   shapes: { pts: [number, number][]; fill: number; sides: boolean }[];
-  /** Side lengths written along a figure: from one corner to the next. */
-  lengths: { a: [number, number]; b: [number, number]; text: string | null; slot: string | null }[];
+  /** Dashed lines that cut a figure in parts. */
+  cuts: { a: [number, number]; b: [number, number] }[];
+  /** Side lengths, written along the line from `a` to `b` on the outside of the figure. */
+  lengths: {
+    a: [number, number];
+    b: [number, number];
+    /** The length with its unit ("5 cm"), or null for a slot. */
+    text: string | null;
+    slot: string | null;
+    places: number;
+  }[];
+  /** Areas, written inside a (part of a) figure with `at` as the middle, and `unit` (cm²) behind the number. */
+  areas: { at: [number, number]; text: string | null; slot: string | null; places: number; unit: string }[];
 }
 
-/** A box built of cubes, for volume. */
+/**
+ * A box, for volume: `w` along the front, `d` to the back, `h` up, in `unit`.
+ *
+ * Slots: an edge that is for the player has a `slot` and no `text` (as in the grid). A number of `notes` always
+ * has a slot: `layer` is written beside the bottom layer, `total` beside the whole box, `litres` under it.
+ */
 export interface BlocksModel {
   type: 'blocks';
+  /** The edges in `unit`. Whole numbers when cubes are drawn; else a half is possible (2,5). */
   w: number;
   d: number;
   h: number;
   unit: string;
-  /** Only the bottom layer is drawn in full; the rest is an outline. */
-  layers: boolean;
+  /** `layer`: cubes of 1 unit in the bottom layer, and lines for the layers above it. `none`: a plain box. */
+  cubes: 'layer' | 'none';
+  /** What is written along the edges. */
+  edges: { edge: 'w' | 'd' | 'h'; text: string | null; slot: string | null }[];
+  notes: { at: 'layer' | 'total' | 'litres'; slot: string; places: number; unit: string }[];
 }
 
-/** A table, a bar chart, a line graph or a pie chart to read numbers from. */
+/**
+ * A table or a graph to read numbers from: bars, a line, pictures, or a circle in slices.
+ *
+ * On a graph that has to be read (`written` is false) every value lies on a numbered line of the axis or
+ * exactly halfway between two of them; in a picture graph it is a whole number of half pictures.
+ *
+ * Slots: `slots[i]` is the place of the number of value i, at its bar, point, row of pictures, slice or cell.
+ * The number is written there when it is typed. The value itself is drawn from the start, except for those in
+ * `hidden`: a hidden bar is an empty dashed place with a question mark until its number is typed. (A slice of
+ * a circle is always drawn; only its number waits.) The slot of the average is `mean.slot`.
+ */
 export interface ChartModel {
   type: 'chart';
-  kind: 'bar' | 'line' | 'pie' | 'table';
+  kind: 'bar' | 'line' | 'pie' | 'picture' | 'table';
   title: Say | null;
+  /** What the numbers count, written at the value axis or over the column of a table. */
+  axis: Say | null;
   labels: Say[];
   values: number[];
-  /** The step of the value axis, and its unit. */
+  /** The value axis begins at 0, has a number every `step` and ends at `max`. Not used by pie and table. */
   step: number;
+  max: number;
+  /** Written behind a value: "km", "°C", "%", or nothing. */
   unit: string;
-  /** Bars or points whose value is a slot, not drawn at their height until then. */
+  /** The numbers are written with the values (a table always has them). One with a slot waits for the player. */
+  written: boolean;
+  /** Picture graph: the picture, and how many one of them stands for (the key). Half a picture is half of it. */
+  picture: { icon: 'book' | 'bike' | 'apple'; per: number } | null;
   slots: (string | null)[];
+  /** Values (by their place in the list) that are not drawn until their number is typed. */
+  hidden: number[];
+  /**
+   * The average, as a dashed line right across a bar graph. `n` is a given average, drawn from the start.
+   * With a slot instead, the line is drawn when its number is typed, at that height.
+   */
+  mean: { n: number | null; slot: string | null; places: number } | null;
 }
 
-/** Clocks: with hands or with digits. */
+/**
+ * Clocks, side by side: with hands or with digits (24 hours, two digits each: 09:08).
+ *
+ * Slots: the hours and the minutes of a digital face each have their own (`h`, `m`); one that is null is
+ * written from the start. A slot is an empty place on the face until its number is typed. A face with hands
+ * never has slots.
+ */
 export interface ClockModel {
   type: 'clock';
-  faces: { h: number; m: number; mode: 'hands' | 'digits'; caption: Say | null }[];
+  faces: {
+    h: number;
+    m: number;
+    mode: 'hands' | 'digits';
+    caption: Say | null;
+    slots: { h: string | null; m: string | null };
+  }[];
+  /**
+   * The time from the first clock to the second, written over an arrow between them ("1 uur 50 min"). A part
+   * without a slot is given; a part that is 0 and has no slot is left out. Null: no arrow.
+   */
+  between: { h: number; m: number; slots: { h: string | null; m: string | null } } | null;
 }
 
-/** The staircase of the metric system: one step down is × 10 (or × 100, × 1000). */
+/**
+ * The staircase of the metric system. The units go down from the largest (top left) to the smallest; each step
+ * down is × `factor`, each step up is : `factor`.
+ *
+ * Slots: a number of `values` stands on the step of its unit: given (`n`) or a slot. The arrow goes over the
+ * steps from the unit the sum starts in to the unit it goes to, with × or : and one number for all the steps
+ * together (× 100 for two steps of × 10); with `arrow.slot` that number is for the player, else it is written.
+ */
 export interface StairsModel {
   type: 'stairs';
+  /** Unit symbols ("km", "dm²"), or word tokens (`w:word.hour`) for units that have a name in each language. */
   units: string[];
-  from: number;
-  to: number;
-  factor: 10 | 100 | 1000;
-  value: number;
-  places: number;
+  /** Another name of the same measure, on the same step: "l" for dm³, "ha" for hm². */
+  also: (string | null)[];
+  /** 60 is for hours, minutes and seconds. */
+  factor: 10 | 60 | 100 | 1000;
+  values: { at: number; n: number | null; slot: string | null; places: number }[];
+  /** `from` before `to` goes down (×), after it goes up (:). `by` is the number that belongs to the arrow. */
+  arrow: { from: number; to: number; by: number; slot: string | null } | null;
 }
 
 export type Model =

@@ -82,9 +82,25 @@ export function slotsOf(model: Model | null): Set<string> {
       break;
     case 'grid':
       for (const l of model.lengths) if (l.slot) out.add(l.slot);
+      for (const a of model.areas) if (a.slot) out.add(a.slot);
+      break;
+    case 'blocks':
+      for (const e of model.edges) if (e.slot) out.add(e.slot);
+      for (const n of model.notes) out.add(n.slot);
       break;
     case 'chart':
       for (const s of model.slots) if (s) out.add(s);
+      if (model.mean?.slot) out.add(model.mean.slot);
+      break;
+    case 'clock':
+      for (const part of [...model.faces, model.between]) {
+        if (part?.slots.h) out.add(part.slots.h);
+        if (part?.slots.m) out.add(part.slots.m);
+      }
+      break;
+    case 'stairs':
+      for (const v of model.values) if (v.slot) out.add(v.slot);
+      if (model.arrow?.slot) out.add(model.arrow.slot);
       break;
     default:
       break;
