@@ -1,5 +1,6 @@
 /** Nederlandse tekst. Elke sleutel uit en.ts moet hier staan, anders faalt de build. */
 import type { Key } from './en';
+import { skillsNl } from './skills';
 
 export const nl: Record<Key, string> = {
   'app.name': 'Calcu-Sketch',
@@ -592,4 +593,5 @@ export const nl: Record<Key, string> = {
   'trouble.without': 'Toch spelen, zonder te bewaren',
   'trouble.saved': 'De reservekopie is bewaard.',
   'trouble.notsaved': 'De reservekopie is niet gelukt.',
+  ...skillsNl,
 };

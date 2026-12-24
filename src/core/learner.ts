@@ -20,6 +20,7 @@ import {
   SUPPORTS,
   type Support,
 } from './items';
+import { newSkillState, type SkillState } from './skills/state';
 import { TUNING } from './tuning';
 
 export interface FactState {
@@ -114,6 +115,11 @@ export interface Learner {
   placement: { mul: Placement; div: Placement };
   /** Tables a parent has put first. */
   focusTables: number[];
+  /**
+   * The skills beyond the table facts and the division method (src/core/skills), by id. Only skills that have
+   * been played are stored. A learner saved before skills existed has none.
+   */
+  skills: Record<string, SkillState>;
   /** After three detours: fewer new items and slower fading. Set by the story for the chapter that follows. */
   moreSupport: boolean;
   /**
@@ -193,6 +199,7 @@ export function newLearner(): Learner {
     reviews: { day: 0, offered: 0 },
     placement: { mul: newPlacement(), div: newPlacement() },
     focusTables: [],
+    skills: {},
     moreSupport: false,
     pace: 1,
     overrun: TUNING.pace.overrunStart,
@@ -235,9 +242,21 @@ export function draftLearner(l: Learner): Learner {
     reviews: { ...l.reviews },
     placement: { mul: copyPlacement(l.placement.mul), div: copyPlacement(l.placement.div) },
     focusTables: l.focusTables.slice(),
+    // skills are shared until one is written (skillStateOf)
+    skills: { ...(l.skills ?? {}) },
     // A learner saved before this number existed starts from the default.
     overrun: l.overrun > 0 ? l.overrun : TUNING.pace.overrunStart,
   };
+}
+
+/** A skill's state in a draft learner, made on first use and safe to change. */
+export function skillStateOf(l: Learner, id: string): SkillState {
+  const had = l.skills[id];
+  const mine: SkillState = had
+    ? { ...had, lastThree: had.lastThree.slice(), recent: had.recent.slice() }
+    : newSkillState();
+  l.skills[id] = mine;
+  return mine;
 }
 
 /** A fact's state. A fact nobody has touched reads as box 0 at See. Never change the returned object. */

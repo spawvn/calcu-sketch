@@ -1,4 +1,6 @@
 /** English text. This file defines the keys; nl.ts must have every one of them or the build fails. */
+import { skillsEn } from './skills';
+
 export const en = {
   'app.name': 'Calcu-Sketch',
   'numpad.delete': 'Delete',
@@ -578,6 +580,7 @@ export const en = {
   'trouble.without': 'Play anyway, without saving',
   'trouble.saved': 'The backup was made.',
   'trouble.notsaved': 'The backup did not work.',
+  ...skillsEn,
 } as const;
 
 export type Key = keyof typeof en;

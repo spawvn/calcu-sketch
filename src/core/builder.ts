@@ -44,6 +44,7 @@ import { isCutShare, type PageDef, type Slot, type Strand } from './pages';
 import type { DivisionSpec, FactSpec, ProblemSpec, Role } from './problems';
 import type { Rng } from './rng';
 import type { PageSession } from './session';
+import { pickSkillNext, planSkillPage } from './skills/plan';
 import { estimateFactMs, estimateMs } from './timing';
 import { TUNING } from './tuning';
 
@@ -483,6 +484,7 @@ function towerProblem(s: PageSession, l: Learner, rng: Rng): ProblemSpec {
 
 /** Plans a page: how many dabs, and what kind of item sits where. */
 export function planPage(page: PageDef, l: Learner, day: number): Plan {
+  if (page.skills) return planSkillPage(page, l);
   if (page.kind === 'tower') return { slots: [], planned: TOWER_DABS, estimateMs: 0 };
   if (page.script) return { slots: page.script.slice(), planned: page.script.length, estimateMs: 0 };
   if (page.divisions.length > 0) return planCutShare(page, l);
@@ -727,6 +729,9 @@ function bossFact(s: PageSession, l: Learner, rng: Rng, op: 'mul' | 'div'): Fact
 function fromSlot(s: PageSession, l: Learner, rng: Rng, slot: Slot, day: number): ProblemSpec[] {
   const page = s.page;
   switch (slot.r) {
+    case 'skill':
+      // a page of skills has its own picker (pickNext never comes here for one)
+      return pickSkillNext(s, l, rng);
     case 'easy': {
       if (page.opensWithPicture && s.seq === 0) {
         // The page's picture of division comes before anything is asked without it: a bare probe is no way
@@ -821,6 +826,7 @@ export function finaleAhead(s: PageSession): number {
  */
 export function pickNext(s: PageSession, l: Learner, rng: Rng, day: number): ProblemSpec[] {
   const page = s.page;
+  if (page.skills) return pickSkillNext(s, l, rng);
   const halvesLeft = s.dabs.planned * 2 - s.dabs.halves;
   if (s.ease) {
     // The easy wins are over, and the page has a monster it ends with: that monster still comes. Whoever

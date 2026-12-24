@@ -28,6 +28,7 @@ import {
   recordRemainder,
   recordSplitMul,
   recordTens,
+  skillStateOf,
 } from './learner';
 import { isCutShare, type PageDef, type Slot } from './pages';
 import {
@@ -43,10 +44,15 @@ import {
   type Role,
   type Step,
   type StepKind,
+  skillStep,
   stepOf,
   type Tool,
 } from './problems';
 import { createRng, type Rng, type RngSnapshot, restoreRng } from './rng';
+import { same } from './skills/num';
+import { skillOf } from './skills/registry';
+import { recordSkill } from './skills/state';
+import type { Model, Say } from './skills/types';
 import { assumedAnswerMs, TIMING } from './timing';
 import { TUNING } from './tuning';
 
@@ -141,6 +147,8 @@ export interface PageSession {
   shown: number;
   /** After three shown answers: easy wins only, and this many more actions. */
   ease: { left: number } | null;
+  /** Skills that slipped down a rung on this page: from then on the player's own rung counts, not the page's. */
+  dropped?: Record<string, boolean>;
   /** The number of the problem that ends the page when it is done (a boss's last cut). */
   finale: number | null;
   lastItem: string | null;
@@ -189,6 +197,10 @@ export interface StepView {
   firstStamp: boolean;
   /** For a division: the monster, its notches, the ladder and the written layout so far. */
   division: DivisionScene | null;
+  /** For an exercise of a skill: its story, its picture, and what the step in hand asks. */
+  skill: SkillView | null;
+  /** Digits the box takes behind the comma. */
+  places: number;
   /** For a split multiplication or a ladder: the numbers typed so far. */
   values: number[];
   /** The main sum while a small step is being typed. */
@@ -200,6 +212,25 @@ export interface StepView {
   /** This answer can still count as a first try. */
   firstTry: boolean;
   dabs: { planned: number; filled: number };
+}
+
+/** What the screen needs of an exercise of a skill besides the step itself. */
+export interface SkillView {
+  id: string;
+  level: number;
+  support: Support;
+  story: Say | null;
+  model: Model | null;
+  /** What the step in hand asks, in words, and what Stip says when asked for help with it. */
+  ask: Say | null;
+  hint: Say | null;
+  /** Where the number of the step in hand goes in the picture. */
+  slot: string | null;
+  /** The slots of the steps that are done, in order: the numbers typed for them are in `values`. */
+  filled: (string | null)[];
+  /** Which step this is, from 0, and how many the exercise has. */
+  at: number;
+  steps: number;
 }
 
 const clone = <T>(value: T): T => {
@@ -228,6 +259,7 @@ function draftSession(s: PageSession): PageSession {
     repairs: { ...s.repairs },
     exampleAt: { ...s.exampleAt },
     ease: s.ease ? { ...s.ease } : null,
+    dropped: { ...(s.dropped ?? {}) },
     stats: { ...s.stats },
   };
 }
@@ -311,6 +343,7 @@ export function startPage(
     extras: 0,
     shown: 0,
     ease: null,
+    dropped: {},
     finale: null,
     lastItem: null,
     finished: false,
@@ -337,6 +370,23 @@ export function currentView(session: PageSession): StepView | null {
   const small = a.small ? a.small.steps[a.small.at] : undefined;
   const fact = spec.kind === 'fact' ? spec : null;
   const key = keyOf(a, step);
+  const sk = spec.kind === 'skill' ? skillStep(a.problem) : null;
+  const skill: SkillView | null =
+    sk && spec.kind === 'skill'
+      ? {
+          id: spec.skill,
+          level: spec.level,
+          support: spec.support,
+          story: sk.exercise.story,
+          model: sk.exercise.model,
+          ask: sk.step.ask,
+          hint: sk.step.hint.say,
+          slot: sk.step.slot,
+          filled: sk.exercise.steps.slice(0, a.problem.at).map((x) => x.slot),
+          at: a.problem.at,
+          steps: sk.exercise.steps.length,
+        }
+      : null;
   return {
     page: session.page.id,
     n: a.n,
@@ -358,6 +408,8 @@ export function currentView(session: PageSession): StepView | null {
     taught: fact ? fact.taught : false,
     firstStamp: fact ? fact.firstStamp : false,
     division: divisionScene(a.problem),
+    skill,
+    places: small ? (Number.isInteger(small.expected) ? 0 : step.places) : step.places,
     values: a.problem.values.slice(),
     parent: small ? step.tokens : null,
     small: a.small && small ? { index: a.small.at, count: a.small.steps.length, move: a.small.move } : null,
@@ -435,8 +487,8 @@ function logAnswer(
       step: step.kind,
       role: spec.role,
       expected: step.expected,
-      support: spec.kind === 'fact' ? spec.support : null,
-      level: div ? div.level : null,
+      support: spec.kind === 'fact' || spec.kind === 'skill' ? spec.support : null,
+      level: div ? div.level : spec.kind === 'skill' ? spec.level : null,
       hints: s.hints[key] ?? 0,
       tool: a.tool,
       ...fields,
@@ -470,7 +522,9 @@ function credit(
         ? assumedAnswerMs(spec.support)
         : spec.kind === 'ladder'
           ? plan.answerRungMs
-          : plan.answerStepMs;
+          : spec.kind === 'skill'
+            ? skillOf(spec.skill).stepMs(spec.level)
+            : plan.answerStepMs;
     recordPace(l, ms, assumed);
   }
   if (step.item) {
@@ -651,6 +705,20 @@ function stepDone(t: Turn, rng: Rng): void {
       recordRemainder(l, a.clean);
     }
   }
+  if (spec.kind === 'skill') {
+    const change = recordSkill(
+      skillStateOf(l, spec.skill),
+      skillOf(spec.skill),
+      spec.rung,
+      a.clean,
+      s.pageNo,
+      clock.day,
+    );
+    if (change) {
+      events.push({ type: 'skill', change });
+      if (change.to < change.from) s.dropped = { ...(s.dropped ?? {}), [spec.skill]: true };
+    }
+  }
   events.push({ type: 'problemDone', problem: spec.item, clean: a.clean, dab });
   events.push({ type: 'dabs', filled: s.dabs.halves / 2, planned: s.dabs.planned });
 
@@ -714,7 +782,7 @@ export function answer(
 
   // Stip has shown the answer: this confirm completes the step whatever was typed.
   if (a.shown) {
-    logAnswer(t, step, { typed, right: typed === step.expected, ms, try: 'shown', error: null });
+    logAnswer(t, step, { typed, right: same(typed, step.expected), ms, try: 'shown', error: null });
     const effects = applyStep(problem, step.expected);
     events.push({ type: 'completed', step: step.kind, written: step.expected, typed });
     for (const effect of effects) events.push({ type: 'division', effect });
@@ -728,7 +796,7 @@ export function answer(
   if (a.small) {
     const small = a.small.steps[a.small.at];
     if (small) {
-      const right = typed === small.expected;
+      const right = same(typed, small.expected);
       logAnswer(t, step, {
         typed,
         right,

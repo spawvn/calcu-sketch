@@ -30,6 +30,9 @@ import {
   hintForTotal,
 } from './hints';
 import { digitsOf, type MethodLevel, mulId, parseItem, type Support, tensMulId } from './items';
+import { same } from './skills/num';
+import { exerciseOf } from './skills/registry';
+import type { Exercise, ExStep, Slip } from './skills/types';
 
 /** What the page draws for a sum before the answer: structure, never a total (docs/PLAN.md §3.4). */
 export type Picture = 'rows' | 'groups' | 'tenStacks' | 'hundredStacks' | 'sharing' | 'measuring' | 'none';
@@ -92,7 +95,20 @@ export interface LadderSpec {
   rungs: number[];
 }
 
-export type ProblemSpec = FactSpec | SplitMulSpec | DivisionSpec | LadderSpec;
+/** An exercise of a skill (src/core/skills): the item id holds its skill, level, support and seed. */
+export interface SkillSpec {
+  kind: 'skill';
+  /** `k:skill:level+support:seed`. */
+  item: string;
+  role: Role;
+  skill: string;
+  level: number;
+  support: Support;
+  /** The rung of the skill's ladder it is asked at. */
+  rung: number;
+}
+
+export type ProblemSpec = FactSpec | SplitMulSpec | DivisionSpec | LadderSpec | SkillSpec;
 
 export interface ProblemState {
   spec: ProblemSpec;
@@ -104,7 +120,8 @@ export interface ProblemState {
   done: boolean;
 }
 
-export type StepKind = 'fact' | 'part' | 'rung' | 'total' | 'answer' | 'rest' | 'cut' | 'left' | 'share';
+export type StepKind =
+  'fact' | 'part' | 'rung' | 'total' | 'answer' | 'rest' | 'cut' | 'left' | 'share' | 'skill';
 
 export interface Step {
   kind: StepKind;
@@ -121,8 +138,24 @@ export interface Step {
   tools: Tool[];
   /** The numpad accepts one digit more than the answer needs. */
   maxDigits: number;
+  /** Digits the box takes behind the comma. 0 everywhere but in the exercises of a skill. */
+  places: number;
   /** A strip shown at Half-see: ▢ × 7 = 42 for 42 : 7, 4 × 3 = 12 for 4 × 30. */
   strip: string[] | null;
+}
+
+/** The exercise behind a skill problem, and its step in hand (the last one once the problem is done). */
+export function skillStep(p: ProblemState): { exercise: Exercise; step: ExStep } | null {
+  if (p.spec.kind !== 'skill') return null;
+  const exercise = exerciseOf(p.spec.item);
+  const step = exercise.steps[Math.min(p.at, exercise.steps.length - 1)] as ExStep;
+  return { exercise, step };
+}
+
+/** What Stip can say about a wrong number in an exercise of a skill, when it is one the skill names. */
+export function slipOf(p: ProblemState, typed: number): Slip | null {
+  const s = skillStep(p);
+  return s?.step.slips.find((x) => same(x.typed, typed)) ?? null;
 }
 
 export type Verdict = DivVerdict;
@@ -183,6 +216,7 @@ export function stepOf(p: ProblemState): Step {
     keyIsItem: item !== null,
     tools,
     maxDigits: digitsOf(expected) + 1,
+    places: 0,
     strip,
   });
 
@@ -234,6 +268,13 @@ export function stepOf(p: ProblemState): Step {
       if (s.kind === 'cut') step.maxDigits = digitsOf(active.left) + 1;
       return step;
     }
+    case 'skill': {
+      const ex = skillStep(p) as { exercise: Exercise; step: ExStep };
+      const step = make('skill', ex.step.tokens, ex.step.expected, null, `s${p.at}`, ['scratch']);
+      step.places = ex.step.places;
+      step.maxDigits = digitsOf(ex.step.expected) + ex.step.places + 1;
+      return step;
+    }
   }
 }
 
@@ -275,6 +316,13 @@ export function judgeStep(p: ProblemState, typed: number): Verdict {
       if (!p.div) throw new Error('A division without its state');
       return judgeDivision(p.div, typed);
     }
+    case 'skill': {
+      const expected = stepOf(p).expected;
+      if (same(typed, expected)) return right;
+      // what Stip says comes from the exercise (slipOf); here only which way the number is off
+      const way = typed < expected ? 'tooFew' : 'tooMany';
+      return wrong({ error: way, actOut: way });
+    }
   }
 }
 
@@ -304,6 +352,11 @@ export function applyStep(p: ProblemState, typed: number): DivEffect[] {
       p.done = p.div.phase === 'done';
       return effects;
     }
+    case 'skill':
+      p.values.push(typed);
+      p.at++;
+      p.done = p.at >= exerciseOf(spec.item).steps.length;
+      return [];
   }
 }
 
@@ -327,6 +380,11 @@ export function hintOf(p: ProblemState): Hint {
     case 'ladder': {
       const times = spec.rungs[p.at] ?? 10;
       return hintForTensMul(spec.divisor, times);
+    }
+    case 'skill': {
+      // the line Stip says is the exercise's own (the screen reads it); here the small sums that go with it
+      const steps = skillStep(p)?.step.hint.steps ?? [];
+      return steps.length > 0 ? { move: 'inParts', steps } : none;
     }
     case 'division': {
       if (!p.div) return none;
@@ -421,6 +479,8 @@ export function plannedSteps(spec: ProblemSpec): number {
       return 3;
     case 'ladder':
       return spec.rungs.length;
+    case 'skill':
+      return exerciseOf(spec.item).steps.length;
     case 'division': {
       const p = newProblem(spec);
       let steps = 0;

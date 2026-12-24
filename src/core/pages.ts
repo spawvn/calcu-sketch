@@ -18,7 +18,11 @@ export type PageKind =
   | 'mini'
   | 'workshop'
   /** The Ink Tower: one problem a floor, each a little harder, with no end of its own. */
-  | 'tower';
+  | 'tower'
+  /** A page of a journey beyond the first story: exercises of one or two skills (src/core/skills). */
+  | 'skills'
+  /** The last page of a place: a mix of everything the place taught. */
+  | 'test';
 
 /** One strand of a page's own step. */
 export type Strand =
@@ -37,6 +41,21 @@ export type Strand =
   /** Whole divisions among the sums of a mixed page (the daily page), at most `max` a page. */
   | { type: 'division'; kind: DivisionKind; max: number };
 
+/** A skill on a page: asked from one level up to another, the player's own rung in between. */
+export interface PageSkill {
+  skill: string;
+  /** The level the page starts at for a player who is not there yet. */
+  from: number;
+  /** The highest level the page asks. */
+  to: number;
+}
+
+/** What a page of skills asks: its own step, and older skills that come back in between. */
+export interface SkillPlan {
+  own: PageSkill[];
+  review: PageSkill[];
+}
+
 /** One planned place in a page. */
 export type Slot =
   /** An easy win: a fact in box 3 or higher, or ×1, ×2, ×10. */
@@ -54,7 +73,9 @@ export type Slot =
   /** A division. `finale` holds it back until it is the last thing on the page, and ends the page. */
   | { r: 'division'; kind: DivisionKind; item?: string; finale?: boolean }
   /** The prologue's first stamp: 2 × 3, row one stamped by hand. */
-  | { r: 'firstStamp' };
+  | { r: 'firstStamp' }
+  /** An exercise of a skill: the page's own step, a skill that comes back, or a gentle one to begin with. */
+  | { r: 'skill'; role: 'own' | 'review' | 'easy'; at: number };
 
 export interface PageDef {
   /** Stable id: `p0`, `c1p1` … `c1p4`, `c1boss`, `c1detour`, `c6p1`, `daily`, `mini` … */
@@ -97,6 +118,8 @@ export interface PageDef {
   drawing: boolean;
   /** Example sums from the plan, for reference and for the story script. */
   examples: string[];
+  /** A page of skills: what it asks. Null on every page of the first story. */
+  skills: SkillPlan | null;
 }
 
 /** A page definition with everything unremarkable filled in. */
@@ -119,6 +142,7 @@ export function pageDef(
     timeStop: true,
     drawing: false,
     examples: [],
+    skills: null,
     ...part,
   };
 }
