@@ -21,6 +21,43 @@ test.describe('the maths journey', () => {
     await expect(page.getByTestId('door-journey')).toHaveCount(0);
   });
 
+  test('a released line is there without the debug switch, and its pages open one after another', async ({
+    page,
+  }) => {
+    test.skip(RELEASED.lines.length === 0, 'no line is released yet');
+    const wrong = problems(page);
+    await open(page);
+    // until a group is picked, Stip points the journey out
+    await expect(page.getByTestId('cover-line')).toContainText('Rekenreis');
+    await page.getByTestId('door-journey').click();
+    await page.getByTestId('group-8').click();
+    await expect(page.getByTestId('journey')).toBeVisible();
+    for (const place of placesOf(8))
+      await expect(page.getByTestId(`place-${place.line}`)).toHaveCount(
+        RELEASED.lines.includes(place.line) ? 1 : 0,
+      );
+
+    const place = placesOf(8).find((p) => RELEASED.lines.includes(p.line));
+    if (!place) throw new Error('group 8 has no released line');
+    const [first, second] = place.pages;
+    if (!first || !second) throw new Error('a place has at least two pages');
+    await page.getByTestId(`place-${place.line}`).click();
+    await expect(page.getByTestId(`page-${first.id}`)).toBeEnabled();
+    await expect(page.getByTestId(`page-${second.id}`)).toBeDisabled();
+    await page.getByTestId('place-next').click();
+    await expect.poll(() => screenName(page)).toBe('play');
+    await speedUp(page);
+    await playPage(page);
+    await speedUp(page, 1);
+    await page.getByTestId('play-next').click();
+    await expect(page.getByTestId(`page-${second.id}`)).toBeEnabled();
+
+    // with a group picked, Stip says hello on the cover as before
+    await page.evaluate(() => window.__cs.go({ name: 'cover' }));
+    await expect(page.getByTestId('cover-line')).toContainText('Welke deur');
+    expect(wrong).toEqual([]);
+  });
+
   test('a group is chosen, a page is played, and the next one opens', async ({ page }) => {
     const wrong = problems(page);
     await open(page, './?debug');

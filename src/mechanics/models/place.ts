@@ -20,9 +20,10 @@ function spread(n: number, columns: readonly number[]): (number | null)[] {
 export const paintPlace: Painter<PlaceModel> = (ctx, m, area, state) => {
   const n = m.columns.length;
   if (n === 0) return;
-  const cw = Math.min(92, (area.w - 40) / n);
-  const head = 48;
-  const rh = Math.min(70, (area.h - head - 30) / Math.max(1, m.rows.length));
+  // a chart of a few columns is drawn large: its digits are what the sum is about
+  const cw = Math.min(n <= 4 ? 124 : n <= 7 ? 104 : 92, (area.w - 40) / n);
+  const head = n <= 7 ? 54 : 48;
+  const rh = Math.min(n <= 7 ? 86 : 70, (area.h - head - 30) / Math.max(1, m.rows.length));
   const w = n * cw;
   const h = head + m.rows.length * rh;
   const x = area.x + (area.w - w) / 2;
@@ -76,7 +77,7 @@ export const paintPlace: Painter<PlaceModel> = (ctx, m, area, state) => {
 
   m.columns.forEach((p, i) => {
     const name = state.words({ key: `chart.col.${p < 0 ? `m${-p}` : p}` });
-    text(ctx, name, colX(i) + cw / 2, y + head / 2 + 1, { size: Math.min(24, cw * 0.3), weight: 700 });
+    text(ctx, name, colX(i) + cw / 2, y + head / 2 + 1, { size: Math.min(28, cw * 0.3), weight: 700 });
   });
   const comma = m.columns.indexOf(-1);
   m.rows.forEach((row, r) => {
@@ -97,18 +98,19 @@ export const paintPlace: Painter<PlaceModel> = (ctx, m, area, state) => {
       ctx.strokeStyle = here ? ASK : FAINT;
       ctx.stroke();
       ctx.restore();
-      if (here) text(ctx, '?', x + w / 2, cy + 1, { size: 30, weight: 700, color: ASK });
+      if (here) text(ctx, '?', x + w / 2, cy + 1, { size: Math.min(36, rh * 0.45), weight: 700, color: ASK });
       return;
     }
     const k = row.slot && state.pop?.slot === row.slot ? state.pop.k : 1;
     digits.forEach((d, i) => {
       if (d === null) return;
       text(ctx, String(d), colX(i) + cw / 2, cy, {
-        size: Math.min(38, rh * 0.56) * (0.7 + 0.3 * k),
+        size: Math.min(48, rh * 0.56) * (0.7 + 0.3 * k),
         weight: 700,
         color: i === hot ? '#c05a00' : INK,
       });
     });
-    if (comma > 0 && digits[comma] !== null) text(ctx, ',', colX(comma), cy + 8, { size: 34, weight: 700 });
+    if (comma > 0 && digits[comma] !== null)
+      text(ctx, ',', colX(comma), cy + rh * 0.12, { size: Math.min(44, rh * 0.5), weight: 700 });
   });
 };

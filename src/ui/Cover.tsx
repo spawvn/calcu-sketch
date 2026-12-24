@@ -16,8 +16,6 @@ export function Cover() {
   const l = layout.value;
   const p = l.panel;
   const [said, setLine] = useState<Key | null>(null);
-  const line: Key =
-    said ?? (settings.value.intro === INTRO.cover && isReleased(0) ? 'cover.yours' : 'cover.hello');
   const onPage = (r: Rect) => ({
     left: `${l.page.x + r.x * l.scale}px`,
     top: `${l.page.y + r.y * l.scale}px`,
@@ -32,6 +30,14 @@ export function Cover() {
   void journey.value;
   const tripDoor = journeyReleased() && settings.value.intro >= INTRO.cover;
   const doors = (backDoor ? 1 : 0) + (tripDoor ? 1 : 0);
+  // until a group is picked, Stip points the journey out: its button is small beside the two doors
+  const line: Key =
+    said ??
+    (settings.value.intro === INTRO.cover && isReleased(0)
+      ? 'cover.yours'
+      : tripDoor && !journey.value.chosen
+        ? 'cover.journey.new'
+        : 'cover.hello');
   return (
     <>
       <button
