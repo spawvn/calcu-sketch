@@ -4,10 +4,11 @@ An offline iPad web app: a drawing-and-maths adventure for children of about 9 t
 
 ## Picking the work up
 
-1. Read `docs/HANDOVER.md` (what was built, what was checked, and what only a real iPad can show), then `docs/STATUS.md` (the state the build ended in). The design is in `docs/PLAN.md`; non-obvious choices are in `docs/DECISIONS.md`.
-2. Run `git status` and `git diff`, and carry on from uncommitted work. Set it aside only if it cannot be understood in a few minutes.
-3. Run `npm run check`. Fix what is red before starting anything new.
-4. Look at the last CI run: `gh run list --limit 3`. CI checks and tests every pull request and every push to `main`; only a push to `main` puts the site out.
+1. Read `docs/STATUS.md` first: its section "Open work" says what is in hand and what comes next. Then `docs/HANDOVER.md` (what was built, what was checked, what only a real iPad can show; section 10 is the latest state). The design is in `docs/PLAN.md` and, for the journeys of groups 6 to 8, `docs/GROUPS.md`; non-obvious choices are in `docs/DECISIONS.md`; the recorded voice is in `docs/VOICE.md`.
+2. If the git-ignored folder `private/notes/` is there, read every file in it before anything else. It holds what may not be published: who the game is for, and how the owner wants the work done. A session that starts with no memories of this project takes them from there.
+3. Run `git status` and `git diff`, and carry on from uncommitted work. Set it aside only if it cannot be understood in a few minutes.
+4. Run `npm run check`. Fix what is red before starting anything new.
+5. Look at the last CI run: `gh run list --limit 3`. CI checks and tests every pull request and every push to `main`; only a push to `main` puts the site out.
 
 ## Rules
 
@@ -21,6 +22,16 @@ An offline iPad web app: a drawing-and-maths adventure for children of about 9 t
 - Every answer in the game is a typed number. No multiple choice, no timers, no fail states.
 - All user-facing text goes through `src/i18n/` in both Dutch and English.
 - The live site opens only what the release list allows; unfinished work is reachable through `?debug` alone.
+
+## How the work is done
+
+- One pull request per meaningful change. It is merged as soon as CI is green (squash, branch deleted), and never held back to be batched with another. A push to `main` is live a minute or two after its "Check and build" job. Then read `version.json` on the live site and tell the owner the build code: the commit's short hash and its time.
+- After the automated tests, play the change by hand in the production build (`npm run build`, `npm run preview`, the address with `?debug`), and look at layout and installed-app behaviour on the simulated iPad. Say what was looked at by hand and what was not.
+- A change is described in public as a design change. Where it came from is not written down in anything GitHub stores.
+- For a larger change, a second model as an independent reader has found real defects more than once. Give it the diff or the area, not the conclusion, and check each finding before acting on it.
+- The voice is judged by ear, by the owner: for a new voice or a change of voice, make short samples first and build after one is picked. The words of every clip are checked by a speech recogniser (`docs/VOICE.md`).
+- Voice jobs run one at a time, each under `scripts/voice/capped.sh 8000`. The simulator is not used while one runs: its graphics process falls over.
+- Installing local developer tools (Homebrew, npm) needs no asking. Anything that costs money, makes an account or sends text to an outside service is put to the owner first.
 
 ## Commands
 

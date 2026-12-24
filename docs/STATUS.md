@@ -1,6 +1,39 @@
 # Build status
 
-_Updated 2026-12-24 CET_
+_Updated 2026-12-24, late evening CET_
+
+## Open work
+
+A session that picks the work up starts here. Newest first.
+
+### 1. The top edge of the installed game is blurred under the clock and the battery
+
+**Open, and it waits for one fact: the version of iPadOS on the iPad.** It was measured on the simulated iPad on 24 December 2026. Nothing in the game was changed for it, and by what was measured nothing needs to change on iPadOS 27.3.
+
+What the system does. Since iPadOS 26 it blurs and tints what a Home Screen web app draws under the status bar. `index.html` sets `apple-mobile-web-app-status-bar-style` to `black-translucent`, so the game runs under the status bar, and nothing in a page's CSS turns the band off ([324438](https://bugs.webkit.org/show_bug.cgi?id=324438), [332418](https://bugs.webkit.org/show_bug.cgi?id=332418)). Without effect, by those reports: `theme-color`, the manifest's `theme_color`, a body background alone, `display: fullscreen`, an opaque strip at the top.
+
+What was measured (simulated iPad A16, iPadOS 27.3, striped test pages added to the Home Screen, and the game's production build from its icon):
+
+- **On 27.3 the band is as tall as the status bar and no taller:** 32 points, the top inset. Stripes are smeared from the top down to about 30 points and sharp below. The band is tinted as well: a little under half of the page's own colour lies over it.
+- **In the game nothing of the page is in that band.** The page of the sketchbook starts at 38 points (`top` in `src/core/layout.ts` is the inset plus 6), the leave button and the stars under that. Over the desk the tint cannot be seen, because the game's `theme-color` is nearly the desk's colour; all that is left is that the desk's fine grain is smoothed in the strip, which is hard to find even at full size. Looked at: the cover in both orientations, the map and a play page in landscape.
+- **Before 27.3 the band was taller.** The notes of 27.3 say an "overly pronounced blur at the top of the screen" of Home Screen web apps was fixed ([Safari 27.3 release notes](https://developer.apple.com/documentation/safari-release-notes/safari-27_3-release-notes), quoted in 324438). On 27.2 two reports measured it on iPhones: it reached about 35 points below the status bar, and what lay in it was faded most of the way toward the page's colour ([report](https://github.com/benark/ios-webview-edge-effect-test/blob/main/docs/report.md), [notes](https://github.com/rexdotsh/ios-pwa-top-blur)). No figure for an iPad was found. If it is alike there, the band ends near 67 points: over the top of the page, the leave button and the stars.
+- **An icon keeps the status-bar style it was added with.** Tried: the test page's style was changed to `default` on the server and its icon opened again from cold. The new page loaded, still under the clock and still blurred. A fresh icon with `default` gets a status bar of its own in the page's colour, the page starts below it, and nothing is blurred.
+- **Taking an icon away deletes its data.** The system says so when asked: "Deleting this bookmark will also delete its data."
+- **The short window of decision 32 is also fixed when the icon is added.** A test icon set up like the game (theme colour, manifest, `black-translucent`) has a window 32 points shorter than the screen, with a band at the bottom the page cannot reach. Serving the page without the `theme-color` line, and then without the manifest too, changed nothing for that icon.
+
+What follows from it:
+
+- **On iPadOS 27.3 or later there is nothing to fix.** An iPad that shows the blur over the top of the page is most likely on an earlier version, and updating iPadOS takes it away.
+- **If an iPad has to stay on an earlier version:** start the page lower. About 30 points more in `top` would clear the band of 27.2, if the iPad's band is like the iPhone's. In landscape the page is as tall as the window allows, so it would become about 4% smaller, and the game cannot tell 27.2 from 27.3, so every installed game would get the smaller page. Up to about 20 of those points could come from the bottom margin instead of from the page: on the simulator the window already ends above the home indicator (decision 32), so the margin of the inset plus 4 points guards nothing there. Not done: it is a trade for the owner to make, and only with an iPad that cannot be updated.
+- **The other status-bar style (`default`) is not taken.** It only reaches icons that are added anew, and an icon cannot be added anew without losing the saved game, short of a second icon with a backup put back into it.
+
+### 2. Nobody has heard the English voice on a real iPad
+
+Every clip's words were checked by a speech recogniser ([VOICE.md](VOICE.md)), not by ear. Sample lines in both languages were heard before the voice was built; the whole set was not. A clip that sounds odd is made again with another seed, or its line gets other words.
+
+### 3. Play by real players of the three groups
+
+[HANDOVER.md](HANDOVER.md), sections 1 and 9. What comes out of it goes in as small pull requests, one for each change.
 
 ## Where the build stands
 
@@ -57,7 +90,9 @@ _Updated 2026-12-24 CET_
 - **The journeys of groups 6, 7 and 8** (24 December 2026, a second unattended run; merged into `main` that night): a button on the cover asks for the player's group and opens that group's journey, with a place for each line of the school year and 200 pages in all (53, 76 and 71). 54 skills in eight families, ten kinds of picture, one to three stars a page, progress stored beside the old save. Plan: [GROUPS.md](GROUPS.md); what was built and how it was checked: [HANDOVER.md](HANDOVER.md), section 9; choices: [DECISIONS.md](DECISIONS.md), 210 to 216. All eight lines are on the release list. Later that day the seven pages that had no picture got one: a sum worked out line by line, a number in digit cards and the empty number line (217 and 218).
 - **The voice** (24 December 2026): it is no longer cut off (a line ends when the voice has said it, not after a guessed reading time), and it says the signs of a sum in words ("156 gedeeld door 4"); see [DECISIONS.md](DECISIONS.md) entries 219 and 220.
 - **Stip's recorded voice** (24 December 2026): Stip talks from sound files made by a speech model, and says the words of a line while the numbers of a sum stay on the page; the device voice is the other choice on the grown-ups page. See [VOICE.md](VOICE.md) and [DECISIONS.md](DECISIONS.md) entries 222 to 227 and 230 to 232. Both languages are whole (the story, the play screen, the tower, the homework, the map and every line of the journeys): Dutch has 1,425 pieces, 75 minutes of speech, 19.6 MB in 22 files; English has 1,424 pieces, 79 minutes, 20.1 MB in 21 files. "hm" and "dam" are said as "hectometer" and "decameter" now.
-- **Next:** play by real players of the three groups: [HANDOVER.md](HANDOVER.md), sections 1 and 9.
+- **Stars and "surprise me"** (24 December 2026): the stars at the top of a page are gold on every page, and "surprise me" in the studio draws what the page asks for ([DECISIONS.md](DECISIONS.md), 228 and 229).
+- **Tests on 24 December 2026:** 776 unit tests, and 107 end-to-end scenarios that each run in Chromium and in WebKit (214 runs). CI runs them on every pull request and every push to `main`: check and build in under a minute, Chromium in about 8 minutes, WebKit in about 20.
+- **Next:** the section "Open work" at the top of this note.
 
 ## Carried forward from the save-format review
 
