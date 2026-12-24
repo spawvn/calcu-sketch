@@ -1,0 +1,307 @@
+import { describe, expect, it, vi } from 'vitest';
+import { NUMBER_SKILLS } from '../../src/core/skills/defs/numbers';
+import { placesOf, round, same } from '../../src/core/skills/num';
+import type { Exercise, ExStep, Skill } from '../../src/core/skills/types';
+import { en } from '../../src/i18n/en';
+import { nl } from '../../src/i18n/nl';
+import { numbersEn, numbersNl } from '../../src/i18n/skills/numbers';
+import { describeSkills, everyExercise, type Made, makeOf, SEEDS } from '../sim/skillcheck';
+
+vi.setConfig({ testTimeout: 60_000 });
+
+// the word for what is left over is one the game already has
+describeSkills('numbers', NUMBER_SKILLS, { nl: { ...nl, ...numbersNl }, en: { ...en, ...numbersEn } });
+
+const skill = (id: string): Skill => NUMBER_SKILLS.find((s) => s.id === id) as Skill;
+const every = (id: string): Made[] => [...everyExercise([skill(id)], SEEDS)];
+const read = (text: string | number | undefined): number =>
+  Number(String(text).replaceAll('.', '').replace(',', '.'));
+const isNumber = (t: string): boolean => /^\d[\d.]*(,\d+)?$/.test(t);
+const last = (ex: Exercise): ExStep => ex.steps.at(-1) as ExStep;
+
+/** A sum with brackets, worked out by the rules (a little recursive reader, apart from the generator). */
+function calc(tokens: string[]): number {
+  let i = 0;
+  const atom = (): number => {
+    const t = tokens[i++] as string;
+    if (t !== '(') {
+      if (!isNumber(t)) throw new Error(`not a number: ${t} in ${tokens.join(' ')}`);
+      return read(t);
+    }
+    const inside = plus();
+    i++;
+    return inside;
+  };
+  const times = (): number => {
+    let v = atom();
+    while (tokens[i] === '×' || tokens[i] === ':') v = tokens[i++] === '×' ? v * atom() : v / atom();
+    return v;
+  };
+  const plus = (): number => {
+    let v = times();
+    while (tokens[i] === '+' || tokens[i] === '−') v = tokens[i++] === '+' ? v + times() : v - times();
+    return v;
+  };
+  const v = plus();
+  if (i !== tokens.length) throw new Error(`not read to the end: ${tokens.join(' ')}`);
+  return v;
+}
+
+/** Rounded by looking at the digit behind the cut, on paper: another way than the generator's. */
+function byRule(n: number, unit: number): number {
+  const digits = String(n);
+  const cut = digits.length - (String(unit).length - 1);
+  const kept = Number(digits.slice(0, cut) || '0');
+  return (kept + (Number(digits[cut]) >= 5 ? 1 : 0)) * unit;
+}
+const UNIT: Record<string, number> = Object.fromEntries(
+  [1, 2, 3, 4, 5, 6].map((e) => [`@sk.num.unit.${e}`, 10 ** e]),
+);
+const unitOf = (value: string | number | undefined): number => UNIT[String(value)] as number;
+
+/** What a small sum comes to: a sum, a rounding to a round number, or a rest. */
+function smallIsRight(tokens: string[], expected: number): boolean {
+  const list = tokens.filter((t) => t !== '€');
+  if (list.includes('w:word.rest')) return read(list[0]) % read(list[2]) === expected;
+  // the rounding itself is checked with the estimates below
+  if (list.includes('≈')) return Math.abs(read(list[0]) - expected) <= read(list[0]) / 2;
+  return same(calc(list), expected);
+}
+
+describe('numbers, worked out again', () => {
+  it('has small sums that are right and can be typed, a hint and slips with every step', () => {
+    for (const { at, ex } of everyExercise(NUMBER_SKILLS))
+      for (const st of ex.steps) {
+        expect(st.hint.say, at).not.toBeNull();
+        expect(st.slips.length, `${at}: ${st.tokens.join(' ')}`).toBeGreaterThan(0);
+        for (const sl of st.slips) expect(placesOf(sl.typed), at).toBeLessThanOrEqual(st.places);
+        for (const sm of st.hint.steps) {
+          expect(
+            smallIsRight(sm.tokens, sm.expected),
+            `${at}: ${sm.tokens.join(' ')} -> ${sm.expected}`,
+          ).toBe(true);
+          expect(placesOf(sm.expected), at).toBeLessThanOrEqual(st.places);
+        }
+      }
+  });
+
+  it('num.place: every digit is worth its place', () => {
+    const lengths = [[4], [5], [6, 7]];
+    for (const { at, ex, level, support } of every('num.place')) {
+      const st = last(ex);
+      const t = st.tokens;
+      if (level <= 3) {
+        let n: number;
+        if (t.includes('w:word.within')) {
+          n = read(t[2]);
+          const digits = String(n);
+          const i = digits.indexOf(String(t[0]));
+          expect(digits.lastIndexOf(String(t[0])), `${at}: the digit is there once`).toBe(i);
+          expect(st.expected, at).toBe(Number(t[0]) * 10 ** (digits.length - 1 - i));
+        } else if (t.includes('=')) {
+          n = read(t[0]);
+          const rest = t.slice(2).filter(isNumber).map(read);
+          expect(st.expected, at).toBe(n - rest.reduce((a, b) => a + b, 0));
+        } else {
+          n = calc(t);
+          expect(st.expected, at).toBe(n);
+        }
+        expect(lengths[level - 1], at).toContain(String(n).length);
+      } else {
+        const inMillions = (x: string | undefined, w: string | undefined): number =>
+          w === 'w:word.million' ? read(x) * 1e6 : w === 'w:word.milliard' ? read(x) * 1e9 : read(x);
+        for (const s of ex.steps) {
+          const eq = s.tokens.indexOf('=');
+          if (eq < 0) {
+            expect(s.expected, at).toBe(calc(s.tokens));
+            continue;
+          }
+          const left = inMillions(s.tokens[0], s.tokens[1]);
+          const right = inMillions(String(s.expected).replace('.', ','), s.tokens[eq + 2]);
+          expect(Math.abs(left - right), `${at}: ${s.tokens.join(' ')} ${s.expected}`).toBeLessThan(0.01);
+        }
+      }
+      if (support === 'see') expect(ex.model?.type, at).toBe('place');
+    }
+  });
+
+  it('num.place: a chart shows the number of the sum, and never the answer', () => {
+    for (const { at, ex } of everyExercise([skill('num.place'), skill('num.zeros')])) {
+      const model = ex.model;
+      if (model?.type !== 'place') continue;
+      expect(model.columns.at(-1), at).toBe(0);
+      const printed = ex.steps.flatMap((s) => s.tokens.filter(isNumber).map(read));
+      for (const r of model.rows) {
+        expect(r.digits.length, at).toBe(model.columns.length);
+        if (r.slot)
+          expect(
+            r.digits.every((d) => d === null),
+            at,
+          ).toBe(true);
+        else expect(printed, at).toContain(Number(r.digits.map((d) => d ?? '').join('')));
+      }
+      const widest = Math.max(...ex.steps.filter((s) => s.slot).map((s) => String(s.expected).length), 0);
+      expect(widest, at).toBeLessThanOrEqual(model.columns.length);
+    }
+  });
+
+  it('num.line: jumps, the middle and marks, read from the line itself', () => {
+    const max = [10000, 100000, 10000000];
+    const seen = new Set<string>();
+    for (const { at, ex, level } of every('num.line')) {
+      const model = ex.model;
+      if (model?.type !== 'line') throw new Error(`${at}: the line is the question`);
+      seen.add(String(ex.story?.key));
+      expect(
+        model.from >= 0 && model.to <= (max[level - 1] as number),
+        `${at}: ${model.from}-${model.to}`,
+      ).toBe(true);
+      // where each mark is drawn is where its number belongs, and its number is not written yet
+      for (const m of model.marks) {
+        const st = ex.steps.find((s) => s.slot === m.slot);
+        expect(st?.expected, at).toBe(m.at);
+        expect(m.label, at).toBeNull();
+        expect(m.at > model.from && m.at < model.to, at).toBe(true);
+      }
+      if (ex.story?.key === 'sk.num.line.half')
+        expect(last(ex).expected, at).toBe((model.from + model.to) / 2);
+      else if (ex.story?.key === 'sk.num.line.read') {
+        expect(ex.steps[0]?.expected, at).toBe((model.to - model.from) / 10);
+        expect((last(ex).expected - model.from) % model.minor, at).toBe(0);
+      } else {
+        let here = read(ex.steps[0]?.tokens[0]);
+        for (const st of ex.steps) {
+          expect(read(st.tokens[0]), at).toBe(here);
+          here = calc(st.tokens);
+          expect(st.expected, at).toBe(here);
+        }
+      }
+    }
+    expect(seen.size).toBe(4);
+  });
+
+  it('num.round: by the digit behind the cut', () => {
+    const units = [[10, 100], [1000], [10000, 100000], [10, 1000, 100000, 1000000]];
+    const largest = [10000, 100000, 10000000, 500000000];
+    for (const { at, ex, level, support } of every('num.round')) {
+      const st = last(ex);
+      const n = read(st.tokens[0]);
+      const unit = unitOf(st.ask?.params?.unit);
+      expect(units[level - 1], at).toContain(unit);
+      expect(n < (largest[level - 1] as number) && n % unit !== 0, at).toBe(true);
+      const want = byRule(n, unit);
+      expect(st.expected, `${at}: ${n} to ${unit}`).toBe(
+        st.tokens.includes('w:word.million') ? round(want / 1e6, 1) : want,
+      );
+      if (support === 'see') {
+        const [lo, hi] = ex.steps as [ExStep, ExStep];
+        expect(hi.expected - lo.expected, at).toBe(unit);
+        expect(lo.expected < n && n < hi.expected, at).toBe(true);
+        if (ex.model?.type !== 'line') throw new Error(`${at}: no line`);
+        expect([lo.expected, hi.expected], at).not.toContain(ex.model.from);
+        expect([lo.expected, hi.expected], at).not.toContain(ex.model.to);
+        expect(ex.model.from, at).toBeGreaterThanOrEqual(0);
+      }
+      // a tie is only asked where the rule is known
+      if (level <= 2) expect(n % unit, at).not.toBe(unit / 2);
+    }
+  });
+
+  it('num.zeros: the sum itself, with round numbers of its level', () => {
+    const largest = [10000, 9000, 100000, 100000000];
+    for (const { at, ex, level } of every('num.zeros')) {
+      for (const st of ex.steps) expect(st.expected, `${at}: ${st.tokens.join(' ')}`).toBe(calc(st.tokens));
+      const [a, , b] = last(ex).tokens.map(read) as [number, number, number];
+      expect(Math.max(a, b, last(ex).expected), at).toBeLessThanOrEqual(largest[level - 1] as number);
+      expect(a % 10 === 0 || b % 10 === 0, at).toBe(true);
+      if (level === 1) expect(a % 100 === 0 && b % 100 === 0, at).toBe(true);
+      if (level === 2) expect(a % 10 === 0 && b % 10 === 0, at).toBe(false);
+      if (level >= 3) expect(a % 10 === 0 && b % 10 === 0, at).toBe(true);
+    }
+  });
+
+  it('num.estimate: rounds as it says, then does the easy sum', () => {
+    for (const { at, ex, level, support } of every('num.estimate')) {
+      const st = last(ex);
+      if (support === 'see' && level === 1) {
+        const names = ex.story?.params as Record<string, string>;
+        const [a, b] = ex.steps as [ExStep, ExStep];
+        expect(a.expected, at).toBe(byRule(read(names.a), 1000));
+        expect(b.expected, at).toBe(byRule(read(names.b), 1000));
+        expect(st.expected, at).toBe(calc([String(a.expected), names.sign as string, String(b.expected)]));
+        continue;
+      }
+      const t = st.tokens.filter((x) => x !== '€');
+      const [a, sign, b] = [read(t[0]), t[1] as string, read(t[2])];
+      const params = st.ask?.params ?? {};
+      const key = st.ask?.key;
+      let [ra, rb] = [a, b];
+      if (key === 'sk.num.estimate.same') {
+        ra = byRule(a, unitOf(params.unit));
+        rb = byRule(b, unitOf(params.unit));
+      } else if (key === 'sk.num.estimate.two') {
+        ra = byRule(a, unitOf(params.ua));
+        rb = byRule(b, unitOf(params.ub));
+      } else if (key === 'sk.num.estimate.one') rb = byRule(b, unitOf(params.ub));
+      else if (key === 'sk.num.estimate.price') rb = Math.round(b);
+      else rb = byRule(b, 100);
+      expect(st.expected, `${at}: ${t.join(' ')}`).toBe(calc([String(ra), sign, String(rb)]));
+      expect(rb, at).not.toBe(b);
+    }
+  });
+
+  it('num.order: worked out by the rules, and the usual mistake gives another number', () => {
+    for (const { at, ex, level } of every('num.order')) {
+      const { tokens, expected, slips } = last(ex);
+      expect(expected, `${at}: ${tokens.join(' ')}`).toBe(calc(tokens));
+      for (const sl of slips) expect(sl.typed, at).not.toBe(expected);
+      if (level < 3) expect(tokens.includes('('), at).toBe(level === 2);
+      if (level === 3) expect(tokens, at).toContain(':');
+      else expect(tokens, at).not.toContain(':');
+      expect(expected, at).toBeLessThanOrEqual(200);
+    }
+  });
+
+  it('num.divis: the rest, and the nearest number without one', () => {
+    for (const { at, ex, level } of every('num.divis')) {
+      const st = last(ex);
+      const n = read(st.ask?.params?.n);
+      const d = Number(st.ask?.params?.d);
+      expect(level === 1 ? [2, 5, 10] : [3, 4, 9], at).toContain(d);
+      if (st.ask?.key === 'sk.num.divis.rest') {
+        expect(st.expected, at).toBe(n - Math.floor(n / d) * d);
+        expect([read(st.tokens[0]), read(st.tokens[2])], at).toEqual([n, d]);
+        continue;
+      }
+      const dir = st.ask?.key === 'sk.num.divis.below' ? -1 : 1;
+      let want = n + dir;
+      while (want % d !== 0) want += dir;
+      expect(st.expected, at).toBe(want);
+    }
+  });
+
+  it('makes dozens of different sums at every level', () => {
+    for (const s of NUMBER_SKILLS)
+      for (let level = 1; level <= s.levels; level++) {
+        const seen = new Set<string>();
+        for (let seed = 0; seed < 150; seed++) {
+          const ex = makeOf(s, level, 'bare', seed);
+          seen.add(JSON.stringify([ex.story, ex.steps.map((x) => [x.tokens, x.ask, x.expected])]));
+        }
+        expect(seen.size, `${s.id} ${level}`).toBeGreaterThanOrEqual(36);
+      }
+  });
+});
+
+describe('texts of the numbers', () => {
+  it('uses every line, and the same blanks in both languages', () => {
+    const blanks = (t: string): string[] => [...new Set(t.match(/\{\w+\}/g) ?? [])].sort();
+    for (const key of Object.keys(numbersEn) as (keyof typeof numbersEn)[])
+      expect(blanks(numbersNl[key]), key).toEqual(blanks(numbersEn[key]));
+    const said = new Set<string>();
+    for (const { ex } of everyExercise(NUMBER_SKILLS, 400))
+      for (const m of JSON.stringify(ex).matchAll(/"(?:@|w:)?((?:sk|word|thing)\.[\w.]+)"/g))
+        said.add(m[1] as string);
+    expect(Object.keys(numbersEn).filter((k) => !said.has(k))).toEqual([]);
+  });
+});
