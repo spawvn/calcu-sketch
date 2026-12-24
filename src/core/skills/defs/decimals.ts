@@ -88,20 +88,21 @@ const line = (o: Partial<LineModel> & Pick<LineModel, 'from' | 'to' | 'minor' | 
 
 /** Money: euros and cents, taken apart and put together. The trap is the empty tenth: 5 cents is 0,05. */
 function readMoney(see: boolean, rng: Rng): Exercise {
-  const euros = rng.int(1, 20);
-  const cents = rng.chance(0.4) ? rng.int(1, 9) : noZero(rng, 11, 99);
+  // from two on: "1 euros" and "1 ten-cent coins" are no language
+  const euros = rng.int(2, 20);
+  const cents = rng.chance(0.4) ? rng.int(2, 9) : noZero(rng, 11, 99);
   const whole = euros * 100 + cents;
   const amount = fmt(dec(whole, 2), 2);
   const columns = columnsFor([[whole, 2]]);
   if (rng.chance(0.5)) {
-    const thing = ref(rng.pick(SMALL_THINGS).key);
+    const thing = ref(thingFor(whole, rng).key);
     const centStep = put(
       see
         ? sum('?', word('word.cent'))
         : sum('€', amount, '=', euros, word('word.euro'), '+', '?', word('word.cent')),
       cents,
       {
-        ask: say('sk.dec.read.cents'),
+        ask: say(see ? 'sk.dec.read.cents' : 'sk.dec.read.cents.only'),
         hint: say('sk.dec.read.cents.hint'),
         slips: [slip(cents * 10, 'sk.dec.read.cents.slip')],
       },
@@ -474,10 +475,34 @@ function flipped(a: number, b: number): number {
   return out;
 }
 
-function pairSlips(pair: Pair, flip = 'sk.dec.addsub.turned'): Slip[] {
+/**
+ * Taking away in the head, with the parts behind the comma the wrong way round: 7,1 − 2,4 = "5,3". From a
+ * whole number that is the part put on instead of taken off: 9 − 4,9 = "5,9".
+ */
+function turned({ a, b, places }: Pair, money: boolean): Slip[] {
+  const one = 10 ** places;
+  const [pa, pb] = [a % one, b % one];
+  if (pa >= pb) return [];
+  const typed = a - pa - (b - pb) + (pb - pa);
+  // the number the sum began with says nothing about turning round
+  if (typed === a) return [];
+  const part = money ? `€ ${euro(dec(pb, places))}` : fmt(dec(pb, places));
+  return [
+    pa === 0
+      ? slip(dec(typed, places), 'sk.dec.addsub.added', { part })
+      : slip(dec(typed, places), 'sk.dec.addsub.turned'),
+  ];
+}
+
+/** The slips of a sum in the head, or of one that is written under each other. */
+function pairSlips(pair: Pair, how: 'head' | 'money' | 'written'): Slip[] {
   const { a, b, places, op } = pair;
   const one = 10 ** places;
-  if (op === '−') return [slip(dec(flipped(a, b), places), flip)];
+  if (op === '−') {
+    if (how !== 'written') return turned(pair, how === 'money');
+    const typed = flipped(a, b);
+    return typed === a ? [] : [slip(dec(typed, places), 'sk.dec.addsub.flip')];
+  }
   const parts = (a % one) + (b % one);
   if (parts < one) return [];
   const wholes = Math.floor(a / one) + Math.floor(b / one);
@@ -521,8 +546,15 @@ function jumping(pair: Pair, money: boolean): { steps: ExStep[]; smalls: SmallSt
     marks.push(mark(dec(to, places), slot));
     jumps.push({ from: dec(from, places), to: dec(to, places), label: `${op} ${text(by)}`, slot: null });
   };
-  leg(a, wholes, middle, 'm', 'sk.dec.addsub.wholes', []);
-  leg(middle, parts, end, 'e', 'sk.dec.addsub.parts', pairSlips({ a: middle, b: parts, places, op }));
+  leg(a, wholes, middle, 'm', money ? 'sk.dec.addsub.euros' : 'sk.dec.addsub.wholes', []);
+  leg(
+    middle,
+    parts,
+    end,
+    'e',
+    money ? 'sk.dec.addsub.cents' : 'sk.dec.addsub.parts',
+    pairSlips({ a: middle, b: parts, places, op }, money ? 'money' : 'head'),
+  );
   return {
     steps,
     smalls,
@@ -563,14 +595,26 @@ const under = ({ a, b, places, op }: Pair): WrittenModel => ({
   rest: null,
 });
 
-/** Things with a small price, in cents: from and up to. */
-const SMALL_THINGS: readonly { key: string; from: number; to: number }[] = [
+interface Thing {
+  key: string;
+  from: number;
+  to: number;
+}
+
+/** Things with a small price, in cents: from and up to. Every price from € 1,05 to € 21 has one, up to € 5,95 two. */
+const SMALL_THINGS: readonly Thing[] = [
+  { key: 'thing.aneraser', from: 45, to: 125 },
   { key: 'thing.anotebook', from: 125, to: 495 },
   { key: 'thing.apen', from: 85, to: 395 },
   { key: 'thing.abook', from: 595, to: 1495 },
   { key: 'thing.apuzzle', from: 495, to: 1295 },
   { key: 'thing.aball', from: 250, to: 995 },
+  { key: 'thing.agame', from: 1295, to: 2100 },
 ];
+
+/** Something that can cost this much, and is not the thing that was bought already. */
+const thingFor = (cents: number, rng: Rng, not?: Thing): Thing =>
+  rng.pick(SMALL_THINGS.filter((t) => t !== not && cents >= t.from && cents <= t.to));
 
 const addSub: Skill = {
   id: 'dec.addsub',
@@ -597,7 +641,7 @@ const addSub: Skill = {
             places: 2,
             hint: say('sk.dec.addsub.hint'),
             small: smalls,
-            slips: pairSlips(pair),
+            slips: pairSlips(pair, 'head'),
           }),
         ],
       };
@@ -606,12 +650,12 @@ const addSub: Skill = {
     if (level === 2) {
       // prices, in steps of five cents
       const cheap = (from: number, to: number): number => rng.int(from / 5, to / 5) * 5;
-      const [first, second] = rng.shuffle(SMALL_THINGS);
-      const thing = first as (typeof SMALL_THINGS)[number];
-      const other = second as (typeof SMALL_THINGS)[number];
-      let b = cheap(45, 595);
-      while (b % 100 === 0) b = cheap(45, 595);
-      const base = cheap(thing.from, thing.to);
+      // more than a euro and never a round one, so that there is a jump with the euros and one with the cents
+      let b = cheap(105, 595);
+      while (b % 100 === 0) b = cheap(105, 595);
+      const base = cheap(85, 1495);
+      const thing = thingFor(base, rng);
+      const other = thingFor(b, rng, thing);
       const pair: Pair = { a: op === '+' ? base : base + b, b, places: 2, op };
       const a = dec(pair.a, 2);
       const { steps, smalls, model } = jumping(pair, true);
@@ -633,7 +677,7 @@ const addSub: Skill = {
             places: 2,
             hint: say('sk.dec.addsub.money.hint'),
             small: smalls,
-            slips: pairSlips(pair),
+            slips: pairSlips(pair, 'money'),
           }),
         ],
       };
@@ -676,7 +720,7 @@ const addSub: Skill = {
     const answer = dec(resultOf(pair), places);
     // as many places in both (4,50 − 1,25), until the different lengths are the point
     const text = (v: number): string => fmt(dec(v, places), level === 3 ? places : undefined);
-    const slips = pairSlips(pair, 'sk.dec.addsub.flip');
+    const slips = pairSlips(pair, 'written');
     if (shorter) {
       // the numbers pushed to the right edge, so that 2,9 is counted as 0,29
       const pushed = shorter / 10 ** (places - shortPlaces);
@@ -764,7 +808,8 @@ const shift: Skill = {
             zeros,
             by: String(by),
           }),
-          small: steps10,
+          // one place is the sum itself: nothing smaller to ask
+          small: zeros > 1 ? steps10 : [],
           slips: [
             slip(start, op === '×' ? 'sk.dec.shift.up.same' : 'sk.dec.shift.down.same'),
             slip(near, 'sk.dec.shift.count', { zeros, by: String(by) }),
@@ -811,7 +856,8 @@ function placeComma(see: boolean, rng: Rng): Exercise {
     places: 3,
     ask: say('sk.dec.times.comma'),
     hint: say('sk.dec.times.comma.hint', { ra, rb }),
-    small: see ? [] : [estimate, small([ta, '×', tb], answer)],
+    // 2,9 × 8,1 is 29 tenths × 81 tenths: 2349 : 100
+    small: see ? [] : [estimate, small([product, ':', String(10 ** places)], answer)],
     slips: [
       slip(product, 'sk.dec.times.comma.none'),
       slip(dec(product, places - 1), 'sk.dec.times.comma.slip', { about: ra * rb }),
@@ -854,7 +900,6 @@ const times: Skill = {
     const n = rng.int(2, 9);
     const places = money ? 2 : rng.pick([1, 1, 2]);
     const one = 10 ** places;
-    const thing = ref(rng.pick(SMALL_THINGS).key);
     const w = rng.int(1, money ? 6 : 12);
     const part = money
       ? rng.int(1, 19) * 5
@@ -877,7 +922,9 @@ const times: Skill = {
       ...(n * part >= one ? [slip(dec(n * w * one * 10 + n * part, places + 1), 'sk.dec.times.carry')] : []),
       slip(dec(n * w * one + part, places), 'sk.dec.times.once', { n }),
     ];
-    const story = money ? say('sk.dec.times.price', { thing, n, price: euro(dec(unit, 2)) }) : null;
+    const story = money
+      ? say('sk.dec.times.price', { thing: ref(thingFor(unit, rng).key), n, price: euro(dec(unit, 2)) })
+      : null;
     if (!see)
       return {
         story,
@@ -895,7 +942,7 @@ const times: Skill = {
           ),
         ],
       };
-    const label = money ? '€' : '';
+    const label = money ? '€' : 'm';
     const keys = ['sk.dec.times.wholes', 'sk.dec.times.parts', 'sk.dec.times.both'] as const;
     return {
       story: story ?? say('sk.dec.times.strip', { n, unit: text(unit) }),
@@ -971,6 +1018,12 @@ function shareOut(level: number, see: boolean, rng: Rng): Exercise {
       ],
     };
   const unit = money ? '€' : 'm';
+  // 4 : 5 has no comma to leave out: there the wholes become tenths (or cents) first
+  const change = (n * part) % one === 0 ? (money ? 'sk.dec.div.tocents' : 'sk.dec.div.totenths') : null;
+  const partHint = change
+    ? say(`${change}.hint`, { y: text(n * part), t: n * part, n })
+    : say('sk.dec.div.part.hint');
+  const partSlip = slip(dec(part, places - 1), change ? `${change}.slip` : 'sk.dec.div.part.slip');
   return {
     story,
     model: strip(
@@ -987,10 +1040,8 @@ function shareOut(level: number, see: boolean, rng: Rng): Exercise {
             : i === 1
               ? say('sk.dec.div.part')
               : say('sk.dec.div.both'),
-        hint: say(
-          i === 0 ? 'sk.dec.div.first.hint' : i === 1 ? 'sk.dec.div.part.hint' : 'sk.dec.div.both.hint',
-        ),
-        slips: i === 1 ? [slip(dec(part, places - 1), 'sk.dec.div.part.slip')] : i === 2 ? slips : [],
+        hint: i === 0 ? say('sk.dec.div.first.hint') : i === 1 ? partHint : say('sk.dec.div.both.hint'),
+        slips: i === 1 ? [partSlip] : i === 2 ? slips : [],
         slot: i === 2 ? 'one' : null,
       }),
     ),
@@ -1031,7 +1082,7 @@ function howMany(see: boolean, rng: Rng): Exercise {
     slip(dec(total * by, 4), 'sk.dec.div.smaller', { b: tb }),
     ...(inOne ? [slip(100 / by, 'sk.dec.div.onlyone', { b: tb, a: ta })] : []),
   ];
-  const story = say('sk.dec.div.jugs', { a: ta, b: tb });
+  const story = say(by <= 50 ? 'sk.dec.div.cups' : 'sk.dec.div.bottles', { a: ta, b: tb });
   if (!see)
     return {
       story,
@@ -1083,7 +1134,7 @@ function commaQuotient(see: boolean, rng: Rng): Exercise {
       places: 3,
       ask: say('sk.dec.div.comma'),
       hint: say('sk.dec.div.comma.hint', params),
-      small: see ? [] : [small([about, ':', rb], rq), small([ta, ':', tb], dec(q, 1))],
+      small: see ? [] : [small([about, ':', rb], rq), small([q, ':', 10], dec(q, 1))],
       slips: [
         slip(q, 'sk.dec.div.comma.none'),
         slip(dec(q, 2), 'sk.dec.div.comma.slip', { about: rq }),
@@ -1227,7 +1278,12 @@ function toDecimal(n: number, d: number, w: number, see: boolean): Exercise {
   const boxPlaces = 3;
   const asked = w ? mixed(w, n, d) : frac(n, d);
   const smalls: SmallStep[] =
-    n > 1 ? [small([1, ':', d], one), small([n, '×', one], value)] : [small([1, ':', d], value)];
+    n > 1 || w
+      ? [small([1, ':', d], one), ...(n > 1 ? [small([n, '×', one], value)] : [])]
+      : // 1 : 8 is the question itself: by way of the quarter, or of the tenths and hundredths
+        eighths
+        ? [small([1, ':', 4], dec(25, 2)), small([dec(25, 2), ':', 2], value)]
+        : [small([ten, ':', d], over), small([over, ':', ten], value)];
   if (w) smalls.push(small([w, '+', value], answer));
   const hint = say(eighths ? 'sk.dec.frac.eighth.hint' : 'sk.dec.frac.hint', { d, ten, by: ten / d });
   if (!see)

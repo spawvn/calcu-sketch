@@ -5,6 +5,8 @@ export const decimalsEn = {
   'thing.abook': 'a book',
   'thing.apuzzle': 'a puzzle',
   'thing.aball': 'a ball',
+  'thing.aneraser': 'an eraser',
+  'thing.agame': 'a game',
   'word.euro': 'euros',
   'word.cent': 'cents',
   'word.tenths': 'tenths',
@@ -15,6 +17,7 @@ export const decimalsEn = {
   'sk.dec.read.euros.hint': 'The whole euros are in front of the comma.',
   'sk.dec.read.euros.slip': 'Those are the cents, behind the comma. The euros are in front of it.',
   'sk.dec.read.cents': 'And how many cents are there besides the euros?',
+  'sk.dec.read.cents.only': 'How many cents are there besides the whole euros?',
   'sk.dec.read.cents.hint': 'The two digits behind the comma are the cents. A zero in front does not count.',
   'sk.dec.read.cents.slip': 'Look at both digits behind the comma. The last one is for single cents.',
   'sk.dec.read.amount': 'Write it as one amount.',
@@ -26,12 +29,14 @@ export const decimalsEn = {
   'sk.dec.read.worth.hint.1': 'The {digit} is in the first place behind the comma: the tenths.',
   'sk.dec.read.worth.hint.2': 'The {digit} is in the second place behind the comma: the hundredths.',
   'sk.dec.read.worth.hint.3': 'The {digit} is in the third place behind the comma: the thousandths.',
-  'sk.dec.read.worth.whole': '{digit} would be {digit} wholes. Here the {digit} is behind the comma.',
+  'sk.dec.read.worth.whole':
+    'A {digit} in front of the comma is worth {digit}. This {digit} is behind the comma.',
   'sk.dec.read.worth.place': 'Look again at the place of the {digit}. Count the places behind the comma.',
   'sk.dec.read.build': 'Put the parts together into one number.',
   'sk.dec.read.build.hint':
     'Give every part its own place: wholes, then tenths, hundredths, thousandths. An empty place gets a 0.',
-  'sk.dec.read.build.gap': 'One place is empty. Put a 0 there, or the digits behind it move up.',
+  'sk.dec.read.build.gap':
+    'A place is left empty. Put a 0 in every empty place, or the digits behind it move up.',
   'sk.dec.read.build.sum': 'Tenths and hundredths are not the same size, so each gets its own place.',
   'sk.dec.read.count': 'Write it as a decimal.',
   'sk.dec.read.count.hint.1': 'Tenths have one digit behind the comma.',
@@ -61,7 +66,8 @@ export const decimalsEn = {
   'sk.dec.compare.most': 'Type the largest number.',
   'sk.dec.compare.least': 'Type the smallest number.',
   'sk.dec.compare.near': 'Type the number nearest to {goal}.',
-  'sk.dec.compare.same.hint': 'First compare the wholes, then the tenths, then the hundredths.',
+  'sk.dec.compare.same.hint':
+    'First compare the wholes, then the digits behind the comma, from left to right.',
   'sk.dec.compare.zeros.hint':
     'Put zeros behind the shorter numbers, so that all have as many digits behind the comma.',
   'sk.dec.compare.near.hint':
@@ -69,15 +75,19 @@ export const decimalsEn = {
   'sk.dec.compare.near.slip': 'That one is {off} away from {goal}. Another number is nearer.',
   'sk.dec.compare.most.long':
     '{n} has more digits, but that does not make it larger. Look at the tenths first.',
-  'sk.dec.compare.most.slip': 'There is a larger one than {n}. Compare the tenths, then the hundredths.',
+  'sk.dec.compare.most.slip': 'There is a larger one than {n}. Compare digit by digit, from left to right.',
   'sk.dec.compare.least.short':
     '{n} has fewer digits, but that does not make it smaller. Look at the tenths first.',
-  'sk.dec.compare.least.slip': 'There is a smaller one than {n}. Compare the tenths, then the hundredths.',
+  'sk.dec.compare.least.slip': 'There is a smaller one than {n}. Compare digit by digit, from left to right.',
   'sk.dec.addsub.jump': 'Do it in jumps on the number line.',
   'sk.dec.addsub.wholes': 'First the jump with the wholes.',
   'sk.dec.addsub.wholes.hint': 'Only the wholes change. What is behind the comma stays the same.',
   'sk.dec.addsub.parts': 'Now the jump with the part behind the comma.',
   'sk.dec.addsub.parts.hint': 'Jump to the nearest whole number first if you pass it. Then the rest.',
+  'sk.dec.addsub.euros': 'First the jump with the euros.',
+  'sk.dec.addsub.euros.hint': 'Only the euros change. The cents stay the same.',
+  'sk.dec.addsub.cents': 'Now the jump with the cents.',
+  'sk.dec.addsub.cents.hint': 'Jump to the nearest whole euro first if you pass it. Then the rest.',
   'sk.dec.addsub.hint': 'First the wholes, then the tenths.',
   'sk.dec.addsub.money.hint': 'First the euros, then the cents.',
   'sk.dec.addsub.buy': 'You buy {thing} for € {a} and {other} for € {b}. What do you pay altogether?',
@@ -90,9 +100,10 @@ export const decimalsEn = {
   'sk.dec.addsub.eleven': 'Behind the comma you had more than one whole. Ten tenths are 1 whole.',
   'sk.dec.addsub.carry': 'Behind the comma it adds up to more than one whole. Did you count that one too?',
   'sk.dec.addsub.flip':
-    'Take the lower digit from the upper one, not the other way round. Not enough? Then borrow.',
+    'Take the lower digit from the upper one, not the other way round. Not enough? Then exchange first.',
   'sk.dec.addsub.turned':
     'You turned the parts behind the comma round. Take away up to the whole number first, then the rest.',
+  'sk.dec.addsub.added': 'That {part} has to come off, not go on.',
   'sk.dec.addsub.edge': 'Put the commas under each other, not the last digits.',
   'sk.dec.shift.up': 'The digits move to the left. Places to move: {zeros}.',
   'sk.dec.shift.down': 'The digits move to the right. Places to move: {zeros}.',
@@ -104,8 +115,8 @@ export const decimalsEn = {
   'sk.dec.shift.count': 'Count the places again. Zeros in {by}: {zeros}.',
   'sk.dec.shift.up.wrong': 'Now it became smaller. With times {by} the number gets larger.',
   'sk.dec.shift.down.wrong': 'Now it became larger. Divided by {by} the number gets smaller.',
-  'sk.dec.times.price': 'You buy {n} times {thing} for € {price} each.',
-  'sk.dec.times.strip': 'The strip has {n} equal pieces of {unit}.',
+  'sk.dec.times.price': 'You buy {thing} {n} times, for € {price} each. How much do you pay?',
+  'sk.dec.times.strip': 'A strip has {n} equal pieces of {unit} m. How many metres long is the whole strip?',
   'sk.dec.times.hint': 'Split the number: first the wholes, then the part behind the comma. Then add them.',
   'sk.dec.times.money.hint': 'Split the price: first the euros, then the cents. Then add them.',
   'sk.dec.times.wholes': 'First the wholes.',
@@ -133,15 +144,24 @@ export const decimalsEn = {
   'sk.dec.div.first.hint': 'This part is a sum from the tables.',
   'sk.dec.div.part': 'Now divide the other part.',
   'sk.dec.div.part.hint':
-    'Do it without the comma first. Then put the comma back: the answer is that small too.',
+    'Do it without the comma first. Then put the comma back: as many digits go behind it as before.',
   'sk.dec.div.part.slip':
     'The right digit, but not the right place. Look at how many places are behind the comma.',
+  'sk.dec.div.totenths.hint':
+    'No whole number comes out. Make tenths of it: {y} is {t} tenths. Divide those by {n}.',
+  'sk.dec.div.totenths.slip':
+    'The right digit, but not the right place. You divide tenths, so tenths come out.',
+  'sk.dec.div.tocents.hint':
+    'No whole number comes out. Make cents of it: € {y} is {t} cents. Divide those by {n}.',
+  'sk.dec.div.tocents.slip': 'The comma is not in the right place yet. You divide cents, so cents come out.',
   'sk.dec.div.both': 'Put the two answers together.',
   'sk.dec.div.both.hint': 'Tenths go in the first place behind the comma, hundredths in the second.',
   'sk.dec.div.zero': 'The cents are single cents. Which digit goes in the empty place?',
   'sk.dec.div.deep': 'There is a zero too many behind the comma. These are tenths.',
   'sk.dec.div.wholes.slip': 'That is only the first part. The other part has to be divided too.',
-  'sk.dec.div.jugs': 'You have {a} litres of lemonade. One jug holds {b} litres. How many jugs can you fill?',
+  'sk.dec.div.cups': 'You have {a} litres of lemonade. One cup holds {b} litres. How many cups can you fill?',
+  'sk.dec.div.bottles':
+    'You have {a} litres of lemonade. One bottle holds {b} litres. How many bottles can you fill?',
   'sk.dec.div.inone': 'How many times does {b} fit in 1?',
   'sk.dec.div.inone.hint': 'Think of money: how many times do you need € {m} for € 1?',
   'sk.dec.div.inall': 'In 1 it fits {k} times. How many times in {a}?',
@@ -196,7 +216,7 @@ export const decimalsEn = {
   'sk.dec.frac.eighths': 'And {n} eighths?',
   'sk.dec.frac.eighths.hint': 'You know one eighth: {one}. Take it {n} times.',
   'sk.dec.frac.eighths.slip': 'That is one eighth. You need {n} of them.',
-  'sk.dec.frac.over': 'How many pieces are that when the whole has {ten} pieces?',
+  'sk.dec.frac.over': 'How many pieces is that when the whole has {ten} pieces?',
   'sk.dec.frac.over.hint': '{d} × {by} = {ten}. Do the same with the top number.',
   'sk.dec.frac.over.slip':
     'The bottom number became {by} times as large. The top number has to grow with it.',
@@ -227,6 +247,8 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'thing.abook': 'een boek',
   'thing.apuzzle': 'een puzzel',
   'thing.aball': 'een bal',
+  'thing.aneraser': 'een gum',
+  'thing.agame': 'een spel',
   'word.euro': 'euro',
   'word.cent': 'cent',
   'word.tenths': 'tienden',
@@ -237,6 +259,7 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.read.euros.hint': "De hele euro's staan voor de komma.",
   'sk.dec.read.euros.slip': "Dat zijn de centen, achter de komma. De euro's staan ervoor.",
   'sk.dec.read.cents': "En hoeveel cent komt er bij de euro's?",
+  'sk.dec.read.cents.only': "Hoeveel cent komt er bij de hele euro's?",
   'sk.dec.read.cents.hint': 'De twee cijfers achter de komma zijn de centen. Een nul vooraan telt niet mee.',
   'sk.dec.read.cents.slip': 'Kijk naar beide cijfers achter de komma. Het laatste is voor losse centen.',
   'sk.dec.read.amount': 'Schrijf het als één bedrag.',
@@ -249,12 +272,14 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.read.worth.hint.1': 'De {digit} staat op de eerste plaats achter de komma: de tienden.',
   'sk.dec.read.worth.hint.2': 'De {digit} staat op de tweede plaats achter de komma: de honderdsten.',
   'sk.dec.read.worth.hint.3': 'De {digit} staat op de derde plaats achter de komma: de duizendsten.',
-  'sk.dec.read.worth.whole': '{digit} betekent {digit} helen. Hier staat de {digit} achter de komma.',
+  'sk.dec.read.worth.whole':
+    'Een {digit} voor de komma is {digit} waard. Deze {digit} staat achter de komma.',
   'sk.dec.read.worth.place': 'Kijk nog eens waar de {digit} staat. Tel de plaatsen achter de komma.',
   'sk.dec.read.build': 'Maak er één getal van.',
   'sk.dec.read.build.hint':
     'Geef elk stukje zijn eigen plaats: helen, tienden, honderdsten, duizendsten. Op een lege plaats komt een 0.',
-  'sk.dec.read.build.gap': 'Eén plaats is leeg. Zet daar een 0, anders schuiven de cijfers op.',
+  'sk.dec.read.build.gap':
+    'Er blijft een plaats leeg. Zet op elke lege plaats een 0, anders schuiven de cijfers op.',
   'sk.dec.read.build.sum': 'Tienden en honderdsten zijn niet even groot. Elk krijgt een eigen plaats.',
   'sk.dec.read.count': 'Schrijf het als kommagetal.',
   'sk.dec.read.count.hint.1': 'Bij tienden staat er één cijfer achter de komma.',
@@ -285,7 +310,8 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.compare.most': 'Typ het grootste getal.',
   'sk.dec.compare.least': 'Typ het kleinste getal.',
   'sk.dec.compare.near': 'Typ het getal dat het dichtst bij {goal} ligt.',
-  'sk.dec.compare.same.hint': 'Vergelijk eerst de helen, dan de tienden, dan de honderdsten.',
+  'sk.dec.compare.same.hint':
+    'Vergelijk eerst de helen, dan de cijfers achter de komma, van links naar rechts.',
   'sk.dec.compare.zeros.hint':
     'Zet nullen achter de kortere getallen. Dan hebben ze allemaal evenveel cijfers achter de komma.',
   'sk.dec.compare.near.hint':
@@ -293,18 +319,24 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.compare.near.slip': 'Dat getal ligt {off} van {goal} af. Er is een getal dat dichterbij ligt.',
   'sk.dec.compare.most.long':
     '{n} heeft meer cijfers, maar is daardoor niet groter. Kijk eerst naar de tienden.',
-  'sk.dec.compare.most.slip': 'Er is een groter getal dan {n}. Vergelijk de tienden, dan de honderdsten.',
+  'sk.dec.compare.most.slip':
+    'Er is een groter getal dan {n}. Vergelijk cijfer voor cijfer, van links naar rechts.',
   'sk.dec.compare.least.short':
     '{n} heeft minder cijfers, maar is daardoor niet kleiner. Kijk eerst naar de tienden.',
-  'sk.dec.compare.least.slip': 'Er is een kleiner getal dan {n}. Vergelijk de tienden, dan de honderdsten.',
+  'sk.dec.compare.least.slip':
+    'Er is een kleiner getal dan {n}. Vergelijk cijfer voor cijfer, van links naar rechts.',
   'sk.dec.addsub.jump': 'Reken met sprongen op de getallenlijn.',
   'sk.dec.addsub.wholes': 'Eerst de sprong met de helen.',
   'sk.dec.addsub.wholes.hint': 'Alleen de helen veranderen. Achter de komma blijft alles gelijk.',
   'sk.dec.addsub.parts': 'Nu de sprong met het stuk achter de komma.',
   'sk.dec.addsub.parts.hint': 'Spring eerst naar het hele getal als je erlangs komt. Dan de rest.',
+  'sk.dec.addsub.euros': "Eerst de sprong met de euro's.",
+  'sk.dec.addsub.euros.hint': "Alleen de euro's veranderen. De centen blijven gelijk.",
+  'sk.dec.addsub.cents': 'Nu de sprong met de centen.',
+  'sk.dec.addsub.cents.hint': 'Spring eerst naar de hele euro als je erlangs komt. Dan de rest.',
   'sk.dec.addsub.hint': 'Eerst de helen, dan de tienden.',
   'sk.dec.addsub.money.hint': "Eerst de euro's, dan de centen.",
-  'sk.dec.addsub.buy': 'Je koopt {thing} van € {a} en {other} van € {b}. Hoeveel betaal je samen?',
+  'sk.dec.addsub.buy': 'Je koopt {thing} van € {a} en {other} van € {b}. Hoeveel betaal je in totaal?',
   'sk.dec.addsub.pay': 'Je hebt € {a} en je geeft € {b} uit. Hoeveel houd je over?',
   'sk.dec.addsub.under': 'Reken het onder elkaar uit.',
   'sk.dec.addsub.under.hint': "Zet de komma's onder elkaar en begin rechts.",
@@ -314,9 +346,10 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.addsub.eleven': 'Achter de komma had je meer dan één hele. Tien tienden zijn samen 1 hele.',
   'sk.dec.addsub.carry': 'Achter de komma kom je boven één hele uit. Heb je die hele ook meegeteld?',
   'sk.dec.addsub.flip':
-    'Haal het onderste cijfer van het bovenste af, niet andersom. Gaat dat niet? Dan moet je lenen.',
+    'Haal het onderste cijfer van het bovenste af, niet andersom. Gaat dat niet? Wissel dan eerst in.',
   'sk.dec.addsub.turned':
     'Je hebt de stukken achter de komma omgedraaid. Haal eerst weg tot het hele getal, dan de rest.',
+  'sk.dec.addsub.added': 'Die {part} moet eraf, niet erbij.',
   'sk.dec.addsub.edge': "Zet de komma's onder elkaar, niet de laatste cijfers.",
   'sk.dec.shift.up': 'De cijfers schuiven naar links. Aantal plaatsen: {zeros}.',
   'sk.dec.shift.down': 'De cijfers schuiven naar rechts. Aantal plaatsen: {zeros}.',
@@ -328,8 +361,8 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.shift.count': 'Tel de plaatsen nog eens. Aantal nullen van {by}: {zeros}.',
   'sk.dec.shift.up.wrong': 'Nu is het kleiner geworden. Bij keer {by} wordt het getal groter.',
   'sk.dec.shift.down.wrong': 'Nu is het groter geworden. Bij delen door {by} wordt het getal kleiner.',
-  'sk.dec.times.price': 'Je koopt {n} keer {thing} van € {price}.',
-  'sk.dec.times.strip': 'De strook heeft {n} gelijke stukken van {unit}.',
+  'sk.dec.times.price': 'Je koopt {n} keer {thing} van € {price}. Hoeveel betaal je?',
+  'sk.dec.times.strip': 'Een strook heeft {n} gelijke stukken van {unit} m. Hoeveel meter is de hele strook?',
   'sk.dec.times.hint': 'Splits het getal: eerst de helen, dan het stuk achter de komma. Tel ze daarna op.',
   'sk.dec.times.money.hint': "Splits de prijs: eerst de euro's, dan de centen. Tel ze daarna op.",
   'sk.dec.times.wholes': 'Eerst de helen.',
@@ -357,15 +390,25 @@ export const decimalsNl: Record<keyof typeof decimalsEn, string> = {
   'sk.dec.div.split': 'Splits {total} in {x} en {y} en deel elk stuk.',
   'sk.dec.div.first.hint': 'Dit stuk is een som uit de tafels.',
   'sk.dec.div.part': 'Deel nu het andere stuk.',
-  'sk.dec.div.part.hint': 'Deel eerst zonder komma. Zet de komma dan terug: het antwoord is ook zo klein.',
+  'sk.dec.div.part.hint':
+    'Deel eerst zonder komma. Zet de komma dan terug: er komen evenveel cijfers achter de komma.',
   'sk.dec.div.part.slip':
     'Het cijfer klopt, de plaats nog niet. Kijk hoeveel plaatsen er achter de komma zijn.',
+  'sk.dec.div.totenths.hint':
+    'Hier komt geen heel getal uit. Maak er tienden van: {y} is {t} tienden. Deel die door {n}.',
+  'sk.dec.div.totenths.slip':
+    'Het cijfer klopt, de plaats nog niet. Je verdeelt tienden, dus er komen ook tienden uit.',
+  'sk.dec.div.tocents.hint':
+    'Hier komt geen heel getal uit. Maak er centen van: € {y} is {t} cent. Deel die door {n}.',
+  'sk.dec.div.tocents.slip': 'De komma staat nog niet goed. Je verdeelt centen, dus er komen ook centen uit.',
   'sk.dec.div.both': 'Tel de twee antwoorden bij elkaar op.',
   'sk.dec.div.both.hint': 'Tienden komen op de eerste plaats achter de komma, honderdsten op de tweede.',
   'sk.dec.div.zero': 'Het zijn losse centen. Welk cijfer hoort op de lege plaats?',
   'sk.dec.div.deep': 'Er staat een nul te veel achter de komma. Het zijn tienden.',
   'sk.dec.div.wholes.slip': 'Dat is alleen het eerste stuk. Het andere stuk moet je ook nog verdelen.',
-  'sk.dec.div.jugs': 'Je hebt {a} liter limonade. In één kan gaat {b} liter. Hoeveel kannen kun je vullen?',
+  'sk.dec.div.cups': 'Je hebt {a} liter limonade. In één beker gaat {b} liter. Hoeveel bekers kun je vullen?',
+  'sk.dec.div.bottles':
+    'Je hebt {a} liter limonade. In één fles gaat {b} liter. Hoeveel flessen kun je vullen?',
   'sk.dec.div.inone': 'Hoeveel keer past {b} in 1?',
   'sk.dec.div.inone.hint': 'Denk aan geld: hoe vaak heb je € {m} nodig voor € 1?',
   'sk.dec.div.inall': 'In 1 past het {k} keer. Hoeveel keer past het in {a}?',

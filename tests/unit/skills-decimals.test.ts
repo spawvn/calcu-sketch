@@ -325,3 +325,99 @@ describe('dec.frac', () => {
     }
   });
 });
+
+describe('decimals: what Stip says is true of the sum', () => {
+  const levelsOf = (id: string): number[] => Array.from({ length: skillOf(id).levels }, (_, i) => i + 1);
+
+  it('dec.read never counts the empty places, for there can be two', () => {
+    let two = 0;
+    for (const { ex } of made('dec.read', [3])) {
+      const st = last(ex);
+      if (!st.slips.some((s) => s.say.key === 'sk.dec.read.build.gap')) continue;
+      if (/,00[1-9]/.test(String(st.expected).replace('.', ','))) two++;
+    }
+    expect(two).toBeGreaterThan(0);
+    expect(decimalsNl['sk.dec.read.build.gap']).not.toMatch(/één plaats|zet daar/i);
+    expect(decimalsEn['sk.dec.read.build.gap']).not.toMatch(/one place|put a 0 there/i);
+  });
+
+  it('dec.div speaks of leaving out a comma only when there is one', () => {
+    let whole = 0;
+    for (const { ex, level, support, at } of made('dec.div', [1, 2])) {
+      if (support === 'bare') continue;
+      const st = ex.steps[1] as ExStep;
+      const [y, n] = st.tokens.filter(isNumber) as [string, string];
+      const keys = [st.hint.say?.key, ...st.slips.map((s) => s.say.key)];
+      if (y.includes(',')) {
+        expect(keys, at).toEqual(['sk.dec.div.part.hint', 'sk.dec.div.part.slip']);
+        continue;
+      }
+      whole++;
+      const key = level === 1 ? 'sk.dec.div.totenths' : 'sk.dec.div.tocents';
+      expect(keys, at).toEqual([`${key}.hint`, `${key}.slip`]);
+      // 4 is 40 tenths, and 40 : 5 is the answer in tenths
+      const size = level === 1 ? 10 : 100;
+      expect(st.hint.say?.params, at).toEqual({ y, t: Number(y) * size, n: Number(n) });
+      expect(int(st.expected) * Number(n), at).toBe(Number(y) * M);
+    }
+    expect(whole).toBeGreaterThan(5);
+  });
+
+  it('dec.addsub says that the parts were turned round only when they were', () => {
+    const seen = { turned: 0, added: 0 };
+    for (const { ex, at } of made('dec.addsub', levelsOf('dec.addsub')))
+      for (const st of ex.steps) {
+        if (!st.tokens.includes('−')) continue;
+        const [a, b] = st.tokens.filter(isNumber).map(read) as [number, number];
+        for (const s of st.slips) {
+          const typed = int(s.typed);
+          expect(typed, `${at}: the number it began with`).not.toBe(a);
+          if (s.say.key === 'sk.dec.addsub.turned') {
+            seen.turned++;
+            expect(a % M, at).toBeGreaterThan(0);
+            expect(a % M, at).toBeLessThan(b % M);
+            expect(typed % M, at).toBe((b % M) - (a % M));
+          }
+          if (s.say.key === 'sk.dec.addsub.added') {
+            seen.added++;
+            expect(a % M, at).toBe(0);
+            expect(typed, at).toBe(a - (b - (b % M)) + (b % M));
+            expect(read(String(s.say.params?.part).replace('€ ', '')), at).toBe(b % M);
+          }
+        }
+      }
+    expect(seen.turned).toBeGreaterThan(20);
+    expect(seen.added).toBeGreaterThan(5);
+  });
+
+  it('never gives the sum itself as one of its smaller sums', () => {
+    for (const skill of DECIMAL_SKILLS)
+      for (const { ex, at } of made(skill.id, levelsOf(skill.id)))
+        for (const st of ex.steps) {
+          const asked = st.tokens.filter((t) => t !== '=' && t !== '?');
+          const own = asked.at(-1) === '€' ? asked.slice(0, -1) : asked;
+          for (const sm of st.hint.steps) expect(sm.tokens, at).not.toEqual(own);
+          const f = own.length === 1 ? readFrac(own[0] as string) : null;
+          if (f && !f.whole)
+            for (const sm of st.hint.steps.slice(-1)) expect(sm.tokens, at).not.toEqual([f.n, ':', f.d]);
+        }
+  });
+
+  it('has prices that fit the things, two different ones in a sum, and jumps in twos with money', () => {
+    for (const { ex, support, at } of made('dec.addsub', [2])) {
+      if (support === 'see') expect(ex.steps, at).toHaveLength(2);
+      const { thing, other } = ex.story?.params ?? {};
+      if (thing) expect(thing, at).not.toBe(other);
+    }
+    for (const [id, name] of [
+      ['dec.read', 'amount'],
+      ['dec.times', 'price'],
+    ] as const)
+      for (const { ex, at } of made(id, [1])) {
+        if (!ex.story) continue;
+        const price = param(ex, name) / M;
+        if (/pen|notebook/.test(String(ex.story.params?.thing))) expect(price, at).toBeLessThan(5);
+        if (/abook$/.test(String(ex.story.params?.thing))) expect(price, at).toBeGreaterThan(5);
+      }
+  });
+});
