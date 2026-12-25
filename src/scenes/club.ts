@@ -53,8 +53,10 @@ export class ClubScene implements Scene {
       const l = livingOf(d, this.frames);
       const row = Math.floor(i / perRow);
       const inRow = Math.min(perRow, n - row * perRow);
-      l.size = size * (d.kind === 'hero' ? 1.12 : roomFor(d));
-      l.x = 500 + ((i % perRow) - (inRow - 1) / 2) * (860 / perRow);
+      // what needs more room gets it only as far as its place in the row goes: in a full club six stand in a row
+      const place = 860 / perRow;
+      l.size = d.kind === 'hero' ? size * 1.12 : Math.min(size * roomFor(d), Math.max(size, place * 1.14));
+      l.x = 500 + ((i % perRow) - (inRow - 1) / 2) * place;
       l.y = rows === 1 ? 720 : 520 + row * (430 / (rows - 1));
       this.members.push({ l, busy: false, home: l.x, goal: l.x, rest: 600 + ((i * 733) % 2600) });
     });

@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { clearCaption, say } from '../app/talk';
 import { PAGE_W } from '../core/layout';
 import { FrameCache, Living } from '../draw/living';
-import type { Drawing } from '../draw/model';
+import { type Drawing, isEmpty } from '../draw/model';
 import { livingOf, roomFor } from '../draw/shown';
 import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
@@ -61,7 +61,8 @@ export class CutScene implements Scene {
       b.mood = 'giggle';
       b.tamed = true;
       this.villain = b;
-      const all = (drawings.all ?? []).filter((d) => d.marks.length > 0);
+      // a drawing that was wiped clean is not in the parade: of a spot, only its cow would walk by
+      const all = (drawings.all ?? []).filter((d) => !isEmpty(d));
       const cast = all.length ? all : [drawings.hero, drawings.helper].filter((d): d is Drawing => !!d);
       cast.forEach((d, i) => {
         const l = livingOf(d, this.frames);

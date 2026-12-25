@@ -40,6 +40,7 @@ export function livingOf(d: Drawing, cache: FrameCache): Living {
   wearer.worn = COW_SPOTS.map((at) => {
     const spot = new Living(d, cache);
     spot.turn = at.turn;
+    spot.held = true;
     spot.size = at.size;
     spot.x = at.x;
     // a drawing that lies flat is placed by the middle of the bottom of the square it fits in
