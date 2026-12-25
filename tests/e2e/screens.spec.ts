@@ -13,19 +13,33 @@ import {
 
 const caption = (page: import('@playwright/test').Page) => page.getByTestId('caption');
 
-/** How many pixels of a tile's picture are the pink of the kit: the colour of a cow's nose. */
-const pinkIn = (page: import('@playwright/test').Page, tile: string): Promise<number> =>
-  page.evaluate((tile) => {
-    const c = document.querySelector(`[data-testid="${tile}"] canvas`) as HTMLCanvasElement | null;
-    const px = c?.getContext('2d')?.getImageData(0, 0, c.width, c.height).data;
-    if (!px) return -1;
-    let n = 0;
-    for (let i = 0; i < px.length; i += 4) {
-      const [r, g, b] = [px[i] as number, px[i + 1] as number, px[i + 2] as number];
-      if (r > 225 && g > 95 && g < 165 && b > 140 && b < 215) n++;
-    }
-    return n;
-  }, tile);
+/**
+ * How many pixels of a tile's picture have one colour of the kit: the pink of a cow's nose, or the blue the spot
+ * is drawn in here, which nothing of the cow has.
+ */
+const colourIn = (
+  page: import('@playwright/test').Page,
+  tile: string,
+  colour: 'pink' | 'blue',
+): Promise<number> =>
+  page.evaluate(
+    ({ tile, colour }) => {
+      const c = document.querySelector(`[data-testid="${tile}"] canvas`) as HTMLCanvasElement | null;
+      const px = c?.getContext('2d')?.getImageData(0, 0, c.width, c.height).data;
+      if (!px) return -1;
+      let n = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        const [r, g, b] = [px[i] as number, px[i + 1] as number, px[i + 2] as number];
+        const is =
+          colour === 'pink'
+            ? r > 225 && g > 95 && g < 165 && b > 140 && b < 215
+            : r < 120 && g > 80 && g < 150 && b > 190;
+        if (is) n++;
+      }
+      return n;
+    },
+    { tile, colour },
+  );
 
 test.describe('what a screen shows about itself', () => {
   test('Stip wears a question mark, and says once that he can be asked for a tip', async ({ page }) => {
@@ -116,6 +130,8 @@ test.describe('what a screen shows about itself', () => {
       }),
     );
     await expect(page.getByTestId('studio-prompt')).toContainText('Teken een vlek!');
+    // in blue, a colour the cow herself has nowhere
+    await page.getByTestId('colour-10').click();
     await mouseStroke(page, [
       [400, 400],
       [600, 420],
@@ -127,9 +143,11 @@ test.describe('what a screen shows about itself', () => {
     await expect(page.getByTestId('story-c1.spot')).toBeVisible();
     await expect(page.getByTestId('title-c1.spot')).toHaveText('Koeienvlek');
     // a spot says nothing on its own: its picture is a cow that wears it. Her nose is pink, and nothing the
-    // player drew here is: the spot and the hero were drawn in ink.
-    expect(await pinkIn(page, 'story-c1.spot')).toBeGreaterThan(40);
-    expect(await pinkIn(page, 'story-hero')).toBe(0);
+    // player drew here is. And the spot is on her: its blue is in the picture, in more than one place.
+    expect(await colourIn(page, 'story-c1.spot', 'pink')).toBeGreaterThan(40);
+    expect(await colourIn(page, 'story-hero', 'pink')).toBe(0);
+    expect(await colourIn(page, 'story-c1.spot', 'blue')).toBeGreaterThan(60);
+    expect(await colourIn(page, 'story-hero', 'blue')).toBe(0);
     // a title is inside its tile and under its picture, and it is there in full
     for (const id of ['hero', 'c1.spot']) {
       const at = await page.evaluate((id) => {

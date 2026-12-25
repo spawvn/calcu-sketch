@@ -79,6 +79,12 @@ function measure(page: Page, arrow: string) {
       if (!apart)
         hit.push(o.getAttribute('data-testid') ?? o.getAttribute('aria-label') ?? o.tagName.toLowerCase());
     }
+    // a part of the page that scrolls would carry anything at all under the arrow: it has to begin clear of it
+    for (const o of Array.from(document.querySelectorAll('.scroll'))) {
+      const r = o.getBoundingClientRect();
+      const apart = b.right <= r.left || r.right <= b.left || b.bottom <= r.top || r.bottom <= b.top;
+      if (!apart) hit.push(`what scrolls: ${o.getAttribute('data-testid') ?? o.className}`);
+    }
     const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
     return {
       dx: b.left - l.page.x,
@@ -105,6 +111,8 @@ test.describe('the way back', () => {
       { width: 820, height: 1180 },
       { width: 1024, height: 768 },
       { width: 768, height: 1024 },
+      // half the screen, beside another app: the page is narrow and its headings have the least room
+      { width: 590, height: 820 },
     ]) {
       await page.setViewportSize(size);
       await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(size.width);
@@ -125,6 +133,34 @@ test.describe('the way back', () => {
         // nothing else wants the same spot, and nothing lies over it
         expect(m.hit, where).toEqual([]);
         expect(m.onTop, where).toBe(true);
+      }
+      // the page for grown-ups jumps to its parts: the heading that is jumped to is not under the arrow either
+      await show(page, { name: 'parent' });
+      for (const part of ['p-settings', 'p-backup']) {
+        await page
+          .locator('.pjump button')
+          .nth(part === 'p-settings' ? -4 : -3)
+          .click();
+        const at = await page.evaluate((part) => {
+          const head = (document.getElementById(part) as HTMLElement).getBoundingClientRect();
+          const arrow = (
+            document.querySelector('[data-testid="back"]') as HTMLElement
+          ).getBoundingClientRect();
+          const box = (
+            document.querySelector('[data-testid="parent"]') as HTMLElement
+          ).getBoundingClientRect();
+          return {
+            head: head.top,
+            headEnd: head.bottom,
+            arrowEnd: arrow.bottom,
+            boxTop: box.top,
+            boxEnd: box.bottom,
+          };
+        }, part);
+        const where = `${part} at ${size.width} x ${size.height}`;
+        expect(at.head, where).toBeGreaterThanOrEqual(at.arrowEnd);
+        expect(at.head, where).toBeGreaterThanOrEqual(at.boxTop - 1);
+        expect(at.headEnd, where).toBeLessThanOrEqual(at.boxEnd);
       }
     }
     expect(errors).toEqual([]);
@@ -225,10 +261,31 @@ test.describe('the way back', () => {
       await page.getByTestId(`place-${other.line}`).click();
       await page.getByTestId('place-next').click();
       expect(await screenName(page)).toBe('place');
-      await expect(page.getByTestId('place-line')).toContainText(/"[^"]{3,}" is nog maar half geverfd/);
+      // the page is not one of this place: Stip also says where it is
+      await expect(page.getByTestId('place-line')).toContainText(
+        /"[^"]{3,}" van .{3,}, groep 8 is nog maar half geverfd/,
+      );
       await page.getByTestId('place-sure-carry').click();
       await expect.poll(() => screenName(page)).toBe('play');
       expect(await inHand()).toEqual({ page: second.id, answers: 1 });
+      // left again, the player is back at the place they came from, in the group they chose
+      await page.getByTestId('play-leave').click();
+      await expect.poll(() => screenName(page)).toBe('place');
+      await expect(page.getByTestId('place')).toHaveAttribute('data-place', other.id);
+      // and painted to the end it turns to that place as well, with its stars kept where they belong
+      await page.getByTestId('place-next').click();
+      await page.getByTestId('place-sure-carry').click();
+      await expect.poll(() => screenName(page)).toBe('play');
+      await speedUp(page);
+      await playPage(page);
+      await speedUp(page, 1);
+      await page.getByTestId('play-next').click();
+      await expect.poll(() => screenName(page)).toBe('place');
+      await expect(page.getByTestId('place')).toHaveAttribute('data-place', other.id);
+      expect(await page.evaluate((id) => id in window.__cs.game.journey.value.done, second.id)).toBe(true);
+      // nothing is half painted now: the next page of this place begins without a question
+      await page.getByTestId('place-next').click();
+      await expect.poll(() => screenName(page)).toBe('play');
     }
     expect(errors).toEqual([]);
   });
