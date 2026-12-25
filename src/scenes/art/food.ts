@@ -22,7 +22,16 @@ const CHOCOLATE = '#6f4326';
 const GROOVE = '#4e2c17';
 const CRUST = '#a9662f';
 const CRUMB = '#f1d6a2';
-const SCALES = ['#f58a5b', '#5fb7d4', '#f6c445', '#8fcf9a'] as const;
+/** The fish: the colour of the body, a deeper one for its fins and markings, and a pale one for the belly. */
+const FISH = [
+  { body: '#ff8a4f', fin: '#d9475b', belly: '#ffe0b8' },
+  { body: '#4fb9e0', fin: '#2f6fc0', belly: '#d8f3fb' },
+  { body: '#ffcf3f', fin: '#f08a24', belly: '#fff4c9' },
+  { body: '#7fcf83', fin: '#2f9a86', belly: '#e6f8d6' },
+  { body: '#c08bea', fin: '#7d4fc4', belly: '#f3e4ff' },
+] as const;
+/** Up to this many fish are drawn one by one in the tub, so that they can be counted; more are a heap. */
+export const FISH_ONE_BY_ONE = 10;
 const TUB = '#c98d55';
 const HOOP = '#8a5a34';
 const WHEEL = '#ffd75e';
@@ -114,8 +123,9 @@ export function drawPiece(ctx: CanvasRenderingContext2D, kind: FoodKind, icing: 
 }
 
 /**
- * One fish, drawn round its middle: `r` is half its height. `dir` is the side its nose points to. Fish are only
- * ever carried, never cut: that is why they may have an eye (docs/DECISIONS.md, 242).
+ * One fish, drawn round its middle: `r` is half its height. `dir` is the side its nose points to. `n` says which
+ * fish it is: five colours, four kinds of markings and three faces, so that neighbours never look alike. Fish are
+ * only ever carried, never cut: that is why they may have a face (docs/DECISIONS.md, 242).
  */
 export function drawFish(
   ctx: CanvasRenderingContext2D,
@@ -126,30 +136,154 @@ export function drawFish(
   dir: 1 | -1 = 1,
   rot = 0,
 ): void {
+  const { body, fin, belly } = FISH[n % FISH.length] as (typeof FISH)[number];
+  const line = Math.max(1.4, r * 0.12);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
   ctx.scale(dir, 1);
   ctx.lineJoin = 'round';
-  ctx.fillStyle = SCALES[n % SCALES.length] as string;
+  ctx.lineCap = 'round';
   ctx.strokeStyle = C.ink;
-  ctx.lineWidth = Math.max(1.5, r * 0.13);
-  // the tail first, so that the body lies over it
+  ctx.lineWidth = line;
+  // the tail, flicked up, and the fin on its back: first, so that the body lies over them
+  ctx.fillStyle = fin;
   ctx.beginPath();
-  ctx.moveTo(-r * 0.95, 0);
-  ctx.lineTo(-r * 1.95, -r * 0.8);
-  ctx.quadraticCurveTo(-r * 1.6, 0, -r * 1.95, r * 0.8);
+  ctx.moveTo(-r * 0.85, 0);
+  ctx.quadraticCurveTo(-r * 1.25, -r * 0.25, -r * 1.45, -r * 0.98);
+  ctx.quadraticCurveTo(-r * 2.05, -r * 0.75, -r * 1.72, -r * 0.12);
+  ctx.quadraticCurveTo(-r * 2.1, r * 0.3, -r * 1.72, r * 0.62);
+  ctx.quadraticCurveTo(-r * 1.2, r * 0.55, -r * 0.85, r * 0.15);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
-  ctx.ellipse(0, 0, r * 1.4, r, 0, 0, Math.PI * 2);
+  ctx.moveTo(r * 0.42, -r * 0.8);
+  ctx.quadraticCurveTo(r * 0.2, -r * 1.42, -r * 0.12, -r * 1.3);
+  ctx.quadraticCurveTo(-r * 0.2, -r * 1.12, -r * 0.3, -r * 1.16);
+  ctx.quadraticCurveTo(-r * 0.62, -r * 1.2, -r * 0.7, -r * 0.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // a round body
+  const outline = (): void => {
+    ctx.beginPath();
+    ctx.moveTo(r * 1.3, r * 0.08);
+    ctx.bezierCurveTo(r * 1.2, -r * 1.18, -r * 0.45, -r * 1.32, -r * 1.08, 0);
+    ctx.bezierCurveTo(-r * 0.45, r * 1.28, r * 1.15, r * 1.3, r * 1.3, r * 0.08);
+    ctx.closePath();
+  };
+  outline();
+  ctx.fillStyle = body;
+  ctx.fill();
+  ctx.fillStyle = belly;
+  ctx.beginPath();
+  ctx.moveTo(r * 1.24, r * 0.38);
+  ctx.quadraticCurveTo(r * 0.1, r * 0.62, -r * 0.94, r * 0.2);
+  ctx.bezierCurveTo(-r * 0.4, r * 1.24, r * 1.0, r * 1.24, r * 1.24, r * 0.38);
+  ctx.fill();
+  markings(ctx, r, n % 4, fin);
+  outline();
+  ctx.stroke();
+  // the fin on its side
+  ctx.fillStyle = fin;
+  ctx.beginPath();
+  ctx.moveTo(r * 0.08, r * 0.2);
+  ctx.quadraticCurveTo(-r * 0.62, r * 0.12, -r * 0.56, r * 0.62);
+  ctx.quadraticCurveTo(-r * 0.1, r * 0.78, r * 0.08, r * 0.2);
+  ctx.fill();
+  ctx.lineWidth = line * 0.75;
+  ctx.stroke();
+  // a cheek, a big round eye that looks where it is going, and a mouth
+  ctx.fillStyle = 'rgba(239, 77, 90, 0.4)';
+  ctx.beginPath();
+  ctx.ellipse(r * 0.5, r * 0.36, r * 0.2, r * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = C.white;
+  ctx.beginPath();
+  ctx.arc(r * 0.58, -r * 0.26, r * 0.36, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = C.ink;
   ctx.beginPath();
-  ctx.arc(r * 0.72, -r * 0.2, Math.max(1.2, r * 0.15), 0, Math.PI * 2);
+  ctx.arc(r * 0.68, -r * 0.24, r * 0.19, 0, Math.PI * 2);
   ctx.fill();
+  ctx.fillStyle = C.white;
+  ctx.beginPath();
+  ctx.arc(r * 0.74, -r * 0.31, r * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+  const face = n % 3;
+  ctx.beginPath();
+  if (face === 0) {
+    ctx.moveTo(r * 0.76, r * 0.36);
+    ctx.quadraticCurveTo(r * 0.98, r * 0.6, r * 1.16, r * 0.3);
+    ctx.stroke();
+  } else if (face === 1) {
+    // laughing
+    ctx.moveTo(r * 0.74, r * 0.3);
+    ctx.quadraticCurveTo(r * 0.98, r * 0.4, r * 1.18, r * 0.24);
+    ctx.quadraticCurveTo(r * 1.08, r * 0.78, r * 0.74, r * 0.3);
+    ctx.fillStyle = '#8c2438';
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // an o of surprise
+    ctx.ellipse(r * 1.0, r * 0.38, r * 0.12, r * 0.15, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#8c2438';
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** What a fish has on its back: stripes, spots, scales or a saddle. All of it lies inside the body, so nothing is clipped. */
+function markings(ctx: CanvasRenderingContext2D, r: number, kind: number, color: string): void {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  if (kind === 0) {
+    ctx.lineWidth = r * 0.2;
+    for (const [x, up, down] of [
+      [0.02, 0.72, 0.1],
+      [-0.42, 0.6, 0.12],
+    ] as const) {
+      ctx.beginPath();
+      ctx.moveTo(r * x, -r * up);
+      ctx.quadraticCurveTo(r * (x - 0.2), -r * 0.3, r * (x - 0.02), r * down);
+      ctx.stroke();
+    }
+  } else if (kind === 1) {
+    for (const [x, y, k] of [
+      [0.02, -0.6, 0.15],
+      [-0.36, -0.36, 0.18],
+      [0.0, -0.12, 0.12],
+      [-0.7, -0.08, 0.11],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(r * x, r * y, r * k, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 2) {
+    ctx.lineWidth = r * 0.11;
+    for (const [x, y] of [
+      [0.0, -0.5],
+      [-0.4, -0.5],
+      [0.0, -0.08],
+      [-0.4, -0.08],
+      [-0.78, -0.08],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(r * x, r * y, r * 0.17, -Math.PI * 0.5, Math.PI * 0.5, true);
+      ctx.stroke();
+    }
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(r * 0.12, -r * 0.88);
+    ctx.quadraticCurveTo(r * 0.1, -r * 0.1, -r * 0.24, -r * 0.16);
+    ctx.quadraticCurveTo(-r * 0.7, -r * 0.2, -r * 0.7, -r * 0.55);
+    ctx.quadraticCurveTo(-r * 0.4, -r * 0.88, r * 0.12, -r * 0.88);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -407,41 +541,39 @@ export class Food {
 
   /**
    * A tub with the fish that are waiting for a boat. While there are few enough to see one by one it holds exactly
-   * as many as are left (`count`); a larger number is a heap that goes down with the tub.
+   * as many as are left (`count`); a larger number is a heap that goes down with the tub. Which of the two it is
+   * depends on the number alone, never on the size of the tub, which changes while it fills and empties.
    */
   private fish(ctx: CanvasRenderingContext2D): void {
     const { rx, ry } = this;
     const rim = ry * 0.02;
-    const r = Math.min(ry * 0.36, 30);
-    // from the back of the heap to the front: each row lower and wider than the one behind it
-    const heap: { x: number; y: number; n: number; dir: 1 | -1; rot: number }[] = [];
-    for (const [row, wide, up] of [
-      [0, 0.34, 0.66],
-      [1, 0.6, 0.34],
-      [2, 0.78, 0.04],
-    ] as const) {
-      const n = Math.max(2, Math.round((rx * wide * 2) / (r * 1.7)));
-      for (let i = 0; i < n; i++) {
-        const k = (i / (n - 1)) * 2 - 1;
-        heap.push({
-          x: k * rx * wide,
-          y: rim - ry * up - (1 - k * k) * ry * 0.06,
-          n: row * 2 + i,
-          dir: (i + row) % 2 ? 1 : -1,
-          rot: k * 0.35 + (i % 2 ? 0.2 : -0.2),
-        });
+    if (this.count <= FISH_ONE_BY_ONE) {
+      // side by side over the rim, the back row first and looking over the front one
+      const r = Math.min(ry * 0.29, rx * 0.155);
+      for (const row of [1, 0]) {
+        const inRow = Math.min(5, this.count - row * 5);
+        // from the right, so that no tail lies over a face
+        for (let i = inRow - 1; i >= 0; i--) {
+          const x = (i - (inRow - 1) / 2) * rx * 0.37 + r * 0.2;
+          drawFish(ctx, x, rim - r * (0.62 + row * 1.5), r, row * 5 + i, 1, -0.12);
+        }
+      }
+    } else {
+      // from the back of the heap to the front: each row lower and wider than the one behind it
+      const r = Math.min(ry * 0.33, rx * 0.2);
+      for (const [row, n, wide, up] of [
+        [0, 3, 0.4, 0.66],
+        [1, 4, 0.62, 0.34],
+        [2, 5, 0.7, 0.04],
+      ] as const) {
+        for (let i = 0; i < n; i++) {
+          const k = (i / (n - 1)) * 2 - 1;
+          const dir = (i + row) % 2 ? 1 : -1;
+          const rot = k * 0.3 + (i % 2 ? 0.2 : -0.2);
+          drawFish(ctx, k * rx * wide, rim - ry * up - (1 - k * k) * ry * 0.06, r, row * 3 + i, dir, rot);
+        }
       }
     }
-    if (this.count < heap.length) {
-      // few enough to count: side by side over the rim, so that none hides another
-      const per = Math.min(this.count, 5);
-      for (let i = this.count - 1; i >= 0; i--) {
-        const row = Math.floor(i / 5);
-        const inRow = Math.min(per, this.count - row * 5);
-        const x = ((i % 5) - (inRow - 1) / 2) * rx * 0.37;
-        drawFish(ctx, x, rim - ry * (0.17 + row * 0.33), Math.min(r * 0.62, rx * 0.105), i, 1);
-      }
-    } else for (const f of heap) drawFish(ctx, f.x, f.y, r, f.n, f.dir, f.rot);
     // the tub, a little narrower at its foot, with two hoops
     const body = (): void => {
       ctx.beginPath();
