@@ -386,7 +386,7 @@ export const nl: Record<Key, string> = {
   'voice.ask.4': 'Deze is voor jou.',
   'voice.ask.5': 'Wat denk jij?',
   'page.c2p1.intro':
-    'De grachten zijn grijs. De Gemene Gum heeft al het blauw weggegumd! Verven maakt hongerig: verdeel de pannenkoeken eerlijk over de bootjes.',
+    'De grachten zijn grijs. De Gemene Gum heeft al het blauw weggegumd! De vissen willen een boottochtje maken: verdeel ze eerlijk over de bootjes.',
   'page.c2p2.intro': 'Op de brug horen sommen bij elkaar: eerst stempelen, dan eerlijk delen.',
   'page.c2p3.intro': 'De sluis laat alleen volle bootjes door. Hoeveel bootjes hebben we nodig?',
   'page.c2p4.intro': 'De drijvende markt! Hier liggen keersommen en deelsommen door elkaar.',
@@ -397,15 +397,14 @@ export const nl: Record<Key, string> = {
   'boss.plons.done':
     'Het bad is leeg en de Grachten zijn weer blauw! En het badeendje? Dat was al die tijd de echte kapitein.',
   'prompt.sharing': '{x} eerlijk verdelen over {y} bootjes. Hoeveel krijgt elk bootje?',
-  'prompt.measuring':
-    'In elk bootje gaan {y} pannenkoeken. Hoeveel bootjes zijn er nodig voor {x} pannenkoeken?',
+  'prompt.measuring': 'In elk bootje gaan {y} vissen. Hoeveel bootjes zijn er nodig voor {x} vissen?',
   'prompt.sharing.see':
-    '{x} eerlijk over {y} bootjes. Tik op de stapel om uit te delen en tel wat elk bootje krijgt.',
+    '{x} eerlijk over {y} bootjes. Tik op de vissen om ze uit te delen en tel wat elk bootje krijgt.',
   'prompt.measuring.see':
-    'In elk bootje gaan {y} pannenkoeken. Tik om een bootje te vullen en tel hoeveel bootjes er komen.',
+    'In elk bootje gaan {y} vissen. Tik om een bootje te vullen en tel hoeveel bootjes er komen.',
   'play.wrong.shareTooSmall': 'Er is nog wat over! Alles moet op.',
   'play.wrong.shareTooBig': 'Het is op voordat iedereen zijn deel heeft. Dat getal is te groot.',
-  'studio.c2p1': 'De pannenkoeken moeten de gracht op. Teken een bootje!',
+  'studio.c2p1': 'De vissen willen een boottochtje maken. Teken een bootje!',
   'studio.c2p3': 'Wat zwemt er in de gracht? Teken een vis!',
   'page.c3p1.intro':
     'De Kaasbergen! De kaasmarkt is grijs en leeg. Hier gaat kaas in stapels van tien, en in stapels van honderd.',

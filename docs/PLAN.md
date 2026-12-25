@@ -131,7 +131,7 @@ Later in the ladder the same verb grows: **ten-stacks** (4 × 30 is 4 rows of 3 
 
 *156 : 4: a long cake with 156 on it sits on the page. Four of the player's creatures hold up a plate each, and are to get equal shares.*
 
-> **What is cut is food.** The first version cut up an ink monster with a face and shared its ink between flowerbeds, and it read as hurting someone. Since decisions 203 to 208 the thing with the number on it is food and has no face: a long cake (the Tulip Fields, the back pages), a bar of chocolate (the Ink Castle), a loaf (the Leftovers), and for the facts of chapter 2 and 3 a stack of pancakes or a wheel of cheese, shared between the player's boats. The ones who get the shares are the player's own creatures. The one exception is the last sum of the story: the Evil Eraser is rubber, and he is still cut. Below, and in the code of the maths core, the thing that is cut is still called "the monster": read it as the food with the number on it. Where the text says ink, drops or flowerbeds, read cake, crumbs and plates.
+> **What is cut is food.** The first version cut up an ink monster with a face and shared its ink between flowerbeds, and it read as hurting someone. Since decisions 203 to 208 the thing with the number on it is food and has no face: a long cake (the Tulip Fields, the back pages), a bar of chocolate (the Ink Castle), a loaf (the Leftovers), and for the facts of chapter 2 and 3 a tub of fish (carried, never cut: decision 242) or a wheel of cheese, shared between the player's boats. The ones who get the shares are the player's own creatures. The one exception is the last sum of the story: the Evil Eraser is rubber, and he is still cut. Below, and in the code of the maths core, the thing that is cut is still called "the monster": read it as the food with the number on it. Where the text says ink, drops or flowerbeds, read cake, crumbs and plates.
 
 | Step | Prompt | Typed | The game shows |
 |---|---|---|---|
@@ -307,7 +307,7 @@ The back pages of the sketchbook open:
 
 1. **It is theirs.** By day 5 the world is visibly full of the player's drawings and every second page adds one.
 2. **A goal in plain sight.** The map turns from grey to colour, and the 936 on the Evil Eraser is waiting.
-3. **Something new at the right moments.** The first division pages (pancakes for the boats) arrive around day 3 or 4, cutting around day 6 at three pages a day and day 9 at two.
+3. **Something new at the right moments.** The first division pages (fish for the boats) arrive around day 3 or 4, cutting around day 6 at three pages a day and day 9 at two.
 4. **A small daily surprise.** A joke, a new creature trick, a boss with a gag.
 5. **It stops while it is still fun.** After three pages Stip yawns and suggests saving the rest for tomorrow (a suggestion, not a lock; the parent can change the number or turn it off).
 6. **Nothing is lost by staying away.** No streaks, no lives in the story, no visible decay.

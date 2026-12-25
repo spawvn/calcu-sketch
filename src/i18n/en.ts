@@ -379,7 +379,7 @@ export const en = {
   'voice.ask.4': 'This one is for you.',
   'voice.ask.5': 'What do you think?',
   'page.c2p1.intro':
-    'The canals are grey. The Evil Eraser has rubbed out all the blue! Painting is hungry work: share the pancakes fairly between the boats.',
+    'The canals are grey. The Evil Eraser has rubbed out all the blue! The fish would like a boat trip: share them fairly between the boats.',
   'page.c2p2.intro': 'On the bridge, sums belong together: first stamp, then share fairly.',
   'page.c2p3.intro': 'The lock only lets full boats through. How many boats do we need?',
   'page.c2p4.intro': 'The floating market! Times sums and sharing sums lie all mixed up here.',
@@ -390,13 +390,13 @@ export const en = {
   'boss.plons.done':
     'The bath is empty and the Canals are blue again! And the rubber duck? It was the real captain all along.',
   'prompt.sharing': 'Share {x} fairly between {y} boats. How much does each boat get?',
-  'prompt.measuring': 'Every boat takes {y} pancakes. How many boats are needed for {x} pancakes?',
+  'prompt.measuring': 'Every boat takes {y} fish. How many boats are needed for {x} fish?',
   'prompt.sharing.see':
-    '{x} shared fairly between {y} boats. Tap the stack to deal it out and count what each boat gets.',
-  'prompt.measuring.see': 'Every boat takes {y} pancakes. Tap to fill a boat and count how many boats come.',
+    '{x} shared fairly between {y} boats. Tap the fish to deal them out and count what each boat gets.',
+  'prompt.measuring.see': 'Every boat takes {y} fish. Tap to fill a boat and count how many boats come.',
   'play.wrong.shareTooSmall': 'There is still some left! It all has to go.',
   'play.wrong.shareTooBig': 'It runs out before everyone has a share. That number is too big.',
-  'studio.c2p1': 'The pancakes have to go out on the canal. Draw a boat!',
+  'studio.c2p1': 'The fish would like a boat trip. Draw a boat!',
   'studio.c2p3': 'What swims in the canal? Draw a fish!',
   'page.c3p1.intro':
     'The Cheese Mountains! The cheese market is grey and empty. Here cheese comes in stacks of ten, and in stacks of a hundred.',

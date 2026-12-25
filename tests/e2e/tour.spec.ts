@@ -220,7 +220,7 @@ async function tour(browser: Browser, v: Variant): Promise<void> {
     await speedUp(page, 12);
 
     await play(page, 'c2p1');
-    // pancakes to share out between the boats, and the stacks of ten of the cheese market
+    // fish to share out between the boats, and the stacks of ten of the cheese market
     await until(page, ['fact', 'answer'], false, /:/);
     await shot('boats');
     await play(page, 'c3p1');
