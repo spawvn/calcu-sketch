@@ -225,7 +225,7 @@ The game has grown since the run that built it. This section is the map of what 
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 
-- The top edge of the installed game: the system blurs what lies under the clock and the battery. Measured on the simulated iPad, the band of iPadOS 27.3 ends where the status bar ends and the page starts below it, so there is nothing to fix there; before 27.3 the band reached over the top of the page. It waits for the version of iPadOS on the iPad. Moving the page down would cost about 4% of its size for everyone, and the other status-bar style only reaches an icon that is added anew, which costs the saved game: neither is taken without the owner's word.
+- The top edge of the installed game: the system blurs what lies under the clock and the battery. Measured on the simulated iPad, the band of iPadOS 27.3 ends where the status bar ends and the page starts below it, so there is nothing to fix there; before 27.3 the band reached over the top of the page. An iPad on an earlier version is updated; what is left is a look on a real iPad with 27.3 or later, to see what the simulator shows. Moving the page down would cost about 4% of its size for everyone, and the other status-bar style only reaches an icon that is added anew, which costs the saved game: neither is taken without the owner's word.
 - Nobody has heard the whole voice. A speech recogniser checked the words of every clip in both languages; sample lines were heard before the voice was built. Odd stress, a breath or a change of tone would only be found by ear, on a real iPad.
 - Play by real players of the three groups, and what it changes (sections 1 and 9).
 

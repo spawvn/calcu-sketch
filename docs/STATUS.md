@@ -1,6 +1,6 @@
 # Build status
 
-_Updated 2026-12-24, late evening CET_
+_Updated 2026-12-25 CET_
 
 ## Open work
 
@@ -8,7 +8,7 @@ A session that picks the work up starts here. Newest first.
 
 ### 1. The top edge of the installed game is blurred under the clock and the battery
 
-**Open, and it waits for one fact: the version of iPadOS on the iPad.** It was measured on the simulated iPad on 24 December 2026. Nothing in the game was changed for it, and by what was measured nothing needs to change on iPadOS 27.3.
+**Nothing to change in the game; what is left is a look on a real iPad.** It was measured on the simulated iPad on 24 December 2026, and by what was measured nothing needs to change on iPadOS 27.3: an iPad on an earlier version gets rid of the blur over the page by updating iPadOS. Still to be seen on a real iPad with 27.3 or later: that the top of a play page, its leave button and its stars are sharp, as they are on the simulator. If they are not, the page is started lower (below).
 
 What the system does. Since iPadOS 26 it blurs and tints what a Home Screen web app draws under the status bar. `index.html` sets `apple-mobile-web-app-status-bar-style` to `black-translucent`, so the game runs under the status bar, and nothing in a page's CSS turns the band off ([324438](https://bugs.webkit.org/show_bug.cgi?id=324438), [332418](https://bugs.webkit.org/show_bug.cgi?id=332418)). Without effect, by those reports: `theme-color`, the manifest's `theme_color`, a body background alone, `display: fullscreen`, an opaque strip at the top.
 
