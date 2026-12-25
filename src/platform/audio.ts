@@ -34,6 +34,9 @@ export function setSound(v: boolean): void {
 /** The one audio clock of the game, for the music. Null where there is no sound. */
 export const audioContext = (): AudioContext | null => context();
 
+/** How the audio clock stands, for the device report. Asking makes no clock. */
+export const audioClock = (): string => ctx?.state ?? 'not started';
+
 let touched = false;
 const waiting: (() => void)[] = [];
 

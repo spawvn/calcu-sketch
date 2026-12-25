@@ -3,7 +3,9 @@
  * It contains nothing about the player: no drawings, no answers, no names.
  */
 import type { Stage } from '../engine/stage';
+import { audioClock } from './audio';
 import { isStandalone, readInsets } from './insets';
+import { musicState } from './music';
 import { listVoices } from './speech';
 
 export interface PenStats {
@@ -118,6 +120,11 @@ export async function deviceReport(stage: Stage): Promise<string> {
   } catch {
     add('Voices', 'could not be read');
   }
+  // the music cannot be seen: whether it is on, how many notes went to the audio clock, whether that clock runs
+  add(
+    'Music',
+    `${musicState.on ? `on, ${musicState.scheduled} notes handed out` : 'off'}, audio clock ${audioClock()}`,
+  );
 
   try {
     const est = await nav.storage?.estimate?.();

@@ -213,13 +213,12 @@ test.describe('a bot plays the released story', () => {
         await drawPuppet(page);
         await page.getByTestId('done').click();
         await expect.poll(() => screenName(page)).toBe('cover');
+        // and it plays without the music: one tap on the note on the cover
+        await page.getByTestId('music-toggle').click();
+        await expect(page.getByTestId('music-toggle')).toHaveAttribute('aria-pressed', 'false');
       } else {
-        // this bot plays with the music on, from the first page to the last
-        await page.evaluate(() => window.__cs.go({ name: 'parent' }));
-        await page.getByTestId('set-music').click();
-        await expect(page.getByTestId('set-music')).toHaveAttribute('aria-pressed', 'true');
-        await page.evaluate(() => window.__cs.go({ name: 'cover' }));
-        await expect.poll(() => screenName(page)).toBe('cover');
+        // this bot plays with the music on, as a new game starts, from the first page to the last
+        await expect(page.getByTestId('music-toggle')).toHaveAttribute('aria-pressed', 'true');
       }
       await page.evaluate(() => window.__cs.setAnswerMs(2500));
       await speedUp(page);
@@ -266,6 +265,11 @@ test.describe('a bot plays the released story', () => {
           }));
           expect(music).toMatchObject({ on: true, layers: 6 });
           expect(music.scheduled).toBeGreaterThan(0);
+        } else {
+          // switched off on the cover, it stayed off to the last page
+          expect(
+            await page.evaluate(() => (window.__cs as unknown as { music: { on: boolean } }).music.on),
+          ).toBe(false);
         }
       }
       expect(errors).toEqual([]);

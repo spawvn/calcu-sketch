@@ -338,7 +338,7 @@ export const en = {
   'parent.sound.voice': 'Dot reads aloud',
   'parent.sound.music': 'Music',
   'parent.sound.music.why':
-    'Music: a quiet tune that gains an instrument with every colour won back. A computer wrote it. It stays off until someone switches it on: here, or with the button with the music note on the cover.',
+    'Music: a quiet tune that gains an instrument with every colour won back. A computer wrote it. A new game starts with it on. It can be switched off here, or with the button with the music note on the cover.',
   'parent.sound.which': 'Voice',
   'parent.sound.auto': 'Chosen by the game',
   'parent.sound.device': 'Chosen by this device (trial)',

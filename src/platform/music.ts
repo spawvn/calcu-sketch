@@ -1,7 +1,7 @@
 /**
  * Plays the score of src/core/music.ts, quietly, a little ahead of the clock so that a busy frame never
- * makes it stumble. It is off until it is switched on: with the note on the cover, or on the page for
- * grown-ups (docs/PLAN.md §5.3).
+ * makes it stumble. A new game starts with it on; the note on the cover switches it, and so does the page
+ * for grown-ups (docs/PLAN.md §5.3).
  * Like every sound in the game it fails quietly, and it waits for the first touch: a browser lets no sound
  * start before one.
  */
@@ -60,10 +60,12 @@ function start(): void {
 function stop(): void {
   if (timer !== null) window.clearInterval(timer);
   timer = null;
+  // nothing has played yet: there is nothing to fade, and no audio clock is made before the first touch
+  if (!bus) return;
   const c = audioContext();
   try {
     // what was already handed to the clock fades out instead of being cut off
-    if (c && bus) bus.gain.setTargetAtTime(0.0001, c.currentTime, 0.12);
+    if (c) bus.gain.setTargetAtTime(0.0001, c.currentTime, 0.12);
   } catch {
     // no sound is no problem
   }
