@@ -59,6 +59,7 @@ export const en = {
   'install.look': 'Just look around',
   'install.ribbon': 'Just looking: what you draw here is not kept. Add the game to the Home Screen first.',
   'cover.parent': 'For grown-ups (hold for three seconds)',
+  'cover.music': 'Music on or off',
   'parent.title': 'For grown-ups',
   'parent.stip': 'Grown-up things in here. I will wait outside!',
   'parent.backup': 'Backup',
@@ -335,7 +336,7 @@ export const en = {
   'parent.sound.voice': 'Dot reads aloud',
   'parent.sound.music': 'Music',
   'parent.sound.music.why':
-    'Music: a quiet tune that gains an instrument with every colour won back. A computer wrote it and no person has heard it yet, which is why it stays off until someone switches it on here.',
+    'Music: a quiet tune that gains an instrument with every colour won back. A computer wrote it. It stays off until someone switches it on: here, or with the button with the music note on the cover.',
   'parent.sound.which': 'Voice',
   'parent.sound.auto': 'Chosen by the game',
   'parent.sound.device': 'Chosen by this device (trial)',

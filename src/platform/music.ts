@@ -1,6 +1,7 @@
 /**
  * Plays the score of src/core/music.ts, quietly, a little ahead of the clock so that a busy frame never
- * makes it stumble. It is off unless the setting on the page for grown-ups is on (docs/PLAN.md §5.3).
+ * makes it stumble. It is off until it is switched on: with the note on the cover, or on the page for
+ * grown-ups (docs/PLAN.md §5.3).
  * Like every sound in the game it fails quietly, and it waits for the first touch: a browser lets no sound
  * start before one.
  */
