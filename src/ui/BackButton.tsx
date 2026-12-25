@@ -1,0 +1,48 @@
+/**
+ * The way back. One arrow, in the same corner of the page on every screen that has a way back: the top left,
+ * where it has always been on a page of sums. It goes one step back, to the screen this one was opened from,
+ * and it costs nothing: what was half done waits where it was left.
+ */
+import { layout } from '../app/state';
+import { t } from '../i18n';
+import { SkButton } from './Button';
+import { Icon } from './Icons';
+
+/** The side of the button. On a page of sums the row of stars starts clear of it (src/ui/Play.tsx). */
+export const BACK_SIZE = 56;
+/** How far it sits from the top and from the left of the page. */
+export const BACK_INSET = 8;
+
+export function BackButton({
+  onPress,
+  label,
+  testid = 'back',
+  disabled = false,
+}: {
+  onPress: () => void;
+  /** What a screen reader says: where the arrow leads, when that is worth saying. */
+  label?: string;
+  testid?: string;
+  disabled?: boolean;
+}) {
+  const l = layout.value;
+  return (
+    <div
+      class="abs back-corner"
+      style={{ left: `${l.page.x + BACK_INSET}px`, top: `${l.page.y + BACK_INSET}px` }}
+    >
+      <SkButton
+        w={BACK_SIZE}
+        h={BACK_SIZE}
+        seed={9}
+        r={12}
+        label={label ?? t('common.back')}
+        testid={testid}
+        disabled={disabled}
+        onPress={onPress}
+      >
+        <Icon name="back" size={32} />
+      </SkButton>
+    </div>
+  );
+}

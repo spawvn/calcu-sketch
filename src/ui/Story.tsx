@@ -8,6 +8,7 @@ import type { Rect } from '../core/layout';
 import { t } from '../i18n';
 import type { CutScene } from '../scenes/cutscene';
 import type { MapScene } from '../scenes/map';
+import { BackButton } from './BackButton';
 import { SkButton } from './Button';
 import { Bubble, Stip } from './Stip';
 
@@ -133,8 +134,8 @@ export function MapPanel({ scene }: { scene: MapScene }) {
   const land = l.orientation === 'landscape';
   const n = scene.current;
   const size = 96 * l.scale;
-  // two small buttons side by side in the panel beside the page, the third under them
-  const bw = land ? Math.max(112, Math.min(150, (l.panel.w - 26) / 2)) : 150;
+  // the panel holds where else there is to go; the way back to the cover is the arrow in the corner of the page
+  const bw = land ? Math.min(l.panel.w - 16, 310) : 150;
   return (
     <>
       {n && (
@@ -167,19 +168,9 @@ export function MapPanel({ scene }: { scene: MapScene }) {
         >
           <span class="btn-small">{t('map.pages')}</span>
         </SkButton>
-        <SkButton
-          w={bw}
-          h={60}
-          seed={15}
-          label={t('map.cover')}
-          testid="map-cover"
-          onPress={() => go({ name: 'cover' })}
-        >
-          <span class="btn-small">{t('map.cover')}</span>
-        </SkButton>
         {modeReleased('club') && (
           <SkButton
-            w={land ? Math.min(l.panel.w - 16, bw * 2 + 10) : 150}
+            w={bw}
             h={land ? 52 : 60}
             seed={17}
             fill="#fff3b0"
@@ -191,6 +182,7 @@ export function MapPanel({ scene }: { scene: MapScene }) {
           </SkButton>
         )}
       </Talk>
+      <BackButton label={t('map.cover')} testid="map-cover" onPress={() => go({ name: 'cover' })} />
     </>
   );
 }

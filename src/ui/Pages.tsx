@@ -9,6 +9,7 @@ import { renderPicture } from '../draw/render';
 import { pictureOf } from '../draw/shown';
 import { type Key, t } from '../i18n';
 import { canvasToFile, shareFile, stamp } from '../platform/share';
+import { BackButton } from './BackButton';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Bubble, Stip } from './Stip';
@@ -80,6 +81,8 @@ export function Pages() {
           gridTemplateColumns: `repeat(${cols}, ${tileW}px)`,
         }}
       >
+        {/* the name of the place, in the row the arrow back stands in */}
+        <h1 class="back-head pages-title">{t('pages.title')}</h1>
         <button
           type="button"
           class="tile new"
@@ -206,17 +209,8 @@ export function Pages() {
           text={t(line)}
           testid="pages-line"
         />
-        <SkButton
-          w={land ? Math.min(p.w - 40, 240) : 150}
-          h={72}
-          seed={12}
-          label={t('common.back')}
-          testid="back"
-          onPress={() => go({ name: 'cover' })}
-        >
-          <Icon name="back" size={44} />
-        </SkButton>
       </div>
+      <BackButton onPress={() => go({ name: 'cover' })} />
     </>
   );
 }

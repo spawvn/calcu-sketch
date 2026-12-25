@@ -728,6 +728,15 @@ button:disabled {
 }
 
 /* The line above the drawings made for the adventure: across the whole wall. */
+/* the name of the wall, at its top: the arrow back stands in the corner beside it */
+.pages-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  min-height: 40px;
+  line-height: 40px;
+  text-align: center;
+}
+
 .pages-head {
   grid-column: 1 / -1;
   margin-top: 14px;
