@@ -6,32 +6,11 @@ _Updated 2026-12-25 CET_
 
 A session that picks the work up starts here. Newest first.
 
-### 1. The top edge of the installed game is blurred under the clock and the battery
-
-**Nothing to change in the game; what is left is a look on a real iPad.** It was measured on the simulated iPad on 24 December 2026, and by what was measured nothing needs to change on iPadOS 27.3: an iPad on an earlier version gets rid of the blur over the page by updating iPadOS. Still to be seen on a real iPad with 27.3 or later: that the top of a play page, its leave button and its stars are sharp, as they are on the simulator. If they are not, the page is started lower (below).
-
-What the system does. Since iPadOS 26 it blurs and tints what a Home Screen web app draws under the status bar. `index.html` sets `apple-mobile-web-app-status-bar-style` to `black-translucent`, so the game runs under the status bar, and nothing in a page's CSS turns the band off ([324438](https://bugs.webkit.org/show_bug.cgi?id=324438), [332418](https://bugs.webkit.org/show_bug.cgi?id=332418)). Without effect, by those reports: `theme-color`, the manifest's `theme_color`, a body background alone, `display: fullscreen`, an opaque strip at the top.
-
-What was measured (simulated iPad A16, iPadOS 27.3, striped test pages added to the Home Screen, and the game's production build from its icon):
-
-- **On 27.3 the band is as tall as the status bar and no taller:** 32 points, the top inset. Stripes are smeared from the top down to about 30 points and sharp below. The band is tinted as well: a little under half of the page's own colour lies over it.
-- **In the game nothing of the page is in that band.** The page of the sketchbook starts at 38 points (`top` in `src/core/layout.ts` is the inset plus 6), the leave button and the stars under that. Over the desk the tint cannot be seen, because the game's `theme-color` is nearly the desk's colour; all that is left is that the desk's fine grain is smoothed in the strip, which is hard to find even at full size. Looked at: the cover in both orientations, the map and a play page in landscape.
-- **Before 27.3 the band was taller.** The notes of 27.3 say an "overly pronounced blur at the top of the screen" of Home Screen web apps was fixed ([Safari 27.3 release notes](https://developer.apple.com/documentation/safari-release-notes/safari-27_3-release-notes), quoted in 324438). On 27.2 two reports measured it on iPhones: it reached about 35 points below the status bar, and what lay in it was faded most of the way toward the page's colour ([report](https://github.com/benark/ios-webview-edge-effect-test/blob/main/docs/report.md), [notes](https://github.com/rexdotsh/ios-pwa-top-blur)). No figure for an iPad was found. If it is alike there, the band ends near 67 points: over the top of the page, the leave button and the stars.
-- **An icon keeps the status-bar style it was added with.** Tried: the test page's style was changed to `default` on the server and its icon opened again from cold. The new page loaded, still under the clock and still blurred. A fresh icon with `default` gets a status bar of its own in the page's colour, the page starts below it, and nothing is blurred.
-- **Taking an icon away deletes its data.** The system says so when asked: "Deleting this bookmark will also delete its data."
-- **The short window of decision 32 is also fixed when the icon is added.** A test icon set up like the game (theme colour, manifest, `black-translucent`) has a window 32 points shorter than the screen, with a band at the bottom the page cannot reach. Serving the page without the `theme-color` line, and then without the manifest too, changed nothing for that icon.
-
-What follows from it:
-
-- **On iPadOS 27.3 or later there is nothing to fix.** An iPad that shows the blur over the top of the page is most likely on an earlier version, and updating iPadOS takes it away.
-- **If an iPad has to stay on an earlier version:** start the page lower. About 30 points more in `top` would clear the band of 27.2, if the iPad's band is like the iPhone's. In landscape the page is as tall as the window allows, so it would become about 4% smaller, and the game cannot tell 27.2 from 27.3, so every installed game would get the smaller page. Up to about 20 of those points could come from the bottom margin instead of from the page: on the simulator the window already ends above the home indicator (decision 32), so the margin of the inset plus 4 points guards nothing there. Not done: it is a trade for the owner to make, and only with an iPad that cannot be updated.
-- **The other status-bar style (`default`) is not taken.** It only reaches icons that are added anew, and an icon cannot be added anew without losing the saved game, short of a second icon with a backup put back into it.
-
-### 2. Nobody has heard the English voice on a real iPad
+### 1. Nobody has heard the English voice on a real iPad
 
 Every clip's words were checked by a speech recogniser ([VOICE.md](VOICE.md)), not by ear. Sample lines in both languages were heard before the voice was built; the whole set was not. A clip that sounds odd is made again with another seed, or its line gets other words.
 
-### 3. Play by real players of the three groups
+### 2. Play by real players of the three groups
 
 [HANDOVER.md](HANDOVER.md), sections 1 and 9. What comes out of it goes in as small pull requests, one for each change.
 
@@ -108,6 +87,27 @@ Nothing.
 ## Known issues
 
 - Below about 700 points of width (a phone, a narrow window) the studio's toolbar gets cramped: everything is still there and nothing overlaps, but buttons fall under 44 points. Not a target size; to be put right with the scale-down floor of [PLAN.md §6.3](PLAN.md) if time allows.
+
+### The top edge of the installed game is blurred on iPadOS before 27.3
+
+**Closed on 25 December 2026: nothing changes in the game.** The system blurs the top of an installed web app, and before iPadOS 27.3 its band reached over the top of the page. An iPad on an earlier version gets rid of that by updating iPadOS. With 27.3 the top of a play page, its leave button and its stars are sharp: seen on the simulator and on a real iPad. What was measured is kept here for the next time the top edge comes up.
+
+What the system does. Since iPadOS 26 it blurs and tints what a Home Screen web app draws under the status bar. `index.html` sets `apple-mobile-web-app-status-bar-style` to `black-translucent`, so the game runs under the status bar, and nothing in a page's CSS turns the band off ([324438](https://bugs.webkit.org/show_bug.cgi?id=324438), [332418](https://bugs.webkit.org/show_bug.cgi?id=332418)). Without effect, by those reports: `theme-color`, the manifest's `theme_color`, a body background alone, `display: fullscreen`, an opaque strip at the top.
+
+What was measured (simulated iPad A16, iPadOS 27.3, striped test pages added to the Home Screen, and the game's production build from its icon):
+
+- **On 27.3 the band is as tall as the status bar and no taller:** 32 points, the top inset. Stripes are smeared from the top down to about 30 points and sharp below. The band is tinted as well: a little under half of the page's own colour lies over it.
+- **In the game nothing of the page is in that band.** The page of the sketchbook starts at 38 points (`top` in `src/core/layout.ts` is the inset plus 6), the leave button and the stars under that. Over the desk the tint cannot be seen, because the game's `theme-color` is nearly the desk's colour; all that is left is that the desk's fine grain is smoothed in the strip, which is hard to find even at full size. Looked at: the cover in both orientations, the map and a play page in landscape.
+- **Before 27.3 the band was taller.** The notes of 27.3 say an "overly pronounced blur at the top of the screen" of Home Screen web apps was fixed ([Safari 27.3 release notes](https://developer.apple.com/documentation/safari-release-notes/safari-27_3-release-notes), quoted in 324438). On 27.2 two reports measured it on iPhones: it reached about 35 points below the status bar, and what lay in it was faded most of the way toward the page's colour ([report](https://github.com/benark/ios-webview-edge-effect-test/blob/main/docs/report.md), [notes](https://github.com/rexdotsh/ios-pwa-top-blur)). No figure for an iPad was found. If it is alike there, the band ends near 67 points: over the top of the page, the leave button and the stars.
+- **An icon keeps the status-bar style it was added with.** Tried: the test page's style was changed to `default` on the server and its icon opened again from cold. The new page loaded, still under the clock and still blurred. A fresh icon with `default` gets a status bar of its own in the page's colour, the page starts below it, and nothing is blurred.
+- **Taking an icon away deletes its data.** The system says so when asked: "Deleting this bookmark will also delete its data."
+- **The short window of decision 32 is also fixed when the icon is added.** A test icon set up like the game (theme colour, manifest, `black-translucent`) has a window 32 points shorter than the screen, with a band at the bottom the page cannot reach. Serving the page without the `theme-color` line, and then without the manifest too, changed nothing for that icon.
+
+What follows from it:
+
+- **On iPadOS 27.3 or later there is nothing to fix.** An iPad that shows the blur over the top of the page is most likely on an earlier version, and updating iPadOS takes it away.
+- **If an iPad has to stay on an earlier version:** start the page lower. About 30 points more in `top` would clear the band of 27.2, if the iPad's band is like the iPhone's. In landscape the page is as tall as the window allows, so it would become about 4% smaller, and the game cannot tell 27.2 from 27.3, so every installed game would get the smaller page. Up to about 20 of those points could come from the bottom margin instead of from the page: on the simulator the window already ends above the home indicator (decision 32), so the margin of the inset plus 4 points guards nothing there. Not done: it is a trade for the owner to make, and only with an iPad that cannot be updated.
+- **The other status-bar style (`default`) is not taken.** It only reaches icons that are added anew, and an icon cannot be added anew without losing the saved game, short of a second icon with a backup put back into it.
 
 ## Only a real iPad can show
 

@@ -77,7 +77,7 @@ Nothing from the plan's never-cut list is missing: backup, migrations, both lang
 ## 5. Known to be imperfect
 
 - **The Dutch has not been read by a fluent Dutch reader.** Jokes and puns most of all.
-- **The top edge of the installed game can be blurred under the clock and the battery.** The system does that to what a Home Screen web app draws there. On iPadOS 27.3 its band is as tall as the status bar and the page of the sketchbook starts below it; before 27.3 the band reached lower, over the top of the page. What was measured, and what could be done for an iPad that cannot be updated: [STATUS.md](STATUS.md), "Open work".
+- **The top edge of the installed game can be blurred under the clock and the battery.** The system does that to what a Home Screen web app draws there. On iPadOS 27.3 its band is as tall as the status bar and the page of the sketchbook starts below it; before 27.3 the band reached lower, over the top of the page. What was measured, and what could be done for an iPad that cannot be updated: [STATUS.md](STATUS.md), "Known issues".
 - **Below about 700 points of width** (a phone, a narrow Split View) the studio's toolbar gets cramped: everything is there and nothing overlaps, but buttons fall under 44 points. Not a target size.
 - **Speech bubbles** write a long line smaller (down to 14 px) rather than letting it run out. The longest lines, the boss introductions, are small on the play page in landscape.
 - **The first sums of a new game are deliberately easy** (`1 × 7`, `2 × 2`): they are the placement probes, and a player who knows the tables moves past them in a page or two. A grown-up can also tick the known tables on their page.
@@ -221,13 +221,14 @@ The game has grown since the run that built it. This section is the map of what 
 | 18 and 19 | Stip's recorded voice in Dutch ([VOICE.md](VOICE.md); 222 to 227). |
 | 20 | Gold stars; "surprise me" draws what the page asks for (228, 229). |
 | 21 | Stip's recorded voice in English; "hm" and "dam" said in full; the count of the voice follows the language (230 to 232). |
-| 22 | These notes for picking the work up; what was measured about the blur under the status bar (233). No change to the game. |
+| 22 to 24 | These notes for picking the work up; what was measured about the blur under the status bar, and how it ended (233). No change to the game. |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 
-- The top edge of the installed game: the system blurs what lies under the clock and the battery. Measured on the simulated iPad, the band of iPadOS 27.3 ends where the status bar ends and the page starts below it, so there is nothing to fix there; before 27.3 the band reached over the top of the page. An iPad on an earlier version is updated; what is left is a look on a real iPad with 27.3 or later, to see what the simulator shows. Moving the page down would cost about 4% of its size for everyone, and the other status-bar style only reaches an icon that is added anew, which costs the saved game: neither is taken without the owner's word.
 - Nobody has heard the whole voice. A speech recogniser checked the words of every clip in both languages; sample lines were heard before the voice was built. Odd stress, a breath or a change of tone would only be found by ear, on a real iPad.
 - Play by real players of the three groups, and what it changes (sections 1 and 9).
+
+Closed on 25 December 2026: the blur at the top of the installed game. It belongs to iPadOS before 27.3 and goes with an update of iPadOS; nothing in the game changed ([STATUS.md](STATUS.md), "Known issues"; [DECISIONS.md](DECISIONS.md), 233).
 
 **The recorded voice, if a line changes.** A line of the game whose text changes has no sound until its clip is made: the game shows the caption and stays silent for that piece. [VOICE.md](VOICE.md) has the steps. The tools and the made clips live outside the repository, in a folder that git ignores (`private/voice-lab`, about 5 GB with the model): a Python environment with `mlx-audio`, `soundfile` and `numpy`; the model and the recogniser, which the scripts download; the lists `lines-<lang>.json`; and `clips/<lang>/` with every clip and `check.json`, the record of what was heard. If that folder is lost, the packed files in `public/voice/` still play, and everything can be made again from the repository in about three hours a language; the six English clips that were picked by hand ([VOICE.md](VOICE.md)) would need that care again. The voice itself is one tracked clip, `scripts/voice/stip.wav`.
 
