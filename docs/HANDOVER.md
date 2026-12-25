@@ -42,14 +42,14 @@ None of these blocked the build. Each has a default in place.
 | A fluent Dutch reader | Not done. The Dutch was written and re-read by the builder only. |
 | An open-source licence | None. |
 | Music | Built. A new game starts with it on; a game begun before 25 December 2026 keeps it off until the note on the cover is tapped (section 1, row 5; decision 239). |
-| Which food is cut where | A cake in the place's colour, a bar of chocolate in the Ink Castle, a loaf in the Leftovers; pancakes and cheese for the boats. One kind per place, set in `src/scenes/play.ts` (`FOOD`) and drawn in `src/scenes/art/food.ts`; the lines that name a food are the page intros ([DECISIONS.md](DECISIONS.md), 204). |
+| Which food is cut where | A cake in the place's colour, a bar of chocolate in the Ink Castle, a loaf in the Leftovers; fish (which are carried and never cut) and cheese for the boats. One kind per place, set in `src/scenes/play.ts` (`FOOD`) and drawn in `src/scenes/art/food.ts`; the lines that name a food are the page intros ([DECISIONS.md](DECISIONS.md), 204). |
 | How strict the gates between places are | As the plan wrote them. In the simulations a typical learner meets a detour page after the Polder or the Canals more often than not ([DECISIONS.md](DECISIONS.md), 42). If real play shows that this drags, the thresholds are in `src/core/tuning.ts`. |
 
 ## 3. What was built
 
 - **The story**: a prologue and five places, each with four pages and a boss: 26 pages, plus a detour page per place for the facts that are not ready. Stip (Dot in English) narrates; every line is a caption and, where the device has a voice, spoken.
 - **Stamp** (multiplication) at three levels of support: See (the rows are stamped out), Half-see (part hidden under a sheet of paper, or a strip with the small sum), Bare (the sum alone). Tables to 10 × 10, stacks of ten and a hundred (`4 × 30`, `3 × 700`), split rows (`6 × 14`, `4 × 67`), and Stip's ladder.
-- **Cut & Share** (division): facts as a stack of pancakes shared between boats, in both meanings (so many boats, how much in each; so much per boat, how many boats); tens and hundreds as a wheel of cheese in stacks (`120 : 4`); and the full method in five levels, from dotted lines that show where to cut, through choosing the cut, working out what is left and writing it the school way, to a single answer box. What is cut is food (a cake, a bar of chocolate, a loaf) and the shares go to the player's own creatures; two and three chunks, up to `936 : 4`, the one sum where the thing cut has a face: the Evil Eraser, who is rubber.
+- **Cut & Share** (division): facts as a tub of fish shared between boats, in both meanings (so many boats, how much in each; so much per boat, how many boats); tens and hundreds as a wheel of cheese in stacks (`120 : 4`); and the full method in five levels, from dotted lines that show where to cut, through choosing the cut, working out what is left and writing it the school way, to a single answer box. What is cut is food (a cake, a bar of chocolate, a loaf) and the shares go to the player's own creatures; two and three chunks, up to `936 : 4`, the one sum where the thing cut has a face: the Evil Eraser, who is rubber.
 - **Wrong numbers are acted out**, never just marked: too few leaves empty places, too many stand outside, a chunk the divisor cannot share leaves something over, a share that is too big runs out before the last flowerbed, and so on. The same sum then comes back. Hints go through a fact the player knows, then small steps, then the answer is shown and typed.
 - **The learner model**: six strength boxes per fact with spaced returns, support that fades per fact, placement probes at the start so known tables are not taught again, gates and detours between places, a page builder that mixes new, shaky and strong facts, and a "that was hard work" ending that swaps in easy wins.
 - **The back pages**: the Leftovers (four pages on remainders, `26 : 4 = 6 rest 2` up to `826 : 9 = 91 rest 7`), a page of the day with Stip's joke and a new trick for the creatures, and the Creature Club.
@@ -112,7 +112,7 @@ Every drawing in these pictures is a stand-in the game draws itself, and the pla
 |---|---|
 | ![The cover](tour/land-nl-cover.jpg) The cover: two doors, the back pages, and the gear for grown-ups | ![First launch](tour/land-nl-language.jpg) First launch asks one thing |
 | ![Add to Home Screen](tour/land-nl-install.jpg) In a Safari tab the game first shows how to install it | ![The map](tour/land-nl-map-start.jpg) The map: grey until it is painted |
-| ![A wrong number in the Polder](tour/land-nl-stamp-wrong.jpg) Stamp, the Polder. Too many were typed: the extra ones have no place | ![The Canals](tour/land-nl-boats.jpg) Cut & Share, the Canals: a stack of pancakes, shared between the boats |
+| ![A wrong number in the Polder](tour/land-nl-stamp-wrong.jpg) Stamp, the Polder. Too many were typed: the extra ones have no place | ![The Canals](tour/land-nl-boats.jpg) Cut & Share, the Canals: a tub of fish, shared between the boats |
 | ![The Cheese Mountains](tour/land-nl-cheese.jpg) The Cheese Mountains: stacks of ten | ![The Tulip Fields](tour/land-nl-cut.jpg) The Tulip Fields: too big to share in one go. Where to cut? |
 | ![An unfair cut](tour/land-nl-cut-unfair.jpg) A cut the flowerbeds cannot share fairly: something is left over | ![A share that is too big](tour/land-nl-share-too-big.jpg) A share that is too big: the ink runs out before the last bed |
 | ![The written layout](tour/land-nl-total-with-layout.jpg) The shares are added up; the card is the workbook's layout | ![The Evil Eraser](tour/land-nl-evil-eraser.jpg) The Ink Castle: stairs and locks before the Evil Eraser is cut |
@@ -228,6 +228,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 28 | A new game starts with the music on; a game already begun keeps its setting (239). |
 | 29 | The browser tests on CI run in Playwright's own image, so a slow package mirror no longer stops them (240). No change to the game. |
 | 30 | WebKit's tests are divided over four machines on CI (241). No change to the game. |
+| 31 | Fish go into the boats instead of pancakes, with their lines and clips (242); an idea for later is written down in [STATUS.md](STATUS.md). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 

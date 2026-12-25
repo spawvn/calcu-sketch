@@ -473,7 +473,7 @@ test.describe('the story', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a page of the Canals: pancakes are dealt by hand, a wrong share is acted out, and the page can be painted', async ({
+  test('a page of the Canals: fish are dealt by hand, a wrong share is acted out, and the page can be painted', async ({
     page,
   }) => {
     const errors = watchErrors(page);
@@ -498,7 +498,7 @@ test.describe('the story', () => {
           shown: !s.share.empty,
         };
       });
-    // play on until a stack of pancakes stands on the page with boats to deal to
+    // play on until a tub of fish stands on the page with boats to deal to
     let st = await untilReady(page);
     for (let n = 0; n < 40 && !((await share()).sum.startsWith('d:') && (await share()).left > 0); n++) {
       await typeAnswer(page, st.expected as number);
@@ -509,13 +509,13 @@ test.describe('the story', () => {
     expect(before.shown).toBe(true);
     expect(st.sum).toContain(':');
     expect(st.sum).not.toContain('÷');
-    // one tap deals one round: one drop to every boat
+    // one tap deals one round: one fish to every boat
     await page.evaluate(() => {
       const scene = window.__cs.showing.value?.scene as unknown as { tap(x: number, y: number): void };
       scene.tap(500, 500);
     });
     await expect.poll(async () => (await share()).left).toBe(before.left - 1);
-    // a share that is too big: the pancakes run out, Stip says so, and the same sum waits again
+    // a share that is too big: the fish run out, Stip says so, and the same sum waits again
     await typeAnswer(page, (st.expected as number) + 3);
     const again = await untilReady(page);
     expect(again.sum).toBe(st.sum);

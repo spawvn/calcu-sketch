@@ -7,12 +7,13 @@
  * What is cut is long: a slab of cake, a bar of chocolate, a loaf. It gets shorter with every chunk that
  * comes off, and along what is left a cut at 400 of 584 lies where 400 is. Round food is cut into equal slices,
  * which is another sum.
- * What is dealt out one by one is a pile: a stack of pancakes, a wheel of cheese.
+ * What is dealt out one by one is a pile: a wheel of cheese, or a tub of fish. The fish are not food: they go for
+ * a trip in the boats, and nothing cuts them.
  */
 import { drawText, FONT_NUM, roundRectPath } from '../../engine/paper';
 import { C } from '../../engine/sketch';
 
-export type FoodKind = 'cake' | 'chocolate' | 'loaf' | 'pancakes' | 'cheese';
+export type FoodKind = 'cake' | 'chocolate' | 'loaf' | 'fish' | 'cheese';
 
 const SPONGE = '#f7dfa9';
 const JAM = '#d9475b';
@@ -21,8 +22,9 @@ const CHOCOLATE = '#6f4326';
 const GROOVE = '#4e2c17';
 const CRUST = '#a9662f';
 const CRUMB = '#f1d6a2';
-const PANCAKE = ['#f2b65c', '#e7a548'] as const;
-const SYRUP = '#a55d1e';
+const SCALES = ['#f58a5b', '#5fb7d4', '#f6c445', '#8fcf9a'] as const;
+const TUB = '#c98d55';
+const HOOP = '#8a5a34';
 const WHEEL = '#ffd75e';
 const RIND = '#e9a321';
 
@@ -42,7 +44,7 @@ export function deep(hex: string): string {
 export function foodColour(kind: FoodKind, icing: string): string {
   if (kind === 'chocolate') return CHOCOLATE;
   if (kind === 'loaf') return CRUST;
-  if (kind === 'pancakes') return SYRUP;
+  if (kind === 'fish') return '#24708f';
   if (kind === 'cheese') return '#b97a00';
   return deep(icing);
 }
@@ -111,6 +113,46 @@ export function drawPiece(ctx: CanvasRenderingContext2D, kind: FoodKind, icing: 
   ctx.restore();
 }
 
+/**
+ * One fish, drawn round its middle: `r` is half its height. `dir` is the side its nose points to. Fish are only
+ * ever carried, never cut: that is why they may have an eye (docs/DECISIONS.md, 242).
+ */
+export function drawFish(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  n = 0,
+  dir: 1 | -1 = 1,
+  rot = 0,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(dir, 1);
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = SCALES[n % SCALES.length] as string;
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = Math.max(1.5, r * 0.13);
+  // the tail first, so that the body lies over it
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.95, 0);
+  ctx.lineTo(-r * 1.95, -r * 0.8);
+  ctx.quadraticCurveTo(-r * 1.6, 0, -r * 1.95, r * 0.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 1.4, r, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = C.ink;
+  ctx.beginPath();
+  ctx.arc(r * 0.72, -r * 0.2, Math.max(1.2, r * 0.15), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 export class Food {
   x = 500;
   y = 300;
@@ -125,6 +167,8 @@ export class Food {
   /** The number written on it, if any. */
   belly = '';
   alpha = 1;
+  /** How many fish are left in a tub of them. */
+  count = Number.POSITIVE_INFINITY;
   /** Extra squash and stretch, set by tweens. */
   sx = 1;
   sy = 1;
@@ -174,7 +218,7 @@ export class Food {
     if (this.kind === 'cake') this.cake(ctx);
     else if (this.kind === 'chocolate') this.chocolate(ctx);
     else if (this.kind === 'loaf') this.loaf(ctx);
-    else if (this.kind === 'pancakes') this.pancakes(ctx);
+    else if (this.kind === 'fish') this.fish(ctx);
     else this.cheese(ctx);
     ctx.restore();
   }
@@ -361,44 +405,70 @@ export class Food {
     this.number(ctx, ry * 0.14, ry * 0.9, false);
   }
 
-  /** A stack of pancakes on a plate, with butter on top and syrup running down. */
-  private pancakes(ctx: CanvasRenderingContext2D): void {
+  /**
+   * A tub with the fish that are waiting for a boat. While there are few enough to see one by one it holds exactly
+   * as many as are left (`count`); a larger number is a heap that goes down with the tub.
+   */
+  private fish(ctx: CanvasRenderingContext2D): void {
     const { rx, ry } = this;
+    const rim = ry * 0.02;
+    const r = Math.min(ry * 0.36, 30);
+    // from the back of the heap to the front: each row lower and wider than the one behind it
+    const heap: { x: number; y: number; n: number; dir: 1 | -1; rot: number }[] = [];
+    for (const [row, wide, up] of [
+      [0, 0.34, 0.66],
+      [1, 0.6, 0.34],
+      [2, 0.78, 0.04],
+    ] as const) {
+      const n = Math.max(2, Math.round((rx * wide * 2) / (r * 1.7)));
+      for (let i = 0; i < n; i++) {
+        const k = (i / (n - 1)) * 2 - 1;
+        heap.push({
+          x: k * rx * wide,
+          y: rim - ry * up - (1 - k * k) * ry * 0.06,
+          n: row * 2 + i,
+          dir: (i + row) % 2 ? 1 : -1,
+          rot: k * 0.35 + (i % 2 ? 0.2 : -0.2),
+        });
+      }
+    }
+    if (this.count < heap.length) {
+      // few enough to count: side by side over the rim, so that none hides another
+      const per = Math.min(this.count, 5);
+      for (let i = this.count - 1; i >= 0; i--) {
+        const row = Math.floor(i / 5);
+        const inRow = Math.min(per, this.count - row * 5);
+        const x = ((i % 5) - (inRow - 1) / 2) * rx * 0.37;
+        drawFish(ctx, x, rim - ry * (0.17 + row * 0.33), Math.min(r * 0.62, rx * 0.105), i, 1);
+      }
+    } else for (const f of heap) drawFish(ctx, f.x, f.y, r, f.n, f.dir, f.rot);
+    // the tub, a little narrower at its foot, with two hoops
+    const body = (): void => {
+      ctx.beginPath();
+      ctx.moveTo(-rx * 0.98, rim);
+      ctx.lineTo(rx * 0.98, rim);
+      ctx.lineTo(rx * 0.86, ry);
+      ctx.lineTo(-rx * 0.86, ry);
+      ctx.closePath();
+    };
     ctx.strokeStyle = C.ink;
     ctx.lineWidth = this.line;
-    // the plate
-    ctx.fillStyle = C.white;
-    ctx.beginPath();
-    ctx.ellipse(0, ry * 0.94, rx * 1.08, Math.max(7, ry * 0.14), 0, 0, Math.PI * 2);
+    body();
+    ctx.fillStyle = TUB;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = HOOP;
+    ctx.fillRect(-rx, rim + ry * 0.12, rx * 2, ry * 0.09);
+    ctx.fillRect(-rx, ry * 0.86, rx * 2, ry * 0.09);
+    ctx.restore();
+    body();
+    ctx.stroke();
+    ctx.fillStyle = TUB;
+    roundRectPath(ctx, -rx * 1.04, rim - ry * 0.07, rx * 2.08, ry * 0.15, ry * 0.07);
     ctx.fill();
     ctx.stroke();
-    const w = rx * 1.76;
-    const layers = Math.max(2, Math.min(9, Math.round((ry * 1.7) / 17)));
-    const h = (ry * 1.7) / layers;
-    for (let i = 0; i < layers; i++) {
-      const top = ry * 0.9 - (i + 1) * h;
-      ctx.fillStyle = PANCAKE[i % 2] as string;
-      roundRectPath(ctx, -w / 2 + (i % 2 ? 3 : -3), top, w, h + 1, h * 0.46);
-      ctx.fill();
-      ctx.stroke();
-    }
-    // syrup over the top one, and a pat of butter
-    const top = ry * 0.9 - layers * h;
-    ctx.fillStyle = SYRUP;
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.34, top + h * 0.5);
-    ctx.quadraticCurveTo(-w * 0.3, top - h * 0.1, 0, top - h * 0.12);
-    ctx.quadraticCurveTo(w * 0.34, top - h * 0.1, w * 0.38, top + h * 0.5);
-    ctx.quadraticCurveTo(w * 0.34, top + h * 1.7, w * 0.26, top + h * 0.6);
-    ctx.quadraticCurveTo(0, top + h * 0.9, -w * 0.2, top + h * 0.6);
-    ctx.quadraticCurveTo(-w * 0.27, top + h * 1.3, -w * 0.34, top + h * 0.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#fff3b0';
-    roundRectPath(ctx, -h * 0.55, top - h * 0.5, h * 1.1, h * 0.62, 3);
-    ctx.fill();
-    ctx.stroke();
-    this.number(ctx, ry * 0.2, ry * 0.86, true);
+    this.number(ctx, ry * 0.54, ry * 0.74, true);
   }
 
   /** A wheel of cheese, with a wedge cut out so that its holes show. */

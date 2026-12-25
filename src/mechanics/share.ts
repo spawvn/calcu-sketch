@@ -1,6 +1,6 @@
 /**
- * Cut & Share for small numbers (docs/PLAN.md §3.3): a division fact is a pile of food that needs no cut, a
- * stack of pancakes or, where it comes in tens and hundreds, a wheel of cheese. Sharing out: it goes to y
+ * Cut & Share for small numbers (docs/PLAN.md §3.3): a division fact is a pile that needs no cut, a
+ * tub of fish or, where it comes in tens and hundreds, a wheel of cheese. Sharing out: it goes to y
  * boats in equal loads, how much in each? Measuring: every boat takes y, how many boats? The picture never
  * shows a count before the answer; afterwards the game acts out exactly the number that was typed.
  *
@@ -13,7 +13,7 @@ import type { Drawing } from '../draw/model';
 import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
-import { Food, foodColour } from '../scenes/art/food';
+import { drawFish, Food, foodColour } from '../scenes/art/food';
 import { drawCard, drawStack, drawStrip } from './props';
 
 export interface ShareSetup {
@@ -23,7 +23,7 @@ export interface ShareSetup {
   by: number;
   meaning: 'sharing' | 'measuring';
   support: 'see' | 'half' | 'bare';
-  /** The player may deal by hand: one pancake to every boat, or one boat at a time. */
+  /** The player may deal by hand: one fish to every boat, or one boat at a time. */
   hand?: boolean;
   /** The strip shown at Half-see: ▢ × 7 = 42. */
   strip?: string[] | null;
@@ -46,7 +46,7 @@ interface Boat {
   x: number;
   y: number;
   body: Living;
-  /** Pancakes dealt by hand, shown one by one. */
+  /** Fish dealt by hand, shown one by one. */
   drops: number;
   /** The number on its load once the answer is acted out. */
   label: string | null;
@@ -66,7 +66,7 @@ export class ShareView {
   setupNow: ShareSetup | null = null;
   /** True when nothing is set up: the page shows no pile. */
   empty = true;
-  private monster = new Food('pancakes');
+  private monster = new Food('fish');
   /** How much of the pile is still there, 0 to 1. */
   private ink = 1;
   private boats: Boat[] = [];
@@ -127,7 +127,7 @@ export class ShareView {
     const a = this.area;
     const m = this.monster;
     // a cheese with its stacks beside it stands a little to the right
-    m.kind = (s.unit ?? 1) > 1 ? 'cheese' : 'pancakes';
+    m.kind = (s.unit ?? 1) > 1 ? 'cheese' : 'fish';
     m.x = a.x + a.w / 2 + (this.hoard > 0 ? 50 : 0);
     m.y = a.y + 118;
     m.mood = 'awake';
@@ -166,6 +166,7 @@ export class ShareView {
     const k = Math.sqrt(Math.max(0, this.ink));
     this.monster.rx = 56 + 96 * k;
     this.monster.ry = 36 + 56 * k;
+    this.monster.count = Math.ceil((this.setupNow?.whole ?? 0) * this.ink - 0.01);
   }
 
   /** Where `count` boats go: up to six in a row, two rows at most. */
@@ -273,7 +274,7 @@ export class ShareView {
   // ---------- dealing by hand (See) ----------
 
   /**
-   * A tap while the sum waits. Sharing out: one pancake goes to every boat and the stack shrinks.
+   * A tap while the sum waits. Sharing out: one fish goes to every boat and the heap shrinks.
    * Measuring: one boat sails in and takes its load. No number is shown: the player counts.
    */
   hand(scope: Scope, x: number, y: number, hooks: ShareHooks = {}): boolean {
@@ -312,7 +313,7 @@ export class ShareView {
 
   // ---------- acting out the typed number ----------
 
-  /** The right number: the pile is shared out to the last one, and the plate is empty. */
+  /** The right number: the pile is shared out to the last one, and nothing is left of it. */
   async playRight(scope: Scope, hooks: ShareHooks = {}): Promise<void> {
     const s = this.setupNow;
     if (!s) return;
@@ -502,38 +503,26 @@ export class ShareView {
         for (let i = 0; i < b.drops; i++)
           drawStack(ctx, b.body.x + (i - (b.drops - 1) / 2) * each, top - 6, each * 1.15, unit);
       } else if (b.drops > 0) {
-        // the pancakes dealt so far, each one to be counted: five in a row
-        ctx.save();
-        ctx.fillStyle = '#f2b65c';
-        ctx.strokeStyle = C.ink;
-        ctx.lineWidth = 2;
+        // the fish dealt so far, each one to be counted: five in a row, noses the same way
         const perRow = 5;
         for (let i = 0; i < b.drops; i++) {
           const col = i % perRow;
           const row = Math.floor(i / perRow);
           const inRow = Math.min(perRow, b.drops - row * perRow);
-          ctx.beginPath();
-          ctx.ellipse(
-            b.body.x + (col - (inRow - 1) / 2) * 19,
-            top - 12 - row * 15,
-            8.5,
-            5.5,
-            0,
-            0,
-            Math.PI * 2,
-          );
-          ctx.fill();
-          ctx.stroke();
+          drawFish(ctx, b.body.x + (col - (inRow - 1) / 2) * 28 + 2, top - 13 - row * 17, 7);
         }
-        ctx.restore();
       }
       if (b.label) this.tag(ctx, b.body.x, top - 30, b.label, b.labelK);
     }
     ctx.save();
-    ctx.fillStyle = this.monster.kind === 'cheese' ? '#ffd75e' : '#f2b65c';
+    ctx.fillStyle = '#ffd75e';
     ctx.strokeStyle = C.ink;
     ctx.lineWidth = 2;
     for (const l of this.lumps) {
+      if (this.monster.kind === 'fish') {
+        drawFish(ctx, l.x, l.y, l.r * 0.72);
+        continue;
+      }
       ctx.beginPath();
       ctx.ellipse(l.x, l.y, l.r, l.r * 0.72, 0, 0, Math.PI * 2);
       ctx.fill();
