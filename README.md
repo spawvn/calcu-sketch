@@ -42,7 +42,9 @@ npm run build    # then: npm run preview (port 4173)
 
 | | |
 |---|---|
+| [docs/WHY.md](docs/WHY.md) | The idea behind the game |
 | [docs/PLAN.md](docs/PLAN.md) | The design and the build plan |
+| [docs/RESEARCH.md](docs/RESEARCH.md) | How Dutch schools teach the maths of groups 6 to 8, with sources |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Choices made where the plan was silent |
 | [docs/STATUS.md](docs/STATUS.md) | Where the build stands |
 | [docs/HANDOVER.md](docs/HANDOVER.md) | What was built, what was not, the numbers, the picture tour |
