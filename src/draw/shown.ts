@@ -68,6 +68,9 @@ export function pictureOf(d: Drawing, width: number, height: number): HTMLCanvas
     wearer.size = Math.max(b.w, b.h) * scale;
     wearer.x = width / 2;
     wearer.y = (height + b.h * scale) / 2;
+    // the spots are made many times smaller here: a thin line must not fall between the dots
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     wearer.draw(ctx, 1);
   }
   cache.clear();
