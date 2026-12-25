@@ -487,3 +487,12 @@ export const openTrip = (): string | null => {
   const s = active === 'trip' ? session.value : left.trip;
   return s && !s.finished ? s.page.id : null;
 };
+
+/**
+ * That page, when something would be lost with it: an answer was given on it. A journey has one page in hand,
+ * so beginning another puts this one back to its start; a page that was only looked at has nothing to lose.
+ */
+export const tripUnderWay = (): PageDef | null => {
+  const s = active === 'trip' ? session.value : left.trip;
+  return s && !s.finished && s.answers > 0 ? s.page : null;
+};
