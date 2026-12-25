@@ -16,7 +16,7 @@ Nothing below could be checked by the build. The simulator has no Pencil, no rea
 | 2 | Same sitting | 10 minutes | Play the prologue and one page. In the Tulip Fields (the debug panel at `?debug` jumps there), compare the written division layout with the textbook's own worked example: same lines, same words? Open the page for grown-ups: can a parent see in a minute where a player stands? |
 | 3 | After the fixes from 1 and 2 | One sitting | A first play session with a child from the target group, an adult watching: the prologue and a page or two. Before it, a fluent Dutch reader has skimmed the Dutch text (`src/i18n/nl.ts`, about 460 lines). |
 | 4 | A week or so later | 2 minutes | Save a backup. The answer log in it lets the difficulty be tuned from real play. |
-| 5 | Any time | 3 minutes | Listen to the music: the button with the music note on the cover (or the page for grown-ups → Sound and voice → Music), then play a page. It was written as notes and has never been heard. Pleasant: leave it on. Not pleasant: switch it off again and nothing is lost. |
+| 5 | Any time | 3 minutes | Listen to the music. A new game starts with it on (decision 239, 25 December 2026); a game begun before that keeps it off until the button with the music note on the cover is tapped (or the page for grown-ups → Sound and voice → Music). It was written as notes, and nobody has listened to it on behalf of the build. Pleasant: leave it on. Not pleasant: one tap on the note and nothing is lost; say so, and the default goes back to off. No tune at all: the device report on the page for grown-ups has a line "Music" that says whether notes are being handed out and whether the audio clock runs. |
 
 Device reports and backup files are passed on privately. They never go into this repository: it is public.
 
@@ -41,7 +41,7 @@ None of these blocked the build. Each has a default in place.
 | Which Apple Pencil to tune for first | None in particular: pressure is used once a pen has shown it has any. |
 | A fluent Dutch reader | Not done. The Dutch was written and re-read by the builder only. |
 | An open-source licence | None. |
-| Music | Built, and off until someone has listened to it (section 1, row 5). |
+| Music | Built. A new game starts with it on; a game begun before 25 December 2026 keeps it off until the note on the cover is tapped (section 1, row 5; decision 239). |
 | Which food is cut where | A cake in the place's colour, a bar of chocolate in the Ink Castle, a loaf in the Leftovers; pancakes and cheese for the boats. One kind per place, set in `src/scenes/play.ts` (`FOOD`) and drawn in `src/scenes/art/food.ts`; the lines that name a food are the page intros ([DECISIONS.md](DECISIONS.md), 204). |
 | How strict the gates between places are | As the plan wrote them. In the simulations a typical learner meets a detour page after the Polder or the Canals more often than not ([DECISIONS.md](DECISIONS.md), 42). If real play shows that this drags, the thresholds are in `src/core/tuning.ts`. |
 
@@ -58,7 +58,7 @@ None of these blocked the build. Each has a default in place.
 - **Stip's homework** (the third extra, also after the story): a sheet of ruled paper with a division Stip has worked out, one line of it wrong. The player taps the line that is wrong and types the number that should stand there. A tap on a line that is right costs nothing: Stip says the check that shows it is right, and the line gets a tick; after two such taps he sees his slip himself, and after two wrong numbers the right one is shown. The sheet is then written out right from the slip down. The sheets go round the kinds of division the player has met and three kinds of slip; only the count of sheets put right is kept.
 - **Little movements** (the fourth extra): Stip breathes and blinks, hops at a right answer and droops at a wrong one; what he says rises into his bubble; a new sum lands on the desk and a right answer pops in its box; the back pages' tiles come up one after the other; a stamp raises dust and a full row thumps the page by two points. Calm mode on the page for grown-ups switches all of it off.
 - **The puppet workshop** (the fifth extra, in the studio from the start, for the hero, a helper, a monster or any drawing brought to life): a button puts a faint mannequin on the page, and the head and body, each arm and each leg are drawn as parts of their own. A limb hangs from the end of its lines nearest the body, so the drawing may be any shape, anywhere on the page. When the workshop closes the puppet walks a little way on its legs, throws its arms up, waves, and walks back; from then on it walks and cheers like that everywhere in the game. The picture is never changed: a line only remembers which part it is, and that survives undo, a reload and a backup.
-- **Music** (the sixth extra; **off** until it is switched on, with the note on the cover or on the page for grown-ups): a quiet loop of eight bars made in code, no files. The grey world has a music box alone; every boss that gives a colour back brings one more instrument in: bass, pad, plucked strings, bells, a shaker. Nobody has listened to it: the score is tested as data (the tune keeps to five notes, nothing is lower than a tablet's speakers can play, an instrument is only ever added), and the browsers are tested for when it plays and when it does not. Whether it is pleasant is for a person to say; section 1.
+- **Music** (the sixth extra; a new game starts with it **on** since 25 December 2026, and the note on the cover or the page for grown-ups switches it): a quiet loop of eight bars made in code, no files. The grey world has a music box alone; every boss that gives a colour back brings one more instrument in: bass, pad, plucked strings, bells, a shaker. Nobody has listened to it on behalf of the build: the score is tested as data (the tune keeps to five notes, nothing is lower than a tablet's speakers can play, an instrument is only ever added), and the browsers are tested for when it plays and when it does not. Whether it is pleasant is for a person to say; section 1.
 - **Drawing**: the studio (pen, marker, eraser, googly eyes, sixteen colours, three sizes, undo, redo, "surprise me"), prompts in the story (a helper, the hero, a name, a spot for the cows, a boat, a tulip, a crown and more), free pages, save as a picture, and "bring to life" for three sums.
 - **Keeping things safe**: every stroke and every answer is written at once; the game resumes a page where it was left; one backup file holds everything; before anything is replaced a copy is kept on the device and can be put back; a waiting update is put in only on the cover or the map; the game never starts empty over data it cannot read.
 - **The page for grown-ups**: this week, the ladder of six skills, the times-table grid with each fact's history, where slips happen in the division method, the trickiest facts; settings for language, sound, voice, left-handed layout, calm mode, school notation, known tables, tables to practise first; backups and kept copies; the speed test and the device report; chapter unlock and start over.
@@ -69,7 +69,7 @@ How it was built, and why where the plan was silent: [DECISIONS.md](DECISIONS.md
 
 ## 4. What was not built, and why
 
-- **Nothing of milestone 11 was cut.** The Monster Workshop, the Ink Tower, Stip's homework, motion polish, the puppet workshop and music are built (section 3). Music is built and switched off, as the plan says, because nobody has heard it.
+- **Nothing of milestone 11 was cut.** The Monster Workshop, the Ink Tower, Stip's homework, motion polish, the puppet workshop and music are built (section 3). Music was built switched off, as the plan says, because nobody had heard it; since 25 December 2026 a new game starts with it on, by the owner's decision (239).
 - **Device tuning.** Everything in section 1.
 
 Nothing from the plan's never-cut list is missing: backup, migrations, both languages, the page for grown-ups and remainders are all in.
@@ -225,6 +225,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 25 | A music button on the cover: one tap switches the music on or off (234). |
 | 26 | A cow's spot is shown on a cow wherever it stands on its own; "My pages" is "My drawings"; a title under every drawing of the adventure (235, 236). |
 | 27 | One way back: the arrow in the top left corner of the page on every screen; a question before a half-painted page of a journey is begun again (237, 238). |
+| 28 | A new game starts with the music on; a game already begun keeps its setting (239). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 

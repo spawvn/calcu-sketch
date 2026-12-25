@@ -520,7 +520,7 @@ Squash and stretch, anticipation and overshoot on everything that moves. Ink spl
 
 - **Voice:** Stip has a recorded voice, made by a computer and played from sound files that the game fetches after its start and keeps on the device ([VOICE.md](VOICE.md)). It says the words of a line and leaves the numbers of a sum on the page: "Bijna!" and "Hoeveel blijft er over?" are said, `156 : 4 = 39` is read by the player. The iPad's own speech is the other voice: it reads everything, numbers too, in a language the recorded voice has no lines in or when a grown-up picks it, and for it the parent can pick among installed voices and set the speed. Every line is also a caption. The game never cuts the voice off by itself: where the page moves on after a line, it waits for the voice to finish (a tap on the page ends the wait), and a line that follows another of its own accord, such as the next sum's question behind "Well done!", is read when the line before it is over. What the player does cuts in at once: an answer, a tap, a new screen. A voice that never reports its end does not hold the page up. The voice is given words where the caption has signs it does not know (`156 : 4` is said as "156 gedeeld door 4", `3/4` as "drie vierde"); the caption keeps the signs of the workbook.
 - **Sound effects:** synthesized in code, soft and papery: pencil scratch, stamp thump, ink plop, page turn, a small chime for a first-try answer. No buzzer for wrong answers; a curious "hm?" instead.
-- **Music:** a quiet generated loop that gains one instrument per colour won back. I cannot listen to it, so it ships **off** until someone has listened to it (§9.3). Since 25 December 2026 a button on the cover switches it, beside the switch on the page for grown-ups ([DECISIONS.md](DECISIONS.md), 234).
+- **Music:** a quiet generated loop that gains one instrument per colour won back. I cannot listen to it, so it ships **off** until someone has listened to it (§9.3). Since 25 December 2026 a button on the cover switches it, beside the switch on the page for grown-ups ([DECISIONS.md](DECISIONS.md), 234), and a new game starts with it **on**, by the owner's decision (239).
 
 ### 5.4 Language
 
@@ -713,7 +713,7 @@ In build order. The hours are a budget I steer by, not a promise: first for the 
 - [x] **M8 The back pages** (3 h, total 32). Chapter 6 (remainders), daily page, Creature Club.
 - [x] **M9 Parent page** (3 h, total 35). Progress views, focus settings, chapter unlock, start over, backup reminders, the speed test, and the remaining settings: left-handed layout (the panel moves to the left of the page), calm mode, school notation, the page-count suggestion.
 - [x] **M10 Acceptance** (3 h, total 38). The full test pass of §7.5, fixes for what it finds, a last look at icon, name and launch screen on the simulator's Home Screen, the picture tour, README, the handover note.
-- [x] **M11 Extras**, one at a time while time remains: Monster Workshop, Ink Tower, Stip's homework, motion polish, puppet workshop, music. All six are built; music ships off (§5.3).
+- [x] **M11 Extras**, one at a time while time remains: Monster Workshop, Ink Tower, Stip's homework, motion polish, puppet workshop, music. All six are built; music shipped off, and a new game has started with it on since 25 December 2026 (§5.3).
 
 **The release list.** One data file names the chapters and back-page modes that are released. The live site opens only those; anything unfinished is reachable through `?debug` alone. After the last released boss the story shows a real "to be continued" beat, never a dead end. Two tests guard it: no released page refers to a mechanic that is not released, and the bot plays the released story to its end on every push.
 
@@ -777,7 +777,7 @@ The results go into `docs/HANDOVER.md`: what was built, what was cut and why, wh
 | Slips in my Dutch | One file per language; school vocabulary from Appendix A; a fluent reader's skim before the first play session |
 | A textbook writes division differently from the layout built first | The written layout is one replaceable piece; the second iPad check compares it with the textbook's own worked example |
 | The art looks cheap | The style frame is the bar; one procedural kit for everything; the player's drawings carry the detail |
-| Sound I cannot hear | Simple synthesized effects; music off until approved |
+| Sound I cannot hear | Simple synthesized effects; music off until approved (the owner had it start on from 25 December 2026) |
 | The build is too big for the run | Vertical slices; hour budgets and a cut order (§7.3); the must-have game is accepted before any extra is started |
 | A long autonomous build drifts | This plan, `docs/STATUS.md`, the decisions log, acceptance against §7.5, and a reviewer with fresh eyes after Milestone 3 and before the handover |
 | The run stops early (usage limit, a crash, the Mac asleep) | Everything is pushed at least hourly; `docs/STATUS.md` says exactly where it stood; a watchdog re-prompts an idle session; after a crash, a quit or sleep nothing restarts by itself, and opening the session and typing "continue" picks the work up from `docs/STATUS.md` |
@@ -807,7 +807,7 @@ These are built as written unless the owner says otherwise.
 4. No stars or scores per page. A page is painted or not; replaying is allowed, never required.
 5. Any fair chunk is accepted in a division. The tidy school cut gets a flourish only.
 6. Canvas 2D and Preact, no game engine.
-7. Sound effects on, music off until someone has listened to it.
+7. Sound effects on, music off until someone has listened to it. (Since 25 December 2026 a new game starts with the music on: [DECISIONS.md](DECISIONS.md), 239.)
 8. After three pages Stip suggests stopping. Suggestion only.
 9. The site carries `noindex` (a request to search engines, not a lock: the public repository links to the address) and holds no personal data. The player's name is handwritten on the cover and stored as a drawing, never as text.
 10. The puppet workshop is a stretch goal and the first big thing to drop.
@@ -826,7 +826,7 @@ None of these blocks the build. Each has a default.
 2. **Which Apple Pencil to tune for first:** the USB-C one (no pressure), the 1st generation (pressure), or none. The game works with all three, and the device report shows which is in use.
 3. **A fluent Dutch reader** for a one-time skim of the Dutch text before the first play session.
 4. **An open-source licence**, if wanted (§9.2, item 15).
-5. **Music:** off until someone has listened to it (§5.3).
+5. **Music:** off until someone has listened to it (§5.3). Decided on 25 December 2026: a new game starts with it on.
 
 **Settled since the first version of this plan**
 
