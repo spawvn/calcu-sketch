@@ -8,7 +8,7 @@ import { openPlaces, pickGroup } from '../app/flow';
 import { journey, openTrip, tripUnderWay } from '../app/game';
 import { go } from '../app/nav';
 import { layout } from '../app/state';
-import { lineOf, placesOf } from '../content/journeys';
+import { lineOf, placeOfPage, placesOf } from '../content/journeys';
 import { GROUPS, pageOpen, pagesDone, placeStatus, starsOf } from '../core/journey';
 import type { PageDef } from '../core/pages';
 import { type Key, t } from '../i18n';
@@ -300,15 +300,22 @@ export function Place({ id, done }: { id: string; done?: string }) {
     if (half && half.id !== page) setWanted(page);
     else go({ name: 'play', page });
   };
-  // its name as its own place shows it. The page may be one of another group: the group can be changed at any time
-  const halfTitle = (): string => {
+  // Its name as its own place shows it, and where that is when it is not here: two places can each have a page
+  // of the same name. The page may even be one of another group, since the group can be changed at any time.
+  const halfPlace = half ? placeOfPage(half.id) : null;
+  const sure = (): string => {
     if (!half) return '';
-    for (const g of GROUPS)
-      for (const other of placesOf(g)) {
-        const i = other.pages.findIndex((p) => p.id === half.id);
-        if (i >= 0) return pageTitles(other.pages)[i] ?? pageTitle(half);
-      }
-    return pageTitle(half);
+    const i = halfPlace ? halfPlace.pages.findIndex((p) => p.id === half.id) : -1;
+    const what = (halfPlace && pageTitles(halfPlace.pages)[i]) ?? pageTitle(half);
+    if (!halfPlace || halfPlace.id === place.id) return t('place.sure', { what });
+    const where = t('place.title', { line: t(`line.${lineOf(halfPlace)}` as Key), n: halfPlace.group });
+    return t('place.sure.far', { what, where });
+  };
+  // a page of another group is not on any place of this journey: after it the player comes back to this place
+  const carryOn = () => {
+    if (!half) return;
+    const away = halfPlace && halfPlace.group !== state.group;
+    go({ name: 'play', page: half.id, ...(away ? { home: place.id } : {}) });
   };
   return (
     <>
@@ -364,7 +371,7 @@ export function Place({ id, done }: { id: string; done?: string }) {
           })}
         </div>
       </div>
-      <Side line={asking ? t('place.sure', { what: halfTitle() }) : line} testid="place-line">
+      <Side line={asking ? sure() : line} testid="place-line">
         {asking && half ? (
           <>
             <SkButton
@@ -374,7 +381,7 @@ export function Place({ id, done }: { id: string; done?: string }) {
               fill="#8fdc78"
               label={t('place.sure.carry')}
               testid="place-sure-carry"
-              onPress={() => go({ name: 'play', page: half.id })}
+              onPress={carryOn}
             >
               <span class="btn-small">{t('place.sure.carry')}</span>
             </SkButton>

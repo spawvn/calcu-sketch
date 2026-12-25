@@ -18,7 +18,8 @@ export type Screen =
   /** A page of the adventure, by its id (`p0`, `c1p1` …). */
   /** `wake` is the free-page drawing that three sums bring to life (the mini page). */
   /** `foe` is the monster the player drew for the Monster Workshop (the pages `workshop-…`). */
-  | { name: 'play'; page: string; wake?: string; foe?: string }
+  /** `home` is the place of the journey to come back to, when that is not the page's own place. */
+  | { name: 'play'; page: string; wake?: string; foe?: string; home?: string }
   /** The back of the sketchbook: the Creature Club, the daily page, the Leftovers. */
   | { name: 'back'; news?: BackNews }
   | { name: 'club' }
