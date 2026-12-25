@@ -4,8 +4,9 @@
  */
 import { signal } from '@preact/signals';
 import { PAGE_H, PAGE_W } from '../core/layout';
-import { FrameCache, Living } from '../draw/living';
+import { FrameCache, type Living } from '../draw/living';
 import type { Drawing } from '../draw/model';
+import { livingOf } from '../draw/shown';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
 
@@ -50,7 +51,7 @@ export class SpeedScene implements Scene {
   ) {
     this.left.value = Math.ceil(ms / 1000);
     for (let i = 0; i < COUNT; i++) {
-      const l = new Living(drawings[i % drawings.length] as Drawing, this.frames);
+      const l = livingOf(drawings[i % drawings.length] as Drawing, this.frames);
       l.size = 78;
       l.x = 60 + (i % 10) * ((PAGE_W - 120) / 9);
       l.y = 130 + Math.floor(i / 10) * ((PAGE_H - 190) / 9);

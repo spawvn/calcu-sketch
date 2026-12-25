@@ -41,6 +41,68 @@ test.describe('the back pages', () => {
     expect(errors).toEqual([]);
   });
 
+  test("in the Creature Club a cow's spot is not on its own: a cow wears it, and does the tricks", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    // the spot is drawn and its page is done
+    await page.evaluate(() =>
+      window.__cs.go({
+        name: 'studio',
+        id: 'c1.spot',
+        kind: 'prop',
+        prompt: 'studio.c1p2',
+        back: { name: 'cover' },
+      }),
+    );
+    await expect(page.getByTestId('studio')).toBeVisible();
+    await page.getByTestId('surprise').click();
+    await page.getByTestId('done').click();
+    await expect.poll(() => screenName(page)).toBe('cover');
+    await page.evaluate(() => {
+      const g = window.__cs.game;
+      g.story.value = { ...g.story.value, done: ['p0', 'c1p1', 'c1p2'] };
+    });
+    await page.getByTestId('door-back').click();
+    await page.getByTestId('back-club').click();
+    await expect.poll(() => screenName(page)).toBe('club');
+    interface Member {
+      l: { drawing: { id: string }; worn: { drawing: { id: string }; turn: number | null }[]; lift: number };
+    }
+    const cast = await page.evaluate(() => {
+      const s = window.__cs.showing.value?.scene as unknown as { members: Member[] };
+      return s.members.map((m) => ({
+        id: m.l.drawing.id,
+        worn: m.l.worn.map((w) => w.drawing.id),
+        flat: m.l.worn.every((w) => w.turn !== null),
+      }));
+    });
+    // nobody in the club is a bare spot; one of them is the cow, and what she wears is the player's spot
+    expect(cast.map((m) => m.id)).not.toContain('c1.spot');
+    const cow = cast.findIndex((m) => m.id === 'builtin-cow');
+    expect(cow).toBeGreaterThanOrEqual(0);
+    expect(cast[cow]?.worn).toEqual(['c1.spot', 'c1.spot', 'c1.spot']);
+    expect(cast[cow]?.flat).toBe(true);
+    for (const [i, m] of cast.entries()) if (i !== cow) expect(m.worn, m.id).toEqual([]);
+    // a poke: she hops like any other, spots and all
+    await page.evaluate((cow) => {
+      const s = window.__cs.showing.value?.scene as unknown as { pokeAt(i: number): void };
+      s.pokeAt(cow);
+    }, cow);
+    await expect(page.getByTestId('club-line')).toContainText('Hup');
+    await expect
+      .poll(() =>
+        page.evaluate((cow) => {
+          const s = window.__cs.showing.value?.scene as unknown as { members: Member[] };
+          return s.members[cow]?.l.lift ?? 0;
+        }, cow),
+      )
+      .toBeGreaterThan(0);
+    await page.waitForTimeout(900);
+    expect(errors).toEqual([]);
+  });
+
   test('after the story: a page of the Leftovers with its two numbers, and one daily page a day', async ({
     page,
   }) => {

@@ -3,8 +3,9 @@
  * No maths in here; the maths is how a drawing gets in.
  */
 import { signal } from '@preact/signals';
-import { FrameCache, Living } from '../draw/living';
+import { FrameCache, type Living } from '../draw/living';
 import type { Drawing } from '../draw/model';
+import { livingOf, roomFor } from '../draw/shown';
 import { RevealLayers } from '../engine/reveal';
 import type { Scene, Stage } from '../engine/stage';
 import { ease, type Scope } from '../engine/tween';
@@ -49,10 +50,10 @@ export class ClubScene implements Scene {
     const rows = Math.ceil(n / perRow);
     const size = rows <= 2 ? 150 : rows === 3 ? 128 : 104;
     cast.forEach((d, i) => {
-      const l = new Living(d, this.frames);
+      const l = livingOf(d, this.frames);
       const row = Math.floor(i / perRow);
       const inRow = Math.min(perRow, n - row * perRow);
-      l.size = d.kind === 'hero' ? size * 1.12 : size;
+      l.size = size * (d.kind === 'hero' ? 1.12 : roomFor(d));
       l.x = 500 + ((i % perRow) - (inRow - 1) / 2) * (860 / perRow);
       l.y = rows === 1 ? 720 : 520 + row * (430 / (rows - 1));
       this.members.push({ l, busy: false, home: l.x, goal: l.x, rest: 600 + ((i * 733) % 2600) });

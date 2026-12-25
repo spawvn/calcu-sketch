@@ -181,18 +181,26 @@ export function openAdventure(): boolean {
   return true;
 }
 
+/** A drawing the adventure asks for: what it is kept as, the line that asks for it, and what it is meant to be. */
+export interface Ask {
+  id: string;
+  kind: DrawingKind;
+  prompt: Key;
+  title: Key;
+}
+
 /** Drawings a page asks for before its sums. What is drawn is what the page stamps. */
-export const PAGE_DRAWINGS: Record<string, { id: string; kind: DrawingKind; prompt: Key }> = {
-  c1p2: { id: 'c1.spot', kind: 'prop', prompt: 'studio.c1p2' },
-  c1p3: { id: 'c1.vegetable', kind: 'prop', prompt: 'studio.c1p3' },
-  c2p1: { id: 'c2.boat', kind: 'prop', prompt: 'studio.c2p1' },
-  c2p3: { id: 'c2.fish', kind: 'prop', prompt: 'studio.c2p3' },
-  c3p1: { id: 'c3.snack', kind: 'prop', prompt: 'studio.c3p1' },
-  c3p4: { id: 'c3.flag', kind: 'prop', prompt: 'studio.c3p4' },
-  c4p1: { id: 'c4.tulip', kind: 'prop', prompt: 'studio.c4p1' },
-  c4p3: { id: 'c4.scarecrow', kind: 'prop', prompt: 'studio.c4p3' },
-  c5p1: { id: 'c5.key', kind: 'prop', prompt: 'studio.c5p1' },
-  c5boss: { id: 'c5.crown', kind: 'prop', prompt: 'studio.c5boss' },
+export const PAGE_DRAWINGS: Record<string, Ask> = {
+  c1p2: { id: 'c1.spot', kind: 'prop', prompt: 'studio.c1p2', title: 'drawing.c1.spot' },
+  c1p3: { id: 'c1.vegetable', kind: 'prop', prompt: 'studio.c1p3', title: 'drawing.c1.vegetable' },
+  c2p1: { id: 'c2.boat', kind: 'prop', prompt: 'studio.c2p1', title: 'drawing.c2.boat' },
+  c2p3: { id: 'c2.fish', kind: 'prop', prompt: 'studio.c2p3', title: 'drawing.c2.fish' },
+  c3p1: { id: 'c3.snack', kind: 'prop', prompt: 'studio.c3p1', title: 'drawing.c3.snack' },
+  c3p4: { id: 'c3.flag', kind: 'prop', prompt: 'studio.c3p4', title: 'drawing.c3.flag' },
+  c4p1: { id: 'c4.tulip', kind: 'prop', prompt: 'studio.c4p1', title: 'drawing.c4.tulip' },
+  c4p3: { id: 'c4.scarecrow', kind: 'prop', prompt: 'studio.c4p3', title: 'drawing.c4.scarecrow' },
+  c5p1: { id: 'c5.key', kind: 'prop', prompt: 'studio.c5p1', title: 'drawing.c5.key' },
+  c5boss: { id: 'c5.crown', kind: 'prop', prompt: 'studio.c5boss', title: 'drawing.c5.crown' },
 };
 
 /**
@@ -200,13 +208,13 @@ export const PAGE_DRAWINGS: Record<string, { id: string; kind: DrawingKind; prom
  * name once the way in is done, and a page's drawing once the page was finished or its drawing begun. From
  * the wall of pages each can be drawn again.
  */
-export function askedDrawings(): { id: string; kind: DrawingKind; prompt: Key }[] {
-  const asked: { id: string; kind: DrawingKind; prompt: Key }[] = [];
+export function askedDrawings(): Ask[] {
+  const asked: Ask[] = [];
   if (settings.peek().intro >= INTRO.cover)
     asked.push(
-      { id: 'helper', kind: 'helper', prompt: 'studio.helper' },
-      { id: 'hero', kind: 'hero', prompt: 'studio.hero' },
-      { id: 'name', kind: 'name', prompt: 'studio.name' },
+      { id: 'helper', kind: 'helper', prompt: 'studio.helper', title: 'drawing.helper' },
+      { id: 'hero', kind: 'hero', prompt: 'studio.hero', title: 'drawing.hero' },
+      { id: 'name', kind: 'name', prompt: 'studio.name', title: 'drawing.name' },
     );
   const done = new Set(story.peek().done);
   for (const [page, ask] of Object.entries(PAGE_DRAWINGS))

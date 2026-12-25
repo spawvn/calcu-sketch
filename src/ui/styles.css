@@ -698,13 +698,33 @@ button:disabled {
 .tile-open {
   position: absolute;
   inset: 6px;
-  display: block;
+  /* a button puts what is in it in its middle; the picture belongs at the top, with its title under it */
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   border-radius: 6px;
   overflow: hidden;
 }
 
 .tile-open canvas {
   display: block;
+}
+
+/* What a drawing of the adventure is meant to be, under its picture. A tap on it is a tap on the picture. */
+.tile-title {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 5px;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-talk);
+  font-size: 21px;
+  line-height: 30px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* The line above the drawings made for the adventure: across the whole wall. */

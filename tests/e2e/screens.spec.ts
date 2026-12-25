@@ -13,6 +13,20 @@ import {
 
 const caption = (page: import('@playwright/test').Page) => page.getByTestId('caption');
 
+/** How many pixels of a tile's picture are the pink of the kit: the colour of a cow's nose. */
+const pinkIn = (page: import('@playwright/test').Page, tile: string): Promise<number> =>
+  page.evaluate((tile) => {
+    const c = document.querySelector(`[data-testid="${tile}"] canvas`) as HTMLCanvasElement | null;
+    const px = c?.getContext('2d')?.getImageData(0, 0, c.width, c.height).data;
+    if (!px) return -1;
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const [r, g, b] = [px[i] as number, px[i + 1] as number, px[i + 2] as number];
+      if (r > 225 && g > 95 && g < 165 && b > 140 && b < 215) n++;
+    }
+    return n;
+  }, tile);
+
 test.describe('what a screen shows about itself', () => {
   test('Stip wears a question mark, and says once that he can be asked for a tip', async ({ page }) => {
     const errors = watchErrors(page);
@@ -51,14 +65,23 @@ test.describe('what a screen shows about itself', () => {
     expect(errors).toEqual([]);
   });
 
-  test('what was drawn for the adventure can be drawn again from the wall of pages', async ({ page }) => {
+  test('what was drawn for the adventure can be drawn again from the wall of drawings, and each says what it is', async ({
+    page,
+  }) => {
     const errors = watchErrors(page);
     await open(page);
-    await page.evaluate(() => window.__cs.go({ name: 'pages' }));
+    // the door on the cover says what is behind it
+    await expect(page.getByTestId('door-pages')).toHaveAttribute('aria-label', 'Mijn tekeningen');
+    await page.getByTestId('door-pages').click();
     await expect.poll(() => screenName(page)).toBe('pages');
     // the helper, the hero and the name were asked for on the way in; nothing else has been yet
     for (const id of ['helper', 'hero', 'name']) await expect(page.getByTestId(`story-${id}`)).toBeVisible();
     await expect(page.locator('[data-testid^="story-c"]')).toHaveCount(0);
+    // each has its title under it, and is asked for again by that name
+    await expect(page.getByTestId('title-helper')).toHaveText('Je helper');
+    await expect(page.getByTestId('title-hero')).toHaveText('Je held');
+    await expect(page.getByTestId('title-name')).toHaveText('Je naam');
+    await expect(page.getByTestId('story-hero')).toHaveAttribute('aria-label', 'Opnieuw tekenen: Je held');
 
     await page.getByTestId('story-hero').click();
     await expect(page.getByTestId('studio')).toBeVisible();
@@ -102,6 +125,36 @@ test.describe('what a screen shows about itself', () => {
     await page.getByTestId('done').click();
     await expect.poll(() => screenName(page)).toBe('pages');
     await expect(page.getByTestId('story-c1.spot')).toBeVisible();
+    await expect(page.getByTestId('title-c1.spot')).toHaveText('Koeienvlek');
+    // a spot says nothing on its own: its picture is a cow that wears it. Her nose is pink, and nothing the
+    // player drew here is: the spot and the hero were drawn in ink.
+    expect(await pinkIn(page, 'story-c1.spot')).toBeGreaterThan(40);
+    expect(await pinkIn(page, 'story-hero')).toBe(0);
+    // a title is inside its tile and under its picture, and it is there in full
+    for (const id of ['hero', 'c1.spot']) {
+      const at = await page.evaluate((id) => {
+        const open = document.querySelector(`[data-testid="story-${id}"]`) as HTMLElement;
+        const title = document.querySelector(`[data-testid="title-${id}"]`) as HTMLElement;
+        const picture = open.querySelector('canvas') as HTMLElement;
+        const tile = open.parentElement as HTMLElement;
+        // measured on the tile as it lies before it is turned a little
+        return {
+          pictureEnd: open.offsetTop + picture.offsetTop + picture.offsetHeight,
+          titleTop: title.offsetTop,
+          titleEnd: title.offsetTop + title.offsetHeight,
+          titleLeft: title.offsetLeft,
+          titleRight: title.offsetLeft + title.offsetWidth,
+          tileW: tile.clientWidth,
+          tileH: tile.clientHeight,
+          whole: title.scrollWidth <= title.clientWidth,
+        };
+      }, id);
+      expect(at.titleTop, id).toBeGreaterThanOrEqual(at.pictureEnd - 1);
+      expect(at.titleEnd, id).toBeLessThanOrEqual(at.tileH);
+      expect(at.titleLeft, id).toBeGreaterThanOrEqual(0);
+      expect(at.titleRight, id).toBeLessThanOrEqual(at.tileW);
+      expect(at.whole, id).toBe(true);
+    }
     expect(errors).toEqual([]);
   });
 

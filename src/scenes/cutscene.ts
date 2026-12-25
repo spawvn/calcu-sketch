@@ -4,6 +4,7 @@ import { clearCaption, say } from '../app/talk';
 import { PAGE_W } from '../core/layout';
 import { FrameCache, Living } from '../draw/living';
 import type { Drawing } from '../draw/model';
+import { livingOf, roomFor } from '../draw/shown';
 import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
@@ -63,9 +64,9 @@ export class CutScene implements Scene {
       const all = (drawings.all ?? []).filter((d) => d.marks.length > 0);
       const cast = all.length ? all : [drawings.hero, drawings.helper].filter((d): d is Drawing => !!d);
       cast.forEach((d, i) => {
-        const l = new Living(d, this.frames);
+        const l = livingOf(d, this.frames);
         l.alive = true;
-        l.size = d.kind === 'hero' ? 170 : 130;
+        l.size = d.kind === 'hero' ? 170 : 130 * roomFor(d);
         l.x = 1100 + i * 190;
         l.y = 930 - (i % 2) * 26;
         l.facing = -1;
