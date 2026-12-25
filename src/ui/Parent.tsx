@@ -54,7 +54,7 @@ import { ANY_VOICE, DEVICE_VOICE, listVoices, speak, type VoiceInfo } from '../p
 import type { SnapshotNote } from '../platform/storage';
 import { playClips, recorded, voiceStored } from '../platform/voice';
 import { lastSpeed, type SpeedResult, type SpeedScene } from '../scenes/speed';
-import { BACK_INSET, BACK_SIZE, BackButton } from './BackButton';
+import { BackButton, HEAD_H, PageHead } from './BackButton';
 import { Progress } from './Progress';
 import { Bubble, Stip } from './Stip';
 
@@ -161,19 +161,13 @@ export function Parent({ stage }: { stage: Stage }) {
         data-testid="parent"
         style={{
           left: `${l.page.x}px`,
-          top: `${l.page.y}px`,
+          top: `${l.page.y + HEAD_H}px`,
           width: `${l.page.w}px`,
-          height: `${l.page.h}px`,
-          padding: `${22 * l.scale + 6}px ${34 * l.scale + 8}px`,
+          height: `${l.page.h - HEAD_H}px`,
+          padding: `${10 * l.scale + 6}px ${34 * l.scale + 8}px ${22 * l.scale + 6}px`,
+          borderRadius: '0 0 12px 12px',
         }}
       >
-        {/* the title starts clear of the arrow back, which stands in the corner of the page */}
-        <h1
-          class="num"
-          style={{ marginLeft: `${Math.max(0, BACK_INSET + BACK_SIZE + 10 - (34 * l.scale + 8))}px` }}
-        >
-          {t('parent.title')}
-        </h1>
         {dataTooNew.value && <p class="warn">{t('parent.about.toonew')}</p>}
         {writeFailed.value && <p class="warn">{t('parent.about.failed')}</p>}
         {backupDue.value && (
@@ -833,6 +827,7 @@ export function Parent({ stage }: { stage: Stage }) {
           text={t('parent.stip')}
         />
       </div>
+      <PageHead title={t('parent.title')} />
       <BackButton disabled={busy} onPress={() => go(firstScreen())} />
     </>
   );

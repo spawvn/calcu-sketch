@@ -46,3 +46,28 @@ export function BackButton({
     </div>
   );
 }
+
+/** The height of the row the arrow stands in, on a page that scrolls. */
+export const HEAD_H = BACK_INSET + BACK_SIZE + BACK_INSET;
+
+/**
+ * The head of a page that scrolls: its title in the row of the arrow back, with a line under it. The page itself
+ * begins under that line. So nothing of it can lie under the arrow, where a finger that meant a drawing or a
+ * button would go back instead, and a heading that is jumped to is not covered by it.
+ */
+export function PageHead({ title }: { title: string }) {
+  const l = layout.value;
+  return (
+    <div
+      class="abs page-head"
+      style={{
+        left: `${l.page.x + 12}px`,
+        top: `${l.page.y}px`,
+        width: `${l.page.w - 24}px`,
+        height: `${HEAD_H}px`,
+      }}
+    >
+      <h1 class="back-head">{title}</h1>
+    </div>
+  );
+}

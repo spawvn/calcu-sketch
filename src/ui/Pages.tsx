@@ -9,7 +9,7 @@ import { renderPicture } from '../draw/render';
 import { pictureOf } from '../draw/shown';
 import { type Key, t } from '../i18n';
 import { canvasToFile, shareFile, stamp } from '../platform/share';
-import { BackButton } from './BackButton';
+import { BackButton, HEAD_H, PageHead } from './BackButton';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Bubble, Stip } from './Stip';
@@ -73,16 +73,15 @@ export function Pages() {
         data-testid="pages"
         style={{
           left: `${l.page.x}px`,
-          top: `${l.page.y}px`,
+          top: `${l.page.y + HEAD_H}px`,
           width: `${l.page.w}px`,
-          height: `${l.page.h}px`,
-          padding: `${18 * l.scale + 8}px ${padX}px`,
+          height: `${l.page.h - HEAD_H}px`,
+          padding: `${12 * l.scale + 8}px ${padX}px ${18 * l.scale + 8}px`,
+          borderRadius: '0 0 12px 12px',
           gap: `${gap}px`,
           gridTemplateColumns: `repeat(${cols}, ${tileW}px)`,
         }}
       >
-        {/* the name of the place, in the row the arrow back stands in */}
-        <h1 class="back-head pages-title">{t('pages.title')}</h1>
         <button
           type="button"
           class="tile new"
@@ -210,6 +209,7 @@ export function Pages() {
           testid="pages-line"
         />
       </div>
+      <PageHead title={t('pages.title')} />
       <BackButton onPress={() => go({ name: 'cover' })} />
     </>
   );
