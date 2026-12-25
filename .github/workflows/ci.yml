@@ -35,10 +35,16 @@ jobs:
   # One job per browser: the bots that play the whole story take most of the time, and on this machine both
   # browsers one after the other no longer fit in half an hour. WebKit paints without a graphics card here and
   # needs about half an hour by itself; the limit leaves room for a test that is tried a second time.
+  # The browsers and the system packages they need come in Playwright's own image. Installing them here took 140 MB
+  # from Ubuntu's mirror, which at times gives so little that the job ran out of time before its tests were done.
+  # The version in the image's name is the one of @playwright/test in package-lock.json (tests/unit/ci-image.test.ts).
   e2e:
     name: End-to-end (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute
+      options: --init --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -50,7 +56,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run e2e -- --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: failure()
