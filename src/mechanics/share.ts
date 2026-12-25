@@ -9,11 +9,12 @@
 import type { ActOut } from '../core/errors';
 import type { Rect } from '../core/layout';
 import { type FrameCache, Living } from '../draw/living';
-import type { Drawing } from '../draw/model';
+import type { Box, Drawing, Mark } from '../draw/model';
+import { isCalm } from '../engine/calm';
 import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
-import { drawFish, Food, foodColour } from '../scenes/art/food';
+import { drawFish, FISH_ONE_BY_ONE, Food, foodColour } from '../scenes/art/food';
 import { drawCard, drawStack, drawStrip } from './props';
 
 export interface ShareSetup {
@@ -46,7 +47,7 @@ interface Boat {
   x: number;
   y: number;
   body: Living;
-  /** Fish dealt by hand, shown one by one. */
+  /** Fish (or stacks of cheese) in it, shown one by one. */
   drops: number;
   /** The number on its load once the answer is acted out. */
   label: string | null;
@@ -57,6 +58,58 @@ interface Lump {
   x: number;
   y: number;
   r: number;
+  /** Which fish it is, and how it is turned as it leaps. */
+  n: number;
+  rot: number;
+}
+
+/** Where fish sit in a drawing of a boat: as shares of its box, from its left and from its top. */
+export interface Seat {
+  /** The rim they look over. */
+  rim: number;
+  /** The middle of the hull, and how wide it is. */
+  mid: number;
+  wide: number;
+}
+
+/**
+ * Finds the rim of the player's own boat. The hull is the widest part of the lower half, and its rim is where the
+ * drawing gets narrow above it: under a mast, a sail or a chimney. A drawing that stays wide all the way up (a
+ * tub, a circle, a house) gets its rim a little above the middle, and the fish are never lower than a fifth.
+ */
+export function seatIn(marks: readonly Mark[], box: Box): Seat {
+  const N = 40;
+  const lo = new Array<number>(N).fill(Number.POSITIVE_INFINITY);
+  const hi = new Array<number>(N).fill(Number.NEGATIVE_INFINITY);
+  const touch = (x: number, y: number, half: number): void => {
+    const row = Math.min(N - 1, Math.max(0, Math.floor(((y - box.y) / box.h) * N)));
+    lo[row] = Math.min(lo[row] as number, x - half);
+    hi[row] = Math.max(hi[row] as number, x + half);
+  };
+  for (const m of marks) {
+    if (m.k !== 's' || m.tool === 'eraser') continue;
+    for (let i = 0; i + 2 < m.p.length; i += 3) {
+      const x = m.p[i] as number;
+      const y = m.p[i + 1] as number;
+      // a long straight stroke has few points: every row it crosses counts
+      const x0 = i > 0 ? (m.p[i - 3] as number) : x;
+      const y0 = i > 0 ? (m.p[i - 2] as number) : y;
+      const steps = Math.max(1, Math.ceil((Math.abs(y - y0) / box.h) * N * 2));
+      for (let k = 1; k <= steps; k++)
+        touch(x0 + ((x - x0) * k) / steps, y0 + ((y - y0) * k) / steps, m.w / 2);
+    }
+  }
+  const width = (row: number): number => Math.max(0, (hi[row] as number) - (lo[row] as number));
+  let hull = N - 1;
+  for (let row = N - 1; row >= N / 2; row--) if (width(row) > width(hull)) hull = row;
+  if (width(hull) === 0) return { rim: 0.5, mid: 0.5, wide: 1 };
+  let rim = hull;
+  while (rim > N * 0.42 && width(rim - 1) >= width(hull) * 0.7) rim--;
+  return {
+    rim: Math.min(0.8, rim / N),
+    mid: ((lo[hull] as number) + width(hull) / 2 - box.x) / box.w,
+    wide: width(hull) / box.w,
+  };
 }
 
 /** The most boats that are ever drawn: a wildly large number of boats is cut off here. */
@@ -72,6 +125,7 @@ export class ShareView {
   private boats: Boat[] = [];
   private lumps: Lump[] = [];
   private sample: Living | null = null;
+  private seat: Seat = { rim: 0.5, mid: 0.5, wide: 1 };
   /** Rounds dealt by hand (sharing out), or boats filled by hand (measuring). */
   private dealt = 0;
   private dealing = false;
@@ -137,6 +191,8 @@ export class ShareView {
     m.rot = 0;
     m.belly = String(s.whole);
     this.shape();
+    const probe = new Living(this.drawing, this.frames);
+    this.seat = probe.box ? seatIn(probe.marks, probe.box) : { rim: 0.5, mid: 0.5, wide: 1 };
     const count = s.meaning === 'sharing' ? s.by : Math.min(MAX_BOATS, Math.max(this.answer, 1));
     this.size = this.slots(count).size;
     if (s.meaning === 'sharing') {
@@ -174,8 +230,10 @@ export class ShareView {
     const a = this.area;
     const perRow = count <= 6 ? Math.max(count, 1) : Math.ceil(count / 2);
     const rows = count <= 6 ? 1 : 2;
-    const cell = Math.min(168, a.w / perRow);
-    const size = Math.min(128, cell * 0.74);
+    // a few boats on the water are drawn larger, so that the fish in them are too
+    const roomy = rows === 1 && this.setupNow?.look !== 'cable';
+    const cell = Math.min(roomy ? 200 : 168, a.w / perRow);
+    const size = Math.min(roomy ? 152 : 128, cell * (roomy ? 0.78 : 0.74));
     const left = a.x + (a.w - cell * perRow) / 2;
     const top = a.y + (rows === 1 ? 430 : 368);
     return {
@@ -201,6 +259,25 @@ export class ShareView {
 
   // ---------- small movements ----------
 
+  /** Where the fish sit in a boat, on the page: the height of the rim, the middle of the hull and room for one. */
+  private rimOf(boat: Boat): { x: number; y: number; step: number } {
+    const b = boat.body;
+    const wide = Math.max(b.width * this.seat.wide * 0.96, this.size * 0.6);
+    return {
+      x: b.x + (this.seat.mid - 0.5) * b.width,
+      y: b.y - b.height * (1 - this.seat.rim),
+      step: wide / 5,
+    };
+  }
+
+  /**
+   * How many fish a boat with `n` on its label holds: exactly that many while they can be counted. More than
+   * that is left to the number: a boat with a dozen fish and a 24 on it would say something false.
+   */
+  private aboard(n: number): number {
+    return this.monster.kind === 'fish' && n <= FISH_ONE_BY_ONE ? Math.max(0, n) : 0;
+  }
+
   /** A load leaves the pile and lands in a boat. */
   private async fly(scope: Scope, boat: Boat, r: number, ms = 300): Promise<void> {
     const m = this.monster;
@@ -208,15 +285,18 @@ export class ShareView {
     // the pile would look like a pair of eyes, and nothing with a face is shared out
     const x0 = m.x + Math.max(-m.rx, Math.min(m.rx, (boat.x - m.x) * 0.5));
     const y0 = m.y + m.ry;
-    const lump: Lump = { x: x0, y: y0, r };
+    const lump: Lump = { x: x0, y: y0, r, n: boat.drops, rot: 0 };
     this.lumps.push(lump);
-    const x1 = boat.x;
-    const y1 = boat.y - boat.body.height - r * 0.4;
+    const fish = m.kind === 'fish';
+    const x1 = fish ? this.rimOf(boat).x : boat.x;
+    const y1 = fish ? this.rimOf(boat).y - r * 0.5 : boat.y - boat.body.height - r * 0.4;
     await scope.run(
       ms,
       (k) => {
         lump.x = x0 + (x1 - x0) * k;
         lump.y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 70;
+        // nose up as it leaps, nose down as it lands
+        lump.rot = -0.6 + k * 1.1;
       },
       ease.inOutQuad,
     );
@@ -332,6 +412,7 @@ export class ShareView {
             await this.fly(scope, b, 26);
             this.ink = Math.max(0, this.ink - each);
             this.shape();
+            b.drops = this.aboard(answer);
             await this.label(scope, b, String(answer));
           }),
         ),
@@ -343,6 +424,7 @@ export class ShareView {
         hooks.boat?.(i + 1);
         const boat = await this.sailIn(scope, i, shown, 200);
         await this.fly(scope, boat, 24, 200);
+        boat.drops = this.aboard(s.by);
         await Promise.all([
           this.label(scope, boat, String(s.by)),
           this.drain(scope, 1 - (i + 1) / shown, 120),
@@ -375,6 +457,7 @@ export class ShareView {
           const b = this.boats[i] as Boat;
           hooks.lump?.(i + 1);
           await this.fly(scope, b, tooBig ? 30 : 20, 200);
+          b.drops = this.aboard(typed);
           await Promise.all([
             this.label(scope, b, String(typed)),
             this.drain(scope, Math.max(0, 1 - (used * (i + 1)) / full), 110),
@@ -404,6 +487,7 @@ export class ShareView {
         const boat = await this.sailIn(scope, i, Math.max(shown, 1), 180);
         if (i < fit) {
           await this.fly(scope, boat, 24, 180);
+          boat.drops = this.aboard(s.by);
           await Promise.all([
             this.label(scope, boat, String(s.by)),
             this.drain(scope, 1 - (i + 1) / fit, 100),
@@ -494,25 +578,25 @@ export class ShareView {
     }
     if (this.ink > 0.001 && this.monster.alpha > 0) this.monster.draw(ctx);
     for (const b of this.boats) {
-      b.body.draw(ctx, pagePx);
       const top = b.body.y - b.body.height;
       const unit = s.unit ?? 1;
+      if (b.drops > 0 && this.monster.kind === 'fish') this.drawAboard(ctx, b, pagePx);
+      else b.body.draw(ctx, pagePx);
       if (b.drops > 0 && unit > 1 && s.meaning === 'sharing') {
         // stacks of ten or a hundred, side by side over the boat
         const each = Math.min(44, (this.size * 1.25) / b.drops);
         for (let i = 0; i < b.drops; i++)
           drawStack(ctx, b.body.x + (i - (b.drops - 1) / 2) * each, top - 6, each * 1.15, unit);
-      } else if (b.drops > 0) {
-        // the fish dealt so far, each one to be counted: five in a row, noses the same way
-        const perRow = 5;
-        for (let i = 0; i < b.drops; i++) {
-          const col = i % perRow;
-          const row = Math.floor(i / perRow);
-          const inRow = Math.min(perRow, b.drops - row * perRow);
-          drawFish(ctx, b.body.x + (col - (inRow - 1) / 2) * 28 + 2, top - 13 - row * 17, 7);
-        }
       }
-      if (b.label) this.tag(ctx, b.body.x, top - 30, b.label, b.labelK);
+      if (b.label) {
+        // over the boat, and over the fish where they stand higher than a low boat does
+        const { y, step } = this.rimOf(b);
+        const heads =
+          b.drops > 0 && this.monster.kind === 'fish'
+            ? y - step * (0.9 + 0.75 * Math.floor((b.drops - 1) / 5))
+            : top;
+        this.tag(ctx, b.body.x, Math.min(top, heads) - 30, b.label, b.labelK);
+      }
     }
     ctx.save();
     ctx.fillStyle = '#ffd75e';
@@ -520,7 +604,7 @@ export class ShareView {
     ctx.lineWidth = 2;
     for (const l of this.lumps) {
       if (this.monster.kind === 'fish') {
-        drawFish(ctx, l.x, l.y, l.r * 0.72);
+        drawFish(ctx, l.x, l.y, l.r * 0.72, l.n, 1, l.rot);
         continue;
       }
       ctx.beginPath();
@@ -529,6 +613,49 @@ export class ShareView {
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  /**
+   * A boat with fish in it. The sail is behind them and the hull in front, so they sit in the boat and look over
+   * its rim; whatever the player drew, most of every fish shows. Five in a row, noses the same way, to be counted.
+   */
+  private drawAboard(ctx: CanvasRenderingContext2D, b: Boat, pagePx: number): void {
+    const { x, y, step } = this.rimOf(b);
+    // the two halves of the boat meet on a whole pixel, so that no seam shows between them
+    const m = ctx.getTransform();
+    const cut = m.d ? (Math.round(m.d * y + m.f) - m.f) / m.d : y;
+    const half = (top: number, h: number): void => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(b.body.x - 1000, top, 2000, h);
+      ctx.clip();
+      b.body.draw(ctx, pagePx);
+      ctx.restore();
+    };
+    half(cut - 1000, 1000);
+    const r = step * 0.44;
+    const perRow = 5;
+    ctx.save();
+    ctx.globalAlpha *= b.body.alpha;
+    for (let row = Math.ceil(b.drops / perRow) - 1; row >= 0; row--) {
+      const inRow = Math.min(perRow, b.drops - row * perRow);
+      // from the right, so that no tail lies over a face
+      for (let i = inRow - 1; i >= 0; i--) {
+        const n = row * perRow + i;
+        const bob = isCalm() ? 0 : Math.sin(this.t / 260 + n * 1.9 + b.x) * r * 0.09;
+        drawFish(
+          ctx,
+          x + (i - (inRow - 1) / 2) * step + r * 0.2,
+          cut - r * (0.45 + row * 1.7) + bob,
+          r,
+          n,
+          1,
+          -0.1,
+        );
+      }
+    }
+    ctx.restore();
+    half(cut, 1000);
   }
 
   /** The water the boats lie on. */

@@ -229,6 +229,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 29 | The browser tests on CI run in Playwright's own image, so a slow package mirror no longer stops them (240). No change to the game. |
 | 30 | WebKit's tests are divided over four machines on CI (241). No change to the game. |
 | 31 | Fish go into the boats instead of pancakes, with their lines and clips (242); an idea for later is written down in [STATUS.md](STATUS.md). |
+| 32 | The fish are drawn anew and sit in the player's boat; a tub of ten no longer turns into a heap for a moment (243). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 
