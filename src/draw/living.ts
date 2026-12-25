@@ -108,6 +108,8 @@ export class Living {
    * place and its size are in the units of this drawing. They are drawn over its lines and under its eyes.
    */
   worn: Living[] = [];
+  /** True for what is worn: it keeps still on its wearer and moves only as she moves. */
+  held = false;
   /** A point on the page its eyes follow, or null to let them wander. */
   look: { x: number; y: number } | null = null;
   /** How much of it has been drawn, 0 to 1. Below 1 it is in the middle of drawing itself. */
@@ -262,7 +264,7 @@ export class Living {
     let sy = this.sy;
     let rot = this.rot;
     let lift = this.lift;
-    if (this.alive && this.drawn >= 1) {
+    if (this.alive && !this.held && this.drawn >= 1) {
       // a little life while standing still, different for each way of moving
       const t = this.t / 1000;
       if (this.asleep) sy *= 1 + 0.025 * Math.sin(t * 1.6);

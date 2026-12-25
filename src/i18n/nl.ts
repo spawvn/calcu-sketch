@@ -12,6 +12,7 @@ export const nl: Record<Key, string> = {
   'cover.soon': 'Die deur wordt nog geverfd. Probeer de andere!',
   'cover.adventure': 'Het avontuur',
   'cover.pages': 'Mijn tekeningen',
+  'pages.title': 'Mijn tekeningen',
   'pages.hello': 'Dit zijn jouw eigen tekeningen. Tik er een aan om verder te tekenen.',
   'pages.empty': 'Nog leeg! Tik op het plusje en teken wat je maar wilt.',
   'pages.empty.story':

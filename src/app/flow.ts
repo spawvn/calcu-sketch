@@ -301,8 +301,11 @@ whenPageFinished((id) => {
   got.yawn = countPage();
 });
 
-/** "Turn the page": the page in hand is finished. Also the arrow on a finished page. */
-export function afterPage(id: string): void {
+/**
+ * "Turn the page": the page in hand is finished. Also the arrow on a finished page. `home` is the place of the
+ * journey the page was reached from, when it is a page of another group: that place is where the player is.
+ */
+export function afterPage(id: string, home?: string): void {
   const climbedTo = tower.peek()?.height ?? 0;
   const events = endPage();
   const got = earned?.page === id ? earned : null;
@@ -336,7 +339,7 @@ export function afterPage(id: string): void {
   const place = placeOfPage(id);
   if (place) {
     // a page of the maths journey: back to its place, where the next page has opened
-    go({ name: 'place', id: place.id, done: id });
+    go({ name: 'place', id: home ?? place.id, done: id });
     return;
   }
   if (id === 'c5boss') {
@@ -354,9 +357,9 @@ export function afterPage(id: string): void {
 }
 
 /** Leaving a page halfway: it waits on the map. */
-export function leaveToMap(from?: string): void {
+export function leaveToMap(from?: string, home?: string): void {
   const place = from ? placeOfPage(from) : null;
-  if (place) go({ name: 'place', id: place.id });
+  if (place) go({ name: 'place', id: home ?? place.id });
   else if (from === 'mini') go({ name: 'pages' });
   else if (isWorkshopPage(from)) go({ name: 'workshop' });
   else if (from === 'daily' || from === 'tower' || (from && CHAPTER_6_PAGES.includes(from)))

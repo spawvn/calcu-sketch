@@ -3,17 +3,18 @@
  * pages of a place. Menus over a blank page, like the back of the sketchbook.
  */
 
+import { useState } from 'preact/hooks';
 import { openPlaces, pickGroup } from '../app/flow';
-import { journey, openTrip } from '../app/game';
+import { journey, openTrip, tripUnderWay } from '../app/game';
 import { go } from '../app/nav';
 import { layout } from '../app/state';
-import { lineOf, placesOf } from '../content/journeys';
+import { lineOf, placeOfPage, placesOf } from '../content/journeys';
 import { GROUPS, pageOpen, pagesDone, placeStatus, starsOf } from '../core/journey';
 import type { PageDef } from '../core/pages';
 import { type Key, t } from '../i18n';
 import { CHAPTER_COLOUR } from '../scenes/art/polder';
+import { BackButton } from './BackButton';
 import { SkButton } from './Button';
-import { Icon } from './Icons';
 import { Bubble, Stip } from './Stip';
 
 /** The sign of a line of the program, and the colour of its tile. */
@@ -96,7 +97,7 @@ function Side({
 }: {
   line: string;
   testid: string;
-  children: preact.ComponentChildren;
+  children?: preact.ComponentChildren;
 }) {
   const l = layout.value;
   const p = l.panel;
@@ -137,11 +138,9 @@ const pageBox = () => {
 /** Which group of school? Asked once, and to be changed whenever the player likes. */
 export function GroupPicker({ back }: { back: 'journey' | 'parent' | null }) {
   const l = layout.value;
-  const land = l.orientation === 'landscape';
   const now = journey.value;
   const w = Math.min(l.page.w - 60, 560);
   const h = Math.min(150, (l.page.h - 130) / 3 - 20);
-  const side = land ? Math.min(l.panel.w - 40, 240) : 150;
   return (
     <>
       <div class="abs back-pages" data-testid="group-picker" style={{ ...pageBox(), gap: '20px' }}>
@@ -173,20 +172,12 @@ export function GroupPicker({ back }: { back: 'journey' | 'parent' | null }) {
           </SkButton>
         ))}
       </div>
-      <Side line={t(now.chosen ? 'group.line.switch' : 'group.line')} testid="group-line">
-        <SkButton
-          w={side}
-          h={72}
-          seed={12}
-          label={t('common.back')}
-          testid="back"
-          onPress={() =>
-            go(back === 'parent' ? { name: 'parent' } : back ? { name: 'journey' } : { name: 'cover' })
-          }
-        >
-          <Icon name="back" size={44} />
-        </SkButton>
-      </Side>
+      <Side line={t(now.chosen ? 'group.line.switch' : 'group.line')} testid="group-line" />
+      <BackButton
+        onPress={() =>
+          go(back === 'parent' ? { name: 'parent' } : back ? { name: 'journey' } : { name: 'cover' })
+        }
+      />
     </>
   );
 }
@@ -267,23 +258,16 @@ export function Journey() {
         >
           <span class="btn-small">{t('journey.switch')}</span>
         </SkButton>
-        <SkButton
-          w={side}
-          h={72}
-          seed={12}
-          label={t('common.back')}
-          testid="back"
-          onPress={() => go({ name: 'cover' })}
-        >
-          <Icon name="back" size={44} />
-        </SkButton>
       </Side>
+      <BackButton onPress={() => go({ name: 'cover' })} />
     </>
   );
 }
 
 /** The pages of a place. They open one after another; a finished page shows its stars and can be done again. */
 export function Place({ id, done }: { id: string; done?: string }) {
+  /** The page the player asked for while another lies half painted: Stip's question is about this one. */
+  const [wanted, setWanted] = useState<string | null>(null);
   const l = layout.value;
   const land = l.orientation === 'landscape';
   const state = journey.value;
@@ -308,6 +292,31 @@ export function Place({ id, done }: { id: string; done?: string }) {
   const side = land ? Math.min(l.panel.w - 40, 240) : 170;
   const titles = pageTitles(place.pages);
   const nextKey: Key = carry ? 'place.carry' : nextNo === 1 ? 'place.first' : 'place.next';
+  // A journey has one page in hand. Beginning another while that one is half painted would put it back to its
+  // start without a word, so Stip asks first: nothing a player has done is lost by a slip of the finger.
+  const half = tripUnderWay();
+  const asking = half && wanted && wanted !== half.id ? wanted : null;
+  const begin = (page: string) => {
+    if (half && half.id !== page) setWanted(page);
+    else go({ name: 'play', page });
+  };
+  // Its name as its own place shows it, and where that is when it is not here: two places can each have a page
+  // of the same name. The page may even be one of another group, since the group can be changed at any time.
+  const halfPlace = half ? placeOfPage(half.id) : null;
+  const sure = (): string => {
+    if (!half) return '';
+    const i = halfPlace ? halfPlace.pages.findIndex((p) => p.id === half.id) : -1;
+    const what = (halfPlace && pageTitles(halfPlace.pages)[i]) ?? pageTitle(half);
+    if (!halfPlace || halfPlace.id === place.id) return t('place.sure', { what });
+    const where = t('place.title', { line: t(`line.${lineOf(halfPlace)}` as Key), n: halfPlace.group });
+    return t('place.sure.far', { what, where });
+  };
+  // a page of another group is not on any place of this journey: after it the player comes back to this place
+  const carryOn = () => {
+    if (!half) return;
+    const away = halfPlace && halfPlace.group !== state.group;
+    go({ name: 'play', page: half.id, ...(away ? { home: place.id } : {}) });
+  };
   return (
     <>
       <div
@@ -336,7 +345,7 @@ export function Place({ id, done }: { id: string; done?: string }) {
                 disabled={!can}
                 label={t(can ? 'place.page' : 'place.locked', { n: i + 1, what: title })}
                 testid={`page-${p.id}`}
-                onPress={() => go({ name: 'play', page: p.id })}
+                onPress={() => begin(p.id)}
               >
                 <span class="back-tile trip-page" data-open={can} data-done={!!mark}>
                   <span
@@ -362,31 +371,48 @@ export function Place({ id, done }: { id: string; done?: string }) {
           })}
         </div>
       </div>
-      <Side line={line} testid="place-line">
-        {next && (
-          <SkButton
-            w={side}
-            h={72}
-            seed={18}
-            fill="#8fdc78"
-            label={t(nextKey, { n: nextNo })}
-            testid="place-next"
-            onPress={() => go({ name: 'play', page: next })}
-          >
-            <span class="btn-small">{t(nextKey, { n: nextNo })}</span>
-          </SkButton>
+      <Side line={asking ? sure() : line} testid="place-line">
+        {asking && half ? (
+          <>
+            <SkButton
+              w={side}
+              h={72}
+              seed={18}
+              fill="#8fdc78"
+              label={t('place.sure.carry')}
+              testid="place-sure-carry"
+              onPress={carryOn}
+            >
+              <span class="btn-small">{t('place.sure.carry')}</span>
+            </SkButton>
+            <SkButton
+              w={side}
+              h={64}
+              seed={19}
+              label={t('place.sure.begin')}
+              testid="place-sure-begin"
+              onPress={() => go({ name: 'play', page: asking })}
+            >
+              <span class="btn-small">{t('place.sure.begin')}</span>
+            </SkButton>
+          </>
+        ) : (
+          next && (
+            <SkButton
+              w={side}
+              h={72}
+              seed={18}
+              fill="#8fdc78"
+              label={t(nextKey, { n: nextNo })}
+              testid="place-next"
+              onPress={() => begin(next)}
+            >
+              <span class="btn-small">{t(nextKey, { n: nextNo })}</span>
+            </SkButton>
+          )
         )}
-        <SkButton
-          w={side}
-          h={64}
-          seed={12}
-          label={t('common.back')}
-          testid="back"
-          onPress={() => go({ name: 'journey' })}
-        >
-          <Icon name="back" size={40} />
-        </SkButton>
       </Side>
+      <BackButton onPress={() => go({ name: 'journey' })} />
     </>
   );
 }

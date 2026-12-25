@@ -73,11 +73,11 @@ export function App({ stage }: { stage: Stage }) {
           scene={sh.scene as PlayScene}
           onLeave={() => {
             // the arrow on a finished page is "turn the page": what comes after a page must not hang on one button
-            if (session.peek()?.finished) return afterPage(s.page);
+            if (session.peek()?.finished) return afterPage(s.page, s.home);
             leavePage();
-            leaveToMap(s.page);
+            leaveToMap(s.page, s.home);
           }}
-          onDone={() => afterPage(s.page)}
+          onDone={() => afterPage(s.page, s.home)}
           nextLabel={
             s.page === 'mini'
               ? 'play.back'

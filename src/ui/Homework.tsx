@@ -13,6 +13,7 @@ import type { Rect } from '../core/layout';
 import { type Key, type Params, t } from '../i18n';
 import { sfx } from '../platform/audio';
 import { type HomeworkScene, HW_LEFT, HW_TOP, HW_WIDTH, rowHeight } from '../scenes/homework';
+import { BackButton } from './BackButton';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Numpad } from './Numpad';
@@ -137,19 +138,7 @@ function Sheet({ h, scene }: { h: Homework; scene: HomeworkScene }) {
 
   return (
     <>
-      <div class="abs" style={{ left: `${l.page.x + 8}px`, top: `${l.page.y + 8}px` }}>
-        <SkButton
-          w={50}
-          h={50}
-          seed={9}
-          r={12}
-          label={t('common.back')}
-          testid="back"
-          onPress={() => go({ name: 'back' })}
-        >
-          <Icon name="back" size={28} />
-        </SkButton>
-      </div>
+      <BackButton onPress={() => go({ name: 'back' })} />
 
       <div
         class="abs hw-head"

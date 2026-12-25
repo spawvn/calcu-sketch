@@ -58,6 +58,8 @@ interface Hooks {
     learner: { value: { focusTables: number[]; pages: number; facts: Record<string, unknown> } };
     session: { value: unknown };
     tower: { value: { height: number; drops: number; ended: boolean } | null };
+    /** The maths journey: the group in hand, and the pages that were painted to the end. */
+    journey: { value: { group: number; done: Record<string, unknown> } };
   };
   /** Stip's homework: the sheet in hand. */
   homework: {

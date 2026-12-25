@@ -40,6 +40,7 @@ export function livingOf(d: Drawing, cache: FrameCache): Living {
   wearer.worn = COW_SPOTS.map((at) => {
     const spot = new Living(d, cache);
     spot.turn = at.turn;
+    spot.held = true;
     spot.size = at.size;
     spot.x = at.x;
     // a drawing that lies flat is placed by the middle of the bottom of the square it fits in
@@ -67,6 +68,9 @@ export function pictureOf(d: Drawing, width: number, height: number): HTMLCanvas
     wearer.size = Math.max(b.w, b.h) * scale;
     wearer.x = width / 2;
     wearer.y = (height + b.h * scale) / 2;
+    // the spots are made many times smaller here: a thin line must not fall between the dots
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     wearer.draw(ctx, 1);
   }
   cache.clear();

@@ -85,20 +85,28 @@ test.describe('the back pages', () => {
     expect(cast[cow]?.worn).toEqual(['c1.spot', 'c1.spot', 'c1.spot']);
     expect(cast[cow]?.flat).toBe(true);
     for (const [i, m] of cast.entries()) if (i !== cow) expect(m.worn, m.id).toEqual([]);
-    // a poke: she hops like any other, spots and all
-    await page.evaluate((cow) => {
-      const s = window.__cs.showing.value?.scene as unknown as { pokeAt(i: number): void };
-      s.pokeAt(cow);
-    }, cow);
+    // a poke: she hops like any other, spots and all. The hop is short, so it is watched from the poke on.
+    const lifted = await page.evaluate(
+      (cow) =>
+        new Promise<number>((done) => {
+          const s = window.__cs.showing.value?.scene as unknown as {
+            members: Member[];
+            pokeAt(i: number): void;
+          };
+          const began = performance.now();
+          let top = 0;
+          s.pokeAt(cow);
+          const look = () => {
+            top = Math.max(top, s.members[cow]?.l.lift ?? 0);
+            if (top > 0 || performance.now() - began > 4000) done(top);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+      cow,
+    );
+    expect(lifted).toBeGreaterThan(0);
     await expect(page.getByTestId('club-line')).toContainText('Hup');
-    await expect
-      .poll(() =>
-        page.evaluate((cow) => {
-          const s = window.__cs.showing.value?.scene as unknown as { members: Member[] };
-          return s.members[cow]?.l.lift ?? 0;
-        }, cow),
-      )
-      .toBeGreaterThan(0);
     await page.waitForTimeout(900);
     expect(errors).toEqual([]);
   });

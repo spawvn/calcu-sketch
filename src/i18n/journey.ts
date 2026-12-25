@@ -33,6 +33,12 @@ export const journeyEn = {
   'place.next': 'Next page',
   'place.first': 'Start with page 1',
   'place.carry': 'On with page {n}',
+  'place.sure':
+    'Wait! "{what}" is only half painted. If you begin another page now, that one starts at the beginning again later.',
+  'place.sure.far':
+    'Wait! "{what}" of {where} is only half painted. If you begin another page now, that one starts at the beginning again later.',
+  'place.sure.carry': 'Finish that one first',
+  'place.sure.begin': 'Begin this one anyway',
   'place.test': 'Everything mixed',
   'place.page': 'Page {n}: {what}',
   'place.locked': 'Page {n}, still closed',
@@ -148,6 +154,12 @@ export const journeyNl: Record<keyof typeof journeyEn, string> = {
   'place.next': 'Volgende bladzijde',
   'place.first': 'Begin bij bladzijde 1',
   'place.carry': 'Verder met bladzijde {n}',
+  'place.sure':
+    'Wacht even! "{what}" is nog maar half geverfd. Begin je nu een andere bladzijde, dan begint die straks weer bij het begin.',
+  'place.sure.far':
+    'Wacht even! "{what}" van {where} is nog maar half geverfd. Begin je nu een andere bladzijde, dan begint die straks weer bij het begin.',
+  'place.sure.carry': 'Eerst die afmaken',
+  'place.sure.begin': 'Toch deze beginnen',
   'place.test': 'Alles door elkaar',
   'place.page': 'Bladzijde {n}: {what}',
   'place.locked': 'Bladzijde {n}, nog dicht',

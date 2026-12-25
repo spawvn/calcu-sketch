@@ -48,8 +48,8 @@ test.describe('what a finger does and does not mean', () => {
     // machine is still inside it.
     await page.evaluate(() => window.__cs.setEchoMs(8000));
 
-    // The first tap opens the back of the sketchbook. The second lands on the same spot, where the new screen
-    // has a button: it is dropped.
+    // The first tap opens the wall of drawings. A second touch at the same spot is the echo of the first:
+    // whichever button of the new screen it is given to, here the way back, it is dropped.
     const box = await page.getByTestId('door-pages').boundingBox();
     if (!box) throw new Error('no door');
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];

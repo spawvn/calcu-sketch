@@ -728,6 +728,7 @@ button:disabled {
 }
 
 /* The line above the drawings made for the adventure: across the whole wall. */
+/* the name of the wall, at its top: the arrow back stands in the corner beside it */
 .pages-head {
   grid-column: 1 / -1;
   margin-top: 14px;
@@ -837,12 +838,6 @@ button:disabled {
   border-radius: 12px;
   -webkit-user-select: text;
   user-select: text;
-}
-
-.parent h1 {
-  margin: 0 0 6px;
-  font-size: 34px;
-  line-height: 1.1;
 }
 
 .parent h2 {
@@ -1216,12 +1211,34 @@ button:disabled {
   gap: 10px;
 }
 
+/* A heading is centred on its page. In a narrow window it is put on two lines before it would reach the arrow
+   back, which stands in the top left corner. */
 .back-head {
+  max-width: calc(100% - 136px);
   margin: 0 0 4px;
   font-family: var(--font-num);
   font-weight: 700;
   font-size: 30px;
   color: var(--ink);
+  text-align: center;
+}
+
+/* The head of a page that scrolls: the arrow back stands in this row, and the page begins under its line. */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 60px;
+  border-bottom: 2px dashed rgba(34, 29, 43, 0.25);
+}
+
+.page-head .back-head {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .back-tile {

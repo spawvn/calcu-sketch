@@ -54,8 +54,7 @@ import { ANY_VOICE, DEVICE_VOICE, listVoices, speak, type VoiceInfo } from '../p
 import type { SnapshotNote } from '../platform/storage';
 import { playClips, recorded, voiceStored } from '../platform/voice';
 import { lastSpeed, type SpeedResult, type SpeedScene } from '../scenes/speed';
-import { SkButton } from './Button';
-import { Icon } from './Icons';
+import { BackButton, HEAD_H, PageHead } from './BackButton';
 import { Progress } from './Progress';
 import { Bubble, Stip } from './Stip';
 
@@ -162,13 +161,13 @@ export function Parent({ stage }: { stage: Stage }) {
         data-testid="parent"
         style={{
           left: `${l.page.x}px`,
-          top: `${l.page.y}px`,
+          top: `${l.page.y + HEAD_H}px`,
           width: `${l.page.w}px`,
-          height: `${l.page.h}px`,
-          padding: `${22 * l.scale + 6}px ${34 * l.scale + 8}px`,
+          height: `${l.page.h - HEAD_H}px`,
+          padding: `${10 * l.scale + 6}px ${34 * l.scale + 8}px ${22 * l.scale + 6}px`,
+          borderRadius: '0 0 12px 12px',
         }}
       >
-        <h1 class="num">{t('parent.title')}</h1>
         {dataTooNew.value && <p class="warn">{t('parent.about.toonew')}</p>}
         {writeFailed.value && <p class="warn">{t('parent.about.failed')}</p>}
         {backupDue.value && (
@@ -827,18 +826,9 @@ export function Parent({ stage }: { stage: Stage }) {
           h={land ? 130 : 120}
           text={t('parent.stip')}
         />
-        <SkButton
-          w={land ? Math.min(p.w - 40, 240) : 150}
-          h={72}
-          seed={12}
-          label={t('common.back')}
-          testid="back"
-          disabled={busy}
-          onPress={() => go(firstScreen())}
-        >
-          <Icon name="back" size={44} />
-        </SkButton>
       </div>
+      <PageHead title={t('parent.title')} />
+      <BackButton disabled={busy} onPress={() => go(firstScreen())} />
     </>
   );
 }
@@ -850,33 +840,26 @@ export function SpeedPanel({ scene }: { scene: SpeedScene }) {
   const land = l.orientation === 'landscape';
   const res = scene.result.value;
   return (
-    <div
-      class="abs cover-panel"
-      style={{
-        left: `${p.x}px`,
-        top: `${p.y}px`,
-        width: `${p.w}px`,
-        height: `${p.h}px`,
-        flexDirection: land ? 'column' : 'row',
-      }}
-    >
-      <Stip size={land ? 130 : 110} />
-      <Bubble
-        w={land ? Math.min(p.w - 20, 380) : Math.min(p.w - 330, 400)}
-        h={land ? 240 : 124}
-        text={res ? speedLine(res) : t('parent.speed.running', { s: scene.left.value })}
-        testid="speed-line"
-      />
-      <SkButton
-        w={land ? Math.min(p.w - 40, 240) : 150}
-        h={72}
-        seed={12}
-        label={t('common.back')}
-        testid="back"
-        onPress={() => go({ name: 'parent' })}
+    <>
+      <div
+        class="abs cover-panel"
+        style={{
+          left: `${p.x}px`,
+          top: `${p.y}px`,
+          width: `${p.w}px`,
+          height: `${p.h}px`,
+          flexDirection: land ? 'column' : 'row',
+        }}
       >
-        <Icon name="back" size={44} />
-      </SkButton>
-    </div>
+        <Stip size={land ? 130 : 110} />
+        <Bubble
+          w={land ? Math.min(p.w - 20, 380) : Math.min(p.w - 330, 400)}
+          h={land ? 240 : 124}
+          text={res ? speedLine(res) : t('parent.speed.running', { s: scene.left.value })}
+          testid="speed-line"
+        />
+      </div>
+      <BackButton onPress={() => go({ name: 'parent' })} />
+    </>
   );
 }

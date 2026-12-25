@@ -19,6 +19,7 @@ import { layout } from '../app/state';
 import { CHAPTER_6_PAGES } from '../core/story';
 import { type Key, t } from '../i18n';
 import { type ClubScene, TRICKS } from '../scenes/club';
+import { BackButton } from './BackButton';
 import { SkButton } from './Button';
 import { Icon, type IconName } from './Icons';
 import { Bubble, Stip } from './Stip';
@@ -267,22 +268,13 @@ export function Back({ news }: { news?: BackNews }) {
           text={backLine(news, dailyOn && !dailyDone)}
           testid="back-line"
         />
-        <SkButton
-          w={land ? Math.min(p.w - 40, 240) : 150}
-          h={72}
-          seed={12}
-          label={t('common.back')}
-          testid="back"
-          onPress={() => go({ name: 'cover' })}
-        >
-          <Icon name="back" size={44} />
-        </SkButton>
       </div>
+      <BackButton onPress={() => go({ name: 'cover' })} />
     </>
   );
 }
 
-/** Beside the Creature Club: what to do, the trick that was just done, and the way back. */
+/** Beside the Creature Club: what to do and the trick that was just done. The way back is the arrow on the page. */
 export function Club({ scene }: { scene: ClubScene }) {
   const l = layout.value;
   const p = l.panel;
@@ -293,33 +285,26 @@ export function Club({ scene }: { scene: ClubScene }) {
     ? t('club.did', { trick: t(`trick.${last}` as Key) })
     : t(known >= TRICKS.length ? 'club.hello.all' : 'club.hello', { k: known, n: TRICKS.length });
   return (
-    <div
-      class="abs cover-panel"
-      style={{
-        left: `${p.x}px`,
-        top: `${p.y}px`,
-        width: `${p.w}px`,
-        height: `${p.h}px`,
-        flexDirection: land ? 'column' : 'row',
-      }}
-    >
-      <Stip size={land ? 130 : 110} />
-      <Bubble
-        w={land ? Math.min(p.w - 20, 380) : Math.min(p.w - 330, 400)}
-        h={land ? 200 : 124}
-        text={line}
-        testid="club-line"
-      />
-      <SkButton
-        w={land ? Math.min(p.w - 40, 240) : 150}
-        h={72}
-        seed={12}
-        label={t('common.back')}
-        testid="back"
-        onPress={() => go({ name: 'back' })}
+    <>
+      <div
+        class="abs cover-panel"
+        style={{
+          left: `${p.x}px`,
+          top: `${p.y}px`,
+          width: `${p.w}px`,
+          height: `${p.h}px`,
+          flexDirection: land ? 'column' : 'row',
+        }}
       >
-        <Icon name="back" size={44} />
-      </SkButton>
-    </div>
+        <Stip size={land ? 130 : 110} />
+        <Bubble
+          w={land ? Math.min(p.w - 20, 380) : Math.min(p.w - 330, 400)}
+          h={land ? 200 : 124}
+          text={line}
+          testid="club-line"
+        />
+      </div>
+      <BackButton onPress={() => go({ name: 'back' })} />
+    </>
   );
 }

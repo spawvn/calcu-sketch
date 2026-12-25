@@ -11,6 +11,7 @@ export const en = {
   'cover.soon': 'That door is still being painted. Try the other one!',
   'cover.adventure': 'The adventure',
   'cover.pages': 'My drawings',
+  'pages.title': 'My drawings',
   'pages.hello': 'These are your own drawings. Tap one to draw some more.',
   'pages.empty': 'Still empty! Tap the plus and draw anything you like.',
   'pages.empty.story': 'Tap the plus and draw anything you like. Or tap a drawing and make it again.',

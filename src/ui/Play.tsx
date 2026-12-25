@@ -9,6 +9,7 @@ import type { StepView } from '../core/session';
 import { hasBox, readFrac } from '../core/skills/num';
 import { type Key, t } from '../i18n';
 import { type PlayScene, typedText } from '../scenes/play';
+import { BACK_INSET, BACK_SIZE, BackButton } from './BackButton';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Numpad } from './Numpad';
@@ -330,7 +331,7 @@ export function Play({
       sum.style.fontSize = `${Math.floor((parseFloat(getComputedStyle(sum).fontSize) * room) / wide)}px`;
   });
   // the row of stars starts clear of the button for leaving, which does not shrink with the page, and ends on the page
-  const rowLeft = Math.max(78 * l.scale, 64);
+  const rowLeft = Math.max(78 * l.scale, BACK_INSET + BACK_SIZE + 8);
   const rowWidth = (PAGE_W - 14) * l.scale - rowLeft;
   const starSize = Math.max(14, Math.min(34, (rowWidth + 3) / Math.max(1, dabs.planned) - 3));
 
@@ -363,11 +364,7 @@ export function Play({
           <Star key={i} n={i} size={starSize} filled={dabs.filled - i} />
         ))}
       </div>
-      <div class="abs" style={{ left: `${l.page.x + 8}px`, top: `${l.page.y + 8}px` }}>
-        <SkButton w={50} h={50} seed={9} r={12} label={t('play.leave')} testid="play-leave" onPress={onLeave}>
-          <Icon name="back" size={28} />
-        </SkButton>
-      </div>
+      <BackButton label={t('play.leave')} testid="play-leave" onPress={onLeave} />
 
       <div class="abs play-talk" style={px(l.bubble)}>
         <button

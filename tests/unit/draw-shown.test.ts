@@ -5,11 +5,12 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { PAGE_DRAWINGS } from '../../src/app/flow';
 import { COW_BODY, COW_HEAD, COW_SPOTS, cow, doodleFor, standIn } from '../../src/draw/doodles';
-import { FrameCache } from '../../src/draw/living';
+import { FrameCache, type Living } from '../../src/draw/living';
 import { bounds, type Drawing, newDrawing } from '../../src/draw/model';
 import { isWorn, livingOf, roomFor } from '../../src/draw/shown';
 import { en } from '../../src/i18n/en';
 import { nl } from '../../src/i18n/nl';
+import { ClubScene } from '../../src/scenes/club';
 
 function drawn(id: string, kind: Drawing['kind'] = 'prop'): Drawing {
   const d = newDrawing(id, kind, 1);
@@ -49,9 +50,47 @@ describe('a drawing shown on its own', () => {
       expect(w.x).toBe(at.x);
       expect(w.y - w.size / 2).toBe(at.y);
       expect(w.worn).toHaveLength(0);
+      // it keeps still on her: it has no little motion of its own to drift off her side with
+      expect(w.held).toBe(true);
     }
+    expect(wearer.held).toBe(false);
     // the drawing itself is not touched
     expect(spot.marks).toEqual(drawn('c1.spot').marks);
+  });
+
+  it('in the club the cow gets more room than the others, and in a full club no more than her place in the row', () => {
+    const others = [
+      'c1.boat',
+      'c2.bench',
+      'c2.fish',
+      'c3.kite',
+      'c3.balloon',
+      'c4.cheese',
+      'c4.cake',
+      'c5.key',
+    ];
+    const cast = (n: number): Drawing[] => [
+      drawn('hero', 'hero'),
+      drawn('helper', 'helper'),
+      drawn('c1.spot'),
+      ...Array.from({ length: n - 3 }, (_, i) => drawn(others[i % others.length] as string)),
+    ];
+    for (const n of [3, 5, 10, 11, 12, 18, 24]) {
+      const club = new ClubScene(cast(n), 1);
+      const cowAt = club.members.findIndex((m) => m.l.drawing.id === 'builtin-cow');
+      const cowIs = club.members[cowAt]?.l as Living;
+      const plain = club.members.find((m) => m.l.worn.length === 0 && m.l.drawing.kind === 'prop')?.l;
+      const next = club.members[cowAt + 1]?.l;
+      // never smaller than a plain drawing beside her
+      if (plain) expect(cowIs.size, `${n}`).toBeGreaterThanOrEqual(plain.size);
+      if (n <= 10)
+        expect(cowIs.size, `${n}`).toBeCloseTo((plain?.size ?? 150) * roomFor({ id: 'c1.spot' }), 5);
+      // and she and her neighbour in the row overlap by no more than a sliver
+      if (next && next.y === cowIs.y) {
+        const apart = next.x - cowIs.x;
+        expect((cowIs.width + next.width) / 2 - apart, `${n}`).toBeLessThan(apart * 0.12);
+      }
+    }
   });
 
   it('every other drawing comes to life as itself', () => {
