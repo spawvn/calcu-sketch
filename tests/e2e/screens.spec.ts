@@ -202,7 +202,8 @@ test.describe('what a screen shows about itself', () => {
     // a written name is wide: it may use the width it has
     await openStudio(page, 'name', 'name');
     await page.getByTestId('clear').dispatchEvent('pointerdown');
-    await page.waitForTimeout(900);
+    // held until the page is empty, however long a slow machine takes over it
+    await expect.poll(async () => (await drawingState(page)).visible).toBe(0);
     await page.getByTestId('clear').dispatchEvent('pointerup');
     await mouseStroke(page, [
       [150, 480],

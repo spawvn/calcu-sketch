@@ -227,6 +227,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 27 | One way back: the arrow in the top left corner of the page on every screen; a question before a half-painted page of a journey is begun again (237, 238). |
 | 28 | A new game starts with the music on; a game already begun keeps its setting (239). |
 | 29 | The browser tests on CI run in Playwright's own image, so a slow package mirror no longer stops them (240). No change to the game. |
+| 30 | WebKit's tests are divided over four machines on CI (241). No change to the game. |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 
