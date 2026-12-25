@@ -929,23 +929,25 @@ function outsideOf(ring: readonly Pt[], cx: number, cy: number, rx: number, ry: 
 }
 
 /** The cow's body: a box with round corners, and where it stands. Her spots are laid on it (COW_SPOTS). */
-export const COW_BODY = { x: 262, y: 338, w: 566, h: 322, r: 104 };
+export const COW_BODY = { x: 230, y: 338, w: 566, h: 322, r: 104 };
 /** Her head, in front of a corner of her body. */
-export const COW_HEAD = { x: 268, y: 330, rx: 76, ry: 92 };
+export const COW_HEAD = { x: 790, y: 330, rx: 76, ry: 92 };
 
 /**
  * Where a cow wears her spots: the middle of each, its longest side and how it is turned, in the units of the
  * cow below. They keep clear of her head and of each other.
  */
 export const COW_SPOTS: readonly { x: number; y: number; size: number; turn: number }[] = [
-  { x: 470, y: 528, size: 168, turn: 0.5 },
-  { x: 636, y: 440, size: 150, turn: -0.9 },
-  { x: 722, y: 574, size: 118, turn: 2.2 },
+  { x: 588, y: 528, size: 168, turn: 0.5 },
+  { x: 422, y: 440, size: 150, turn: -0.9 },
+  { x: 336, y: 574, size: 118, turn: 2.2 },
 ];
 
 /**
  * A cow who has no spots yet: white, her face turned to us, as the cows on their own page are. She is what a
- * cow's spot is shown on wherever it would otherwise stand alone (src/draw/shown.ts).
+ * cow's spot is shown on wherever it would otherwise stand alone (src/draw/shown.ts). Her head is on the right:
+ * a living drawing is taken to look to the right as it was drawn, and is turned over to walk to the left, so a
+ * cow with her head on the left would walk tail first.
  */
 export function cow(seed: number | string = 'cow'): Doodle {
   const rng = createRng(seed);
@@ -963,12 +965,12 @@ export function cow(seed: number | string = 'cow'): Doodle {
     ];
   });
   const tail: Pt[] = [
-    [b.x + b.w - 6, b.y + 74],
-    [b.x + b.w + 52, b.y + 92],
-    [b.x + b.w + 66, b.y + 150],
-    [b.x + b.w + 46, b.y + 214],
+    [b.x + 6, b.y + 74],
+    [b.x - 52, b.y + 92],
+    [b.x - 66, b.y + 150],
+    [b.x - 46, b.y + 214],
   ];
-  const tuft = blobRing(rng, b.x + b.w + 44, b.y + 232, 17, 22, 0.08);
+  const tuft = blobRing(rng, b.x - 44, b.y + 232, 17, 22, 0.08);
   const head = ellipsePts(h.x, h.y, h.rx, h.ry, 26);
   const ears = [-1, 1].map((side) => tiltedEllipse(h.x + side * 84, h.y - 50, 40, 21, side * 0.45));
   const snout = ellipsePts(h.x, h.y + 50, 52, 33, 20);

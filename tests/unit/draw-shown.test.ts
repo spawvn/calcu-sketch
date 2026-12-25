@@ -88,9 +88,17 @@ describe('a drawing shown on its own', () => {
     const box = bounds({ marks: d.marks });
     expect(box).not.toBeNull();
     if (!box) return;
-    // her legs reach below her body and her head stands out on the left
+    // her legs reach below her body, and her head stands out in front
     expect(box.y + box.h).toBeGreaterThan(COW_BODY.y + COW_BODY.h + 80);
-    expect(box.x).toBeLessThan(COW_BODY.x - 40);
+    expect(box.x + box.w).toBeGreaterThan(COW_BODY.x + COW_BODY.w + 40);
+  });
+
+  it('the cow looks to the right, the way a living drawing is taken to face: she walks head first', () => {
+    expect(COW_HEAD.x).toBeGreaterThan(COW_BODY.x + COW_BODY.w * 0.9);
+    // and she stands in the middle of her page, tail and ears counted
+    const box = bounds({ marks: cow().marks });
+    if (!box) throw new Error('a cow with no marks');
+    expect(Math.abs(box.x + box.w / 2 - 500)).toBeLessThan(60);
   });
 
   it('every drawing the adventure asks for has a title in both languages', () => {
