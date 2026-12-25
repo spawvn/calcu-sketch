@@ -22,6 +22,8 @@ export type IconName =
   | 'roll'
   | 'life'
   | 'gear'
+  | 'note'
+  | 'noteOff'
   | 'monster'
   | 'tower'
   | 'sheet';
@@ -152,6 +154,25 @@ const paths: Record<IconName, ComponentChildren> = {
         fill="#fffdf6"
       />
       <circle cx="24" cy="24" r="6" />
+    </>
+  ),
+  note: (
+    <>
+      <path d="M17 35V13l21-5v22" />
+      <path d="M17 21l21-5" />
+      <ellipse cx="12" cy="36" rx="5.5" ry="4.5" fill={INK} />
+      <ellipse cx="33" cy="31" rx="5.5" ry="4.5" fill={INK} />
+    </>
+  ),
+  noteOff: (
+    <>
+      <g opacity="0.45">
+        <path d="M17 35V13l21-5v22" />
+        <path d="M17 21l21-5" />
+        <ellipse cx="12" cy="36" rx="5.5" ry="4.5" fill={INK} />
+        <ellipse cx="33" cy="31" rx="5.5" ry="4.5" fill={INK} />
+      </g>
+      <path d="M8 7l32 34" stroke="#ff6a3d" stroke-width="4.6" />
     </>
   ),
   life: (

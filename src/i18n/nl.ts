@@ -62,6 +62,7 @@ export const nl: Record<Key, string> = {
   'install.ribbon':
     'Alleen even kijken: wat je hier tekent wordt niet bewaard. Zet het spel eerst op het beginscherm.',
   'cover.parent': 'Voor volwassenen (houd drie seconden vast)',
+  'cover.music': 'Muziek aan of uit',
   'parent.title': 'Voor volwassenen',
   'parent.stip': 'Hier staan dingen voor grote mensen. Ik wacht wel buiten!',
   'parent.backup': 'Reservekopie',
@@ -343,7 +344,7 @@ export const nl: Record<Key, string> = {
   'parent.sound.voice': 'Stip leest voor',
   'parent.sound.music': 'Muziek',
   'parent.sound.music.why':
-    'Muziek: een zacht deuntje dat er met elke teruggewonnen kleur een instrument bij krijgt. De computer heeft het gemaakt en geen mens heeft het nog gehoord: daarom staat het uit tot iemand het hier aanzet.',
+    'Muziek: een zacht deuntje dat er met elke teruggewonnen kleur een instrument bij krijgt. De computer heeft het gemaakt. Het staat uit tot iemand het aanzet: hier, of met de knop met de muzieknoot op de kaft.',
   'parent.sound.which': 'Stem',
   'parent.sound.auto': 'Gekozen door het spel',
   'parent.sound.device': 'Gekozen door dit apparaat (proef)',

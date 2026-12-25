@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { INTRO, isReleased, journeyReleased, modeReleased, openAdventure, openJourney } from '../app/flow';
 import { journey } from '../app/game';
 import { go } from '../app/nav';
-import { backupDue, settings } from '../app/services';
+import { backupDue, settings, updateSettings } from '../app/services';
 import { layout } from '../app/state';
 import type { Rect } from '../core/layout';
 import { type Key, t } from '../i18n';
@@ -74,6 +74,22 @@ export function Cover() {
           onPress={() => go({ name: 'parent' })}
         >
           <Icon name="gear" size={30} />
+        </SkButton>
+      </div>
+      {/* the music is the player's to switch: one tap, beside the door for grown-ups */}
+      <div class="abs" style={{ right: '72px', bottom: '10px' }}>
+        <SkButton
+          w={52}
+          h={52}
+          seed={8}
+          r={12}
+          fill={settings.value.music ? '#fff3b0' : undefined}
+          active={settings.value.music}
+          label={t('cover.music')}
+          testid="music-toggle"
+          onPress={() => updateSettings({ music: !settings.value.music })}
+        >
+          <Icon name={settings.value.music ? 'note' : 'noteOff'} size={30} />
         </SkButton>
       </div>
       <div
