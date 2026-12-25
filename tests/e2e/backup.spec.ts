@@ -135,13 +135,14 @@ test.describe('backups', () => {
     await expect(page.getByTestId('about-report')).toContainText('Calcu-Sketch');
     // the language can be changed here, and is remembered
     await page.getByTestId('lang-en').click();
-    await expect(page.getByTestId('parent')).toContainText('For grown-ups');
+    // the title stands in the head row, beside the arrow back
+    await expect(page.getByTestId('page-title')).toHaveText('For grown-ups');
     await page.reload();
     await settle(page);
     await expect(page.getByTestId('cover-line')).toContainText('Dot');
     await page.evaluate(() => window.__cs.go({ name: 'parent' }));
     await page.getByTestId('lang-nl').click();
-    await expect(page.getByTestId('parent')).toContainText('Voor volwassenen');
+    await expect(page.getByTestId('page-title')).toHaveText('Voor volwassenen');
     await page.getByTestId('back').click();
     expect(await screenName(page)).toBe('cover');
   });

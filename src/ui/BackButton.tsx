@@ -67,7 +67,9 @@ export function PageHead({ title }: { title: string }) {
         height: `${HEAD_H}px`,
       }}
     >
-      <h1 class="back-head">{title}</h1>
+      <h1 class="back-head" data-testid="page-title">
+        {title}
+      </h1>
     </div>
   );
 }

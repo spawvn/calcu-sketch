@@ -88,6 +88,7 @@ test.describe('what a screen shows about itself', () => {
     await expect(page.getByTestId('door-pages')).toHaveAttribute('aria-label', 'Mijn tekeningen');
     await page.getByTestId('door-pages').click();
     await expect.poll(() => screenName(page)).toBe('pages');
+    await expect(page.getByTestId('page-title')).toHaveText('Mijn tekeningen');
     // the helper, the hero and the name were asked for on the way in; nothing else has been yet
     for (const id of ['helper', 'hero', 'name']) await expect(page.getByTestId(`story-${id}`)).toBeVisible();
     await expect(page.locator('[data-testid^="story-c"]')).toHaveCount(0);
