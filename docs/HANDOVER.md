@@ -224,6 +224,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 22 to 24 | These notes for picking the work up; what was measured about the blur under the status bar, and how it ended (233). No change to the game. |
 | 25 | A music button on the cover: one tap switches the music on or off (234). |
 | 26 | A cow's spot is shown on a cow wherever it stands on its own; "My pages" is "My drawings"; a title under every drawing of the adventure (235, 236). |
+| 27 | One way back: the arrow in the top left corner of the page on every screen; a question before a half-painted page of a journey is begun again (237, 238). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 
