@@ -103,6 +103,11 @@ export class Living {
   facing = 1;
   /** False for a still picture: no shimmer, no blinking, no idle motion. */
   alive = true;
+  /**
+   * What it wears: other drawings laid on it, as a cow wears her spots. Each lies flat (`turn` is set), and its
+   * place and its size are in the units of this drawing. They are drawn over its lines and under its eyes.
+   */
+  worn: Living[] = [];
   /** A point on the page its eyes follow, or null to let them wander. */
   look: { x: number; y: number } | null = null;
   /** How much of it has been drawn, 0 to 1. Below 1 it is in the middle of drawing itself. */
@@ -180,6 +185,7 @@ export class Living {
   update(dt: number): void {
     if (!this.alive) return;
     this.t += dt;
+    for (const w of this.worn) w.update(dt);
     this.rattle = Math.max(0, this.rattle - dt);
     if (this.puppet) this.carry(dt);
     if (this.asleep) {
@@ -281,6 +287,7 @@ export class Living {
     else {
       if (this.puppet) this.drawParts(ctx, pagePx * fit);
       else this.drawLayer(ctx, this.drawing.id, this.marks, pagePx * fit);
+      for (const w of this.worn) w.draw(ctx, pagePx * fit);
       for (const e of this.eyes) drawEye(ctx, e, this.eyeLook(e));
     }
     ctx.restore();

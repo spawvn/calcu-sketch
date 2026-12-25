@@ -9,7 +9,7 @@
  * looks the same every time it is opened; a surprise takes any of them, so one differs from the next.
  */
 import { createRng, type Rng } from '../core/rng';
-import { ellipsePts, type Pt, resample } from '../engine/sketch';
+import { ellipsePts, type Pt, resample, rrectPts } from '../engine/sketch';
 import { type Drawing, type Mark, type MoveStyle, newDrawing, type StrokeMark, type Tool } from './model';
 
 const INK = 0;
@@ -903,6 +903,116 @@ function pumpkin(rng: Rng): Doodle {
       line(rng, rib(1), 'pen', INK, 8),
     ],
     move: 'roll',
+  };
+}
+
+/** An ellipse turned about its middle, as a ring of points. */
+const tiltedEllipse = (cx: number, cy: number, rx: number, ry: number, tilt: number): Pt[] =>
+  ellipsePts(0, 0, rx, ry, 16).map(
+    ([x, y]) =>
+      [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)] as Pt,
+  );
+
+/**
+ * The part of a ring that lies outside an ellipse, as one open line. Ink lies on top of all colour, so a line
+ * that runs behind something has to stop where that something begins.
+ */
+function outsideOf(ring: readonly Pt[], cx: number, cy: number, rx: number, ry: number): Pt[] {
+  const out = ring.map(([x, y]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1);
+  const n = ring.length;
+  // start just after a point that is inside, and walk round until the line goes inside again
+  const first = out.findIndex((o, i) => o && !out[(i + n - 1) % n]);
+  if (first < 0) return [...ring, ring[0] as Pt];
+  const run: Pt[] = [];
+  for (let i = 0; i < n && out[(first + i) % n]; i++) run.push(ring[(first + i) % n] as Pt);
+  return run;
+}
+
+/** The cow's body: a box with round corners, and where it stands. Her spots are laid on it (COW_SPOTS). */
+export const COW_BODY = { x: 262, y: 338, w: 566, h: 322, r: 104 };
+/** Her head, in front of a corner of her body. */
+export const COW_HEAD = { x: 268, y: 330, rx: 76, ry: 92 };
+
+/**
+ * Where a cow wears her spots: the middle of each, its longest side and how it is turned, in the units of the
+ * cow below. They keep clear of her head and of each other.
+ */
+export const COW_SPOTS: readonly { x: number; y: number; size: number; turn: number }[] = [
+  { x: 470, y: 528, size: 168, turn: 0.5 },
+  { x: 636, y: 440, size: 150, turn: -0.9 },
+  { x: 722, y: 574, size: 118, turn: 2.2 },
+];
+
+/**
+ * A cow who has no spots yet: white, her face turned to us, as the cows on their own page are. She is what a
+ * cow's spot is shown on wherever it would otherwise stand alone (src/draw/shown.ts).
+ */
+export function cow(seed: number | string = 'cow'): Doodle {
+  const rng = createRng(seed);
+  const b = COW_BODY;
+  const h = COW_HEAD;
+  const body = rrectPts(b.x, b.y, b.w, b.h, b.r, 30);
+  const legs = [0.15, 0.31, 0.69, 0.85].map((fx): Pt[] => {
+    const x = b.x + b.w * fx;
+    const top = b.y + b.h - 8;
+    return [
+      [x - 27, top],
+      [x - 25, top + 128],
+      [x + 25, top + 128],
+      [x + 27, top],
+    ];
+  });
+  const tail: Pt[] = [
+    [b.x + b.w - 6, b.y + 74],
+    [b.x + b.w + 52, b.y + 92],
+    [b.x + b.w + 66, b.y + 150],
+    [b.x + b.w + 46, b.y + 214],
+  ];
+  const tuft = blobRing(rng, b.x + b.w + 44, b.y + 232, 17, 22, 0.08);
+  const head = ellipsePts(h.x, h.y, h.rx, h.ry, 26);
+  const ears = [-1, 1].map((side) => tiltedEllipse(h.x + side * 84, h.y - 50, 40, 21, side * 0.45));
+  const snout = ellipsePts(h.x, h.y + 50, 52, 33, 20);
+  return {
+    marks: [
+      ...legs.map((leg) => scribble(rng, leg, 15, 26, 1.2)),
+      scribble(rng, body, 15, 44, -0.4),
+      ...ears.map((ear) => scribble(rng, ear, 15, 18, 0.2)),
+      scribble(rng, head, 15, 32, 0.5),
+      scribble(rng, snout, 12, 22, 0.1),
+      scribble(rng, tuft, 2, 14, 0.6),
+      ...legs.map((leg) => line(rng, leg, 'pen', INK, 10)),
+      line(rng, outsideOf(body, h.x, h.y, h.rx + 4, h.ry + 4), 'pen', INK, 11),
+      line(rng, tail, 'pen', INK, 9),
+      loop(rng, tuft, INK, 8),
+      ...ears.map((ear) => line(rng, outsideOf(ear, h.x, h.y, h.rx + 2, h.ry + 2), 'pen', INK, 9)),
+      loop(rng, head, INK, 11),
+      loop(rng, snout, INK, 9),
+      line(
+        rng,
+        [
+          [h.x - 20, h.y + 46],
+          [h.x - 18, h.y + 54],
+        ],
+        'pen',
+        INK,
+        8,
+        0.4,
+      ),
+      line(
+        rng,
+        [
+          [h.x + 20, h.y + 46],
+          [h.x + 18, h.y + 54],
+        ],
+        'pen',
+        INK,
+        8,
+        0.4,
+      ),
+      eye(h.x - 30, h.y - 22, 17),
+      eye(h.x + 30, h.y - 22, 17),
+    ],
+    move: 'waddle',
   };
 }
 
