@@ -7,6 +7,7 @@ describe('the settings as they are read back', () => {
       lang: null,
       sound: true,
       voice: true,
+      music: true,
       leftHanded: false,
       calm: false,
       notation: true,
@@ -71,6 +72,14 @@ describe('the settings as they are read back', () => {
       [1, 5],
       [5, 7],
     ]);
+  });
+
+  it('start a new game with the music on, and leave a game that was saved with it off as it is', () => {
+    expect(readSettings(undefined).music).toBe(true);
+    expect(readSettings({ lang: 'nl' }).music).toBe(true);
+    expect(readSettings({ lang: 'nl', music: false }).music).toBe(false);
+    expect(readSettings({ lang: 'nl', music: true }).music).toBe(true);
+    expect(readSettings({ lang: 'nl', music: 'no' }).music).toBe(true);
   });
 
   it('keeps drawing time for fourteen days at most', () => {

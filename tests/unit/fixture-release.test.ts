@@ -125,7 +125,8 @@ describe('the release fixture', () => {
     expect(readable(save.kv)).toBe(true);
     expect(save.drawings.length).toBeGreaterThan(5);
     expect(save.log.length).toBeGreaterThan(100);
-    expect(readSettings(save.kv.settings)).toMatchObject({ lang: 'nl', intro: 7, tricks: 4 });
+    // a game that was saved before the music started switched on keeps it as it was: off
+    expect(readSettings(save.kv.settings)).toMatchObject({ lang: 'nl', intro: 7, tricks: 4, music: false });
   });
 
   it('holds a story in the middle of a chapter and facts in every strength box', () => {

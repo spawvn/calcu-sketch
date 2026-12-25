@@ -14,6 +14,7 @@ export interface Settings {
   voice: boolean;
   /** A voice picked on the grown-ups page; null lets the game choose one for the language. */
   voiceName: string | null;
+  /** The tune. A new game starts with it on; the note on the cover switches it. */
   music: boolean;
   leftHanded: boolean;
   /** True once a pen has shown real pressure on this device. */
@@ -49,7 +50,7 @@ const DEFAULTS: Settings = {
   sound: true,
   voice: true,
   voiceName: null,
-  music: false,
+  music: true,
   leftHanded: false,
   penHasPressure: false,
   intro: 0,

@@ -85,8 +85,11 @@ async function start(): Promise<void> {
     const s = settings.value;
     if (ownVoice && s.lang && s.voice && s.voiceName === null) keepVoice(s.lang);
   });
-  // the music, when it is switched on: one more instrument for every colour the story has won back
-  effect(() => setMusic(settings.value.music, musicLayers(game.story.value.done)));
+  // the music, unless it is switched off: one more instrument for every colour the story has won back.
+  // It belongs to the book: the page that says how to install the game is read without it.
+  effect(() =>
+    setMusic(settings.value.music && screen.value.name !== 'install', musicLayers(game.story.value.done)),
+  );
   // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
   const jump = debugOn ? param('page') : null;
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });

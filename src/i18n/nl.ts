@@ -345,7 +345,7 @@ export const nl: Record<Key, string> = {
   'parent.sound.voice': 'Stip leest voor',
   'parent.sound.music': 'Muziek',
   'parent.sound.music.why':
-    'Muziek: een zacht deuntje dat er met elke teruggewonnen kleur een instrument bij krijgt. De computer heeft het gemaakt. Het staat uit tot iemand het aanzet: hier, of met de knop met de muzieknoot op de kaft.',
+    'Muziek: een zacht deuntje dat er met elke teruggewonnen kleur een instrument bij krijgt. De computer heeft het gemaakt. Een nieuw spel begint ermee aan. Uitzetten kan hier, of met de knop met de muzieknoot op de kaft.',
   'parent.sound.which': 'Stem',
   'parent.sound.auto': 'Gekozen door het spel',
   'parent.sound.device': 'Gekozen door dit apparaat (proef)',
