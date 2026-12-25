@@ -94,6 +94,8 @@ test.describe('shell', () => {
     await expect(report).toContainText('Calcu-Sketch');
     await expect(report).toContainText('1180 × 820');
     await expect(report).toContainText('Voices');
+    // the music cannot be seen on a tablet: the report says whether it plays
+    await expect(report).toContainText(/Music: on, \d+ notes handed out, audio clock \w+/);
   });
 
   test('is installable: manifest and icons are served under the sub-path', async ({ page, request }) => {
