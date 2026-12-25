@@ -124,7 +124,7 @@ Every drawing in these pictures is a stand-in the game draws itself, and the pla
 | ![Stip's homework](tour/land-nl-homework-found.jpg) Stip's homework: one line ticked as right, the slip found, the right number typed | ![The sheet put right](tour/land-nl-homework-right.jpg) Put right: the lines under the slip are written again |
 | ![The studio](tour/land-nl-studio.jpg) The studio | ![The puppet workshop](tour/land-nl-puppet-workshop.jpg) The puppet workshop: the mannequin under the drawing, the right leg in hand |
 | ![The puppet waves](tour/land-nl-puppet-waves.jpg) The workshop closed: the puppet has walked aside and waves | |
-| ![My pages](tour/land-nl-my-pages.jpg) The player's own pages: bring to life, save as a picture | ![For grown-ups](tour/land-nl-parent.jpg) The page for grown-ups: this week and the ladder |
+| ![My drawings](tour/land-nl-my-pages.jpg) The player's own drawings: bring to life, save as a picture | ![For grown-ups](tour/land-nl-parent.jpg) The page for grown-ups: this week and the ladder |
 | ![The times-table grid](tour/land-nl-parent-grid.jpg) The times-table grid | ![Settings](tour/land-nl-parent-settings.jpg) Settings |
 
 Portrait, and English:
