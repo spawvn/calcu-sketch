@@ -29,7 +29,9 @@ export interface LiveStroke {
   raw: RawSample[];
 }
 
-export type DownResult = 'started' | 'ignored-latch' | 'ignored-palm' | 'busy';
+/** Why a touch does not count: a pen is in use, or it is the side of a hand. */
+export type Ignored = 'ignored-latch' | 'ignored-palm';
+export type DownResult = 'started' | Ignored | 'busy';
 
 /** Samples closer together than this (page units) are dropped: they add weight, not shape. */
 const MIN_STEP = 0.8;
@@ -79,6 +81,25 @@ export class StrokeCapture {
     this.lastPen = null;
   }
 
+  /**
+   * A pointer landed: a pen is noted, and whatever a hand was drawing before it goes. Returns why a touch does
+   * not count, or null when it does. A tool that draws no line (the eyes) asks here itself, and reports the
+   * lift with `up` or `cancel` as every tool does.
+   */
+  land(kind: InputKind, t: number, contact = 0): Ignored | null {
+    if (kind === 'pen') {
+      this.penDown = true;
+      this.penUsed = true;
+      this.lastPen = t;
+      // whatever a hand was drawing is a palm: gone
+      if (this.live && this.live.kind !== 'pen') this.live = null;
+    } else if (kind === 'touch') {
+      if (this.latched(t)) return 'ignored-latch';
+      if (this.penUsed && contact > PALM_CONTACT) return 'ignored-palm';
+    }
+    return null;
+  }
+
   /** A pointer went down. `contact` is how wide the touch is on screen, in points, when the device says so. */
   down(
     id: number,
@@ -89,16 +110,8 @@ export class StrokeCapture {
     width: number,
     contact = 0,
   ): DownResult {
-    if (kind === 'pen') {
-      this.penDown = true;
-      this.penUsed = true;
-      this.lastPen = s.t;
-      // whatever a hand was drawing is a palm: gone
-      if (this.live && this.live.kind !== 'pen') this.live = null;
-    } else if (kind === 'touch') {
-      if (this.latched(s.t)) return 'ignored-latch';
-      if (this.penUsed && contact > PALM_CONTACT) return 'ignored-palm';
-    }
+    const no = this.land(kind, s.t, contact);
+    if (no) return no;
     if (this.live) return 'busy'; // one line at a time; a second finger does nothing
     this.live = { id, kind, tool, color, width, raw: [s] };
     this.notePressure(kind, s);

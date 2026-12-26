@@ -186,6 +186,31 @@ export function describeSkills(name: string, skills: readonly Skill[], texts: Te
       }
     });
 
+    it('never says "1 minutes": a count of one has a line of its own, or wording that fits every count', () => {
+      const many = {
+        nl: /^ (minuten|seconden|dagen|weken|maanden|jaren|stukken|stukjes|delen|helen|sommen|cijfers|nullen|stappen|sprongen)\b/,
+        en: /^ (minutes|seconds|hours|days|weeks|months|years|pieces|parts|wholes|sums|digits|zeros|steps|jumps)\b/,
+      };
+      const wrong = new Set<string>();
+      const check = (say: Say | null) => {
+        for (const lang of ['nl', 'en'] as const) {
+          const text = (say && texts[lang][say.key]) ?? '';
+          for (const m of text.matchAll(/\{(\w+)\}/g))
+            if (
+              String(say?.params?.[m[1] as string]) === '1' &&
+              many[lang].test(text.slice(m.index + m[0].length))
+            )
+              wrong.add(`${lang} ${say?.key}: ${text}`);
+        }
+      };
+      for (const { ex } of everyExercise(skills, 150)) {
+        check(ex.story);
+        for (const st of ex.steps)
+          for (const say of [st.ask, st.hint.say, ...st.slips.map((x) => x.say)]) check(say);
+      }
+      expect([...wrong]).toEqual([]);
+    });
+
     it('says everything in both languages, with the same blanks filled', () => {
       const missing = new Set<string>();
       const check = (say: Say | null, at: string) => {

@@ -335,6 +335,25 @@ describe('the Monster Workshop', () => {
     expect(game.story.value.done).not.toContain('workshop-small');
   });
 
+  it('a drawing is brought to life by the last answer, not by the show after it', async () => {
+    await fresh(ended());
+    const d = newDrawing('sleepy', 'free', 1);
+    addMark(d, { k: 'e', x: 500, y: 500, r: 30 }, 2);
+    services.saveDrawing(d);
+    screen.value = { name: 'play', page: 'mini', wake: 'sleepy' };
+    game.beginPage(miniPage());
+    // left in the middle: still asleep
+    play(1);
+    game.leavePage();
+    expect(services.getDrawing('sleepy')?.alive).toBe(false);
+    game.beginPage(miniPage());
+    finish();
+    expect(open().finished).toBe(true);
+    // the player leaves, or the app goes away, before the show has begun
+    await relaunch();
+    expect(services.getDrawing('sleepy')).toMatchObject({ kind: 'free', alive: true });
+  });
+
   it('the next monster is a new drawing, and an empty one is not kept on the bench', async () => {
     await fresh(ended());
     const first = monster();

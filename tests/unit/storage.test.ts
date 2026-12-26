@@ -214,6 +214,35 @@ describe('a write that does not land', () => {
     expect(await t.get('k')).toBe(2);
   });
 
+  it('a write sent again without the old debt never lands on top of a newer one', async () => {
+    const s = await fresh();
+    const inner = s as unknown as { send(ops: unknown): Promise<void> };
+    const real = inner.send.bind(s);
+    let calls = 0;
+    let failFirst = (_: Error): void => {};
+    inner.send = (ops) => {
+      calls++;
+      if (calls === 1) return Promise.reject(new Error('full'));
+      // the write that takes the debt along is out for a while before it fails
+      if (calls === 2)
+        return new Promise((_, reject) => {
+          failFirst = reject;
+        });
+      return real(ops);
+    };
+    await s.set('debt', 'owed');
+    const older = s.set('k', 1);
+    await s.set('k', 2);
+    expect(await s.get('k')).toBe(2);
+    failFirst(new Error('full'));
+    await older;
+    expect(await s.get('k')).toBe(2);
+    await s.flush();
+    expect(await s.get('k')).toBe(2);
+    expect(await s.get('debt')).toBe('owed');
+    expect(s.owing).toBe(false);
+  });
+
   it('does not hold new work back behind a debt that cannot be paid', async () => {
     const s = await fresh();
     failWrites(s, 1);

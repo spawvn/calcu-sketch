@@ -697,7 +697,11 @@ function readClock(rng: Rng): Exercise {
     slip(x, m >= 16 && m < 45 ? 'sk.meas.time.say.m.slip.half' : 'sk.meas.time.say.m.slip'),
   );
   return {
-    story: say(`sk.meas.time.say.${key}`, { n, h: named, part }),
+    story: say(`sk.meas.time.say.${key}${n === 1 && key.endsWith('half') ? '.one' : ''}`, {
+      n,
+      h: named,
+      part,
+    }),
     model: clocks([blank]),
     steps: [
       boxStep(['?', ':', '…'], h, {
@@ -941,7 +945,7 @@ function shifted(
     ? (['sk.meas.time.end.add', 'sk.meas.time.end.add.hint', sum(m1, '+', dm, '=', '?', MIN), raw] as const)
     : ([
         'sk.meas.time.begin.left',
-        'sk.meas.time.begin.left.hint',
+        m1 === 1 ? 'sk.meas.time.begin.left.hint.one' : 'sk.meas.time.begin.left.hint',
         sum(dm, '−', m1, '=', '?', MIN),
         left,
       ] as const);

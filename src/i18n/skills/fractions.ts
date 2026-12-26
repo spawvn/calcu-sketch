@@ -199,7 +199,7 @@ export const fractionsEn = {
   'sk.frac.times.top.hint': 'How many pieces of 1/{d} do you take?',
   'sk.frac.times.top.one': 'That is for one time. You need it {k} times.',
   'sk.frac.times.top.plus': 'It is {k} times one piece, not {k} pieces and one more.',
-  'sk.frac.times.many.hint': 'You take {n} pieces each time, and you do that {k} times.',
+  'sk.frac.times.many.hint': 'Each time you take this many pieces: {n}. You do that {k} times.',
   'sk.frac.times.many.out':
     'First all the pieces: {k} × {n}. Then take out the wholes: {d}/{d} is one whole.',
   'sk.frac.times.plus': 'You did {k} + {n}. It is {k} times {n}.',
@@ -213,7 +213,7 @@ export const fractionsEn = {
     'Split the number into {w} and {b}. Multiply both. The pieces make wholes too: {d}/{d} is one whole.',
   'sk.frac.times.all.forgot': 'The pieces make wholes too. {d}/{d} is one whole: add those.',
   'sk.frac.times.all.count': 'Count the wholes in the pieces once more: {d}/{d} is one whole.',
-  'sk.frac.times.rest.out': '{k} times {n} pieces, and take the wholes of {d} pieces out.',
+  'sk.frac.times.rest.out': 'Do {k} × {n}: that is how many pieces. Take the wholes of {d} pieces out.',
   'sk.frac.part.bar':
     'There is {a} of a bar. You eat {b} of that. Which part of a whole bar do you eat? Write it as small as possible.',
   'sk.frac.part.mixed': 'Take {b} of {a}. Write the fraction as small as possible.',

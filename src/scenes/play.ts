@@ -16,7 +16,7 @@ import {
   tower,
   view,
 } from '../app/game';
-import { saveDrawing, settings } from '../app/services';
+import { settings } from '../app/services';
 import {
   addToLine,
   hush,
@@ -1419,9 +1419,7 @@ export class PlayScene implements Scene {
 
   /** The still picture walks to the middle of the page, draws itself again and opens its eyes. */
   private async wakes(w: Living, scope: Scope): Promise<void> {
-    // the three sums are done: it is alive from now, whatever happens to the rest of the show
-    if (!w.drawing.alive)
-      saveDrawing({ ...w.drawing, alive: true, updated: Date.now(), rev: w.drawing.rev + 1 });
+    // that it is alive was kept with the last answer (src/app/flow.ts): this is only the show
     const s0 = w.size;
     const y0 = w.y;
     await scope.run(

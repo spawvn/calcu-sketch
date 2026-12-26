@@ -356,7 +356,11 @@ describe('time', () => {
       } else {
         const h = (Number(params.h) % 12) * 60;
         const n = Number(params.n);
-        const kind = key.split('.').at(-1)!;
+        // a line for a count of one ('.one') says the same thing
+        const kind = key
+          .replace(/\.one$/, '')
+          .split('.')
+          .at(-1)!;
         const off: Record<string, number> = {
           past: n,
           quarterpast: 15,

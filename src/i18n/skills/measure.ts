@@ -124,8 +124,10 @@ export const measureEn = {
   'sk.meas.time.say.past': 'It is {n} past {h}, {part}.',
   'sk.meas.time.say.quarterpast': 'It is a quarter past {h}, {part}.',
   'sk.meas.time.say.beforehalf': "It is {n} minutes before half past, on the way to {h} o'clock, {part}.",
+  'sk.meas.time.say.beforehalf.one': "It is {n} minute before half past, on the way to {h} o'clock, {part}.",
   'sk.meas.time.say.half': "It is half an hour before {h} o'clock, {part}.",
   'sk.meas.time.say.pasthalf': "It is {n} minutes after half past, on the way to {h} o'clock, {part}.",
+  'sk.meas.time.say.pasthalf.one': "It is {n} minute after half past, on the way to {h} o'clock, {part}.",
   'sk.meas.time.say.quarterto': 'It is a quarter to {h}, {part}.',
   'sk.meas.time.say.to': 'It is {n} to {h}, {part}.',
   'sk.meas.time.say.h': 'What does the digital clock say? First the hours.',
@@ -178,7 +180,8 @@ export const measureEn = {
     'Take the minutes to the whole hour, and the minutes after the last whole hour.',
   'sk.meas.time.long.m.hint.plain': 'How many minutes is it from the first number to the second?',
   'sk.meas.time.long.add': 'Now put the loose minutes together.',
-  'sk.meas.time.long.add.hint': 'There were {rest} before the whole hour, and {m2} come after the last one.',
+  'sk.meas.time.long.add.hint':
+    'Minutes before the whole hour: {rest}. Minutes after the last whole hour: {m2}.',
   'sk.meas.time.long.more': 'And how many minutes are left after that?',
   'sk.meas.time.long.slip.hour': 'That last hour is not full. Count only the whole hours.',
   'sk.meas.time.long.slip.jump':
@@ -206,6 +209,8 @@ export const measureEn = {
   'sk.meas.time.begin.whole': 'First go back only the whole hours. Which hour does the clock show then?',
   'sk.meas.time.begin.left': 'Go back to the whole hour. How many minutes still have to come off?',
   'sk.meas.time.begin.left.hint': 'You go back {m1} minutes to the whole hour. What is left of the minutes?',
+  'sk.meas.time.begin.left.hint.one':
+    'You go back {m1} minute to the whole hour. What is left of the minutes?',
   'sk.meas.time.begin.carry.hint': 'You go back past the whole hour, so it is one hour earlier.',
   'sk.meas.time.begin.sixty.hint': 'Count back from 60, the whole hour.',
   'sk.meas.time.shift.whole.hint': 'Leave the minutes alone for a moment.',
@@ -508,8 +513,10 @@ export const measureNl: Record<keyof typeof measureEn, string> = {
   'sk.meas.time.say.past': 'Het is {n} over {h}, {part}.',
   'sk.meas.time.say.quarterpast': 'Het is kwart over {h}, {part}.',
   'sk.meas.time.say.beforehalf': 'Het is {n} voor half {h}, {part}.',
+  'sk.meas.time.say.beforehalf.one': 'Het is {n} voor half {h}, {part}.',
   'sk.meas.time.say.half': 'Het is half {h}, {part}.',
   'sk.meas.time.say.pasthalf': 'Het is {n} over half {h}, {part}.',
+  'sk.meas.time.say.pasthalf.one': 'Het is {n} over half {h}, {part}.',
   'sk.meas.time.say.quarterto': 'Het is kwart voor {h}, {part}.',
   'sk.meas.time.say.to': 'Het is {n} voor {h}, {part}.',
   'sk.meas.time.say.h': 'Wat staat er op de digitale klok? Eerst de uren.',
@@ -561,8 +568,7 @@ export const measureNl: Record<keyof typeof measureEn, string> = {
   'sk.meas.time.long.m.hint': 'Neem de minuten tot het hele uur, en de minuten na het laatste hele uur.',
   'sk.meas.time.long.m.hint.plain': 'Hoeveel minuten is het van het eerste getal naar het tweede?',
   'sk.meas.time.long.add': 'Tel nu de losse minuten bij elkaar op.',
-  'sk.meas.time.long.add.hint':
-    'Er waren er {rest} vóór het hele uur, en er komen er {m2} na het laatste uur.',
+  'sk.meas.time.long.add.hint': 'Minuten vóór het hele uur: {rest}. Minuten na het laatste hele uur: {m2}.',
   'sk.meas.time.long.more': 'En hoeveel minuten blijven er dan nog over?',
   'sk.meas.time.long.slip.hour': 'Dat laatste uur is niet vol. Tel alleen de hele uren.',
   'sk.meas.time.long.slip.jump':
@@ -591,6 +597,8 @@ export const measureNl: Record<keyof typeof measureEn, string> = {
   'sk.meas.time.begin.left': 'Ga terug naar het hele uur. Hoeveel minuten moeten er dan nog af?',
   'sk.meas.time.begin.left.hint':
     'Je gaat {m1} minuten terug naar het hele uur. Hoeveel blijft er over van de minuten?',
+  'sk.meas.time.begin.left.hint.one':
+    'Je gaat {m1} minuut terug naar het hele uur. Hoeveel blijft er over van de minuten?',
   'sk.meas.time.begin.carry.hint': 'Je gaat door het hele uur heen terug, dus het is een uur eerder.',
   'sk.meas.time.begin.sixty.hint': 'Tel terug vanaf 60, het hele uur.',
   'sk.meas.time.shift.whole.hint': 'Laat de minuten nog even staan.',
