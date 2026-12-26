@@ -644,6 +644,29 @@ describe('"surprise me" in the studio', () => {
   const own = (d: { marks: { k: string; p?: number[] }[] }) =>
     d.marks.filter((m) => m.k === 's' && [100, 200, 300].includes(m.p?.[0] ?? -1)).length;
 
+  it('puts a drawing back as it was when the page was opened, under a number of its own', () => {
+    const d = newDrawing('free-2', 'free', 1);
+    addMark(d, { k: 'e', x: 500, y: 500, r: 30 }, 2);
+    const was = structuredClone(d);
+    const saved: Drawing[] = [];
+    const scene = new StudioScene(d, (x) => saved.push(x));
+    const { commit } = scene as unknown as { commit(m: ReturnType<typeof stroke>): void };
+    // only looked at: nothing to put back, and nothing is written
+    expect(scene.altered).toBe(false);
+    scene.putBack();
+    expect(saved).toEqual([]);
+    // drawn and undone: the picture is the same
+    commit.call(scene, stroke(100));
+    expect(scene.altered).toBe(true);
+    scene.undo();
+    expect(scene.altered).toBe(false);
+    commit.call(scene, stroke(200));
+    const rev = scene.drawing.rev;
+    scene.putBack();
+    expect(scene.altered).toBe(false);
+    expect(saved.at(-1)).toEqual({ ...was, rev: rev + 1 });
+  });
+
   it('never takes the lines the player drew, also after a surprise was undone', async () => {
     const { d, scene, draw } = studio();
     draw(100);

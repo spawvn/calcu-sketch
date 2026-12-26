@@ -77,6 +77,9 @@ export class StudioScene implements Scene {
   private sprite: Living | null = null;
   private frames = new FrameCache();
 
+  /** The drawing as it was when the page was opened: what the arrow back leaves behind. */
+  private opened: Drawing;
+
   constructor(
     public drawing: Drawing,
     private save: (d: Drawing) => void,
@@ -84,6 +87,7 @@ export class StudioScene implements Scene {
     private onPen: (hasPressure: boolean) => void = () => {},
   ) {
     this.capture.penHasPressure = penHasPressure;
+    this.opened = structuredClone(drawing);
     // a drawing that is a puppet already opens with its workshop
     this.puppet.value = isPuppet(visibleMarks(drawing));
   }
@@ -98,6 +102,23 @@ export class StudioScene implements Scene {
 
   get empty(): boolean {
     return isEmpty(this.drawing);
+  }
+
+  /** True when the picture, or how it moves, is not what it was when the page was opened. */
+  get altered(): boolean {
+    const { marks, move } = this.opened;
+    return this.drawing.move !== move || JSON.stringify(this.drawing.marks) !== JSON.stringify(marks);
+  }
+
+  /** Puts the drawing back as it was when the page was opened, with what could be undone and redone then. */
+  putBack(): void {
+    this.dropLive();
+    if (this.drawing.rev === this.opened.rev) return;
+    // the number goes on: a picture kept under a number is never shown for another drawing
+    this.drawing = { ...structuredClone(this.opened), rev: this.drawing.rev + 1 };
+    this.surprised = null;
+    this.rebuild();
+    this.touched();
   }
 
   /** Where the marks of the last surprise sit in the drawing, for the next one to take their place. */

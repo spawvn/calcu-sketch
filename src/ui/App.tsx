@@ -1,11 +1,12 @@
 import { useState } from 'preact/hooks';
 import { afterPage, afterStudio, isWorkshopPage, leaveToMap } from '../app/flow';
 import { leavePage, session } from '../app/game';
+import { go } from '../app/nav';
 import { showing } from '../app/screens';
 import { lookingAround, removeDrawing, trouble, writeFailed } from '../app/services';
 import { debugOn, layout } from '../app/state';
 import { PAGE_H, PAGE_W } from '../core/layout';
-import { isBlank } from '../draw/model';
+import { type Drawing, isBlank } from '../draw/model';
 import type { Stage } from '../engine/stage';
 import { t } from '../i18n';
 import type { ClubScene } from '../scenes/club';
@@ -35,6 +36,14 @@ import { Studio } from './Studio';
 import { Trouble } from './Trouble';
 import { Workshop } from './Workshop';
 
+/**
+ * A free page nothing was ever drawn on is not kept; one that was cleared keeps its way back. The same goes for
+ * a monster nobody drew.
+ */
+function dropBlank(d: Drawing): void {
+  if ((d.kind === 'free' || d.kind === 'monster') && isBlank(d)) removeDrawing(d.id);
+}
+
 /** Whatever belongs to the screen that is showing, plus the debug panel when it is asked for. */
 export function App({ stage }: { stage: Stage }) {
   if (trouble.value) return <Trouble why={trouble.value} />;
@@ -59,12 +68,21 @@ export function App({ stage }: { stage: Stage }) {
             (sh.scene as StudioScene).drawing.alive
           }
           onDone={() => {
-            const d = (sh.scene as StudioScene).drawing;
-            // a free page nothing was ever drawn on is not kept; one that was cleared keeps its way back.
-            // The same goes for a monster nobody drew.
-            if ((d.kind === 'free' || d.kind === 'monster') && isBlank(d)) removeDrawing(d.id);
+            dropBlank((sh.scene as StudioScene).drawing);
             afterStudio(s);
           }}
+          // A drawing the player opened can be left as it was. One the story asks for has only the tick: the
+          // story goes on with it.
+          onBack={
+            s.back.name === 'pages' || s.back.name === 'workshop'
+              ? () => {
+                  const scene = sh.scene as StudioScene;
+                  scene.putBack();
+                  dropBlank(scene.drawing);
+                  go(s.back);
+                }
+              : null
+          }
         />
       )}
       {s.name === 'play' && (
