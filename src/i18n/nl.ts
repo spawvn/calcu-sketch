@@ -593,7 +593,7 @@ export const nl: Record<Key, string> = {
   'workshop.hello': 'Welkom in de Monsterwerkplaats! Teken een monster. Hoe gekker, hoe beter.',
   'workshop.again': 'De werkbank is leeg. Tijd voor een nieuw monster!',
   'workshop.ready': 'Wat een monster! En het heeft honger. Hoe groot moet de taart zijn?',
-  'workshop.tamed': 'Getemd! Je monster woont nu bij je wezens. Nog een?',
+  'workshop.tamed': 'Je monster is getemd! Het woont nu bij je wezens. Nog een?',
   'workshop.draw': 'Teken een monster',
   'workshop.redraw': 'Verder tekenen',
   'workshop.size.small': 'Klein',
@@ -612,7 +612,7 @@ export const nl: Record<Key, string> = {
   'club.hello':
     'Tik op een wezen en het doet een kunstje! Ze kennen er {k} van de {n}. Nieuwe leren ze van eindbazen en van de bladzijde van vandaag.',
   'club.hello.all': 'Tik op een wezen en het doet een kunstje! Ze kennen ze alle {n}.',
-  'club.did': '{trick}!',
+  'club.did': 'Dit kunstje heet: {trick}!',
   'trick.hop': 'Hup',
   'trick.spin': 'Draai',
   'trick.flip': 'Salto',

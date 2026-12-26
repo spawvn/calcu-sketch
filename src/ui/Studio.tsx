@@ -10,6 +10,7 @@ import { type Key, t } from '../i18n';
 import type { StudioScene, StudioTool } from '../scenes/studio';
 import { SkButton } from './Button';
 import { Icon, PuppetIcon } from './Icons';
+import { useReadOut } from './read-out';
 import { Bubble, Stip } from './Stip';
 
 const TOOLS: StudioTool[] = ['pen', 'marker', 'eraser', 'eye'];
@@ -55,6 +56,16 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
   // the puppet workshop: creatures only, and while it is open its parts take the place of the ways to move
   const puppet = creature && scene.puppet.value;
   const part = scene.part.value;
+  const line = t(
+    !puppet
+      ? prompt
+      : part === 'body'
+        ? 'puppet.say.body'
+        : part.startsWith('arm')
+          ? 'puppet.say.arm'
+          : 'puppet.say.leg',
+  );
+  useReadOut(line);
   const latched = scene.latched.value;
   const ignored = scene.ignored.value;
   const [wobble, setWobble] = useState(false);
@@ -94,22 +105,7 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
   const head = (
     <div class="st-row st-head" style={{ height: `${headH}px` }}>
       <Stip size={land ? 76 : 62} />
-      <Bubble
-        w={w1 - (land ? 92 : 76)}
-        h={headH - 8}
-        text={
-          puppet
-            ? t(
-                part === 'body'
-                  ? 'puppet.say.body'
-                  : part.startsWith('arm')
-                    ? 'puppet.say.arm'
-                    : 'puppet.say.leg',
-              )
-            : t(prompt)
-        }
-        testid="studio-prompt"
-      />
+      <Bubble w={w1 - (land ? 92 : 76)} h={headH - 8} text={line} testid="studio-prompt" />
     </div>
   );
   const tools = (

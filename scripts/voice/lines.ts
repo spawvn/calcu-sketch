@@ -12,41 +12,16 @@ import { writeFileSync } from 'node:fs';
 import { createRng } from '../../src/core/rng';
 import { SKILLS } from '../../src/core/skills/registry';
 import type { Say } from '../../src/core/skills/types';
-import { type Lang, tableOf, tSay } from '../../src/i18n';
+import { type Lang, tSay } from '../../src/i18n';
 import { clipId, pieces, plain } from '../../src/i18n/clips';
 import { spoken } from '../../src/i18n/spoken';
 import { forModel } from './for-model';
 import { SAID_AS } from './said-as';
+import { SPOKEN, storyLines } from './story-lines';
 
 const [langArg = 'nl', out = '', seedsArg = '40'] = process.argv.slice(2);
 const lang = (langArg === 'en' ? 'en' : 'nl') as Lang;
 const seeds = Math.max(1, Number(seedsArg) || 40);
-const table = tableOf(lang) as Record<string, string>;
-
-/** The keys whose lines are read out: what goes through src/app/talk.ts. Labels of buttons are not. */
-const SPOKEN = [
-  /^(intro|eraser|ending|boss|page|play|prompt|tower|homework|map|voice)\./,
-  /^journey\.intro/,
-  /^workshop\.done$/,
-  // the line of the speech test on the grown-ups page
-  /^parent\.about\.speech\.line$/,
-];
-const NEVER =
-  /^(play\.(leave|next|hint|stars|back|scratch(\..*)?)|tower\.back|homework\.(title|note\..*|next)|map\.(pages|cover|next))$/;
-
-/** A slot that is filled with words from a short list, not with a number: every filling is its own line. */
-const WORDS: Record<string, (key: string) => string[]> = {
-  place: () =>
-    Object.keys(table)
-      .filter((k) => /^place\.\d+$/.test(k))
-      .map((k) => table[k] as string),
-  // the name of a skill; one that is a question ends its own sentence, and has a line of its own for that
-  what: (key) =>
-    Object.keys(table)
-      .filter((k) => k.startsWith('title.'))
-      .map((k) => table[k] as string)
-      .filter((title) => /[?!]$/.test(title) === (key === 'journey.intro.asks')),
-};
 
 interface Piece {
   id: string;
@@ -79,38 +54,16 @@ function add(text: string, from: string, whole: boolean): void {
   found.set(id, { id, text: p, say, from, n: 1, whole });
 }
 
-/** A line that is always the same: said whole, when its numbers have been written out for the voice. */
-function fixed(text: string, from: string): void {
-  const p = plain(text);
-  if (!/[\d*]/.test(p) || SAID_AS[lang][p]) add(p, from, true);
-  else {
-    unsaid.set(p, (unsaid.get(p) ?? 0) + 1);
-    for (const piece of pieces(p)) add(piece, from, false);
-  }
-}
-
 /** A line with numbers in it: its pieces without a number. */
 function cut(text: string, from: string): void {
   if (!/\d/.test(text)) add(text, from, false);
   else for (const piece of pieces(text)) add(piece, from, false);
 }
 
-// ---- the lines of the story, the play screen, the tower, the homework and the map
-for (const [key, text] of Object.entries(table)) {
-  if (!SPOKEN.some((r) => r.test(key)) || NEVER.test(key)) continue;
-  const slots = [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1] as string))];
-  if (slots.length === 0) {
-    fixed(text, key);
-    continue;
-  }
-  const wordy = slots.filter((s) => s in WORDS);
-  const numbers = (t: string): string => t.replace(/\{\w+\}/g, '0');
-  if (wordy.length === 0) cut(numbers(text), key);
-  else
-    for (const s of wordy)
-      for (const word of (WORDS[s] as (k: string) => string[])(key))
-        cut(numbers(text.replace(`{${s}}`, word)), key);
-}
+// ---- the lines of the story, the play screen, the menus, the tower, the homework and the map
+const story = storyLines(lang);
+for (const p of story.pieces) add(p.text, p.from, p.whole);
+for (const line of story.unsaid) unsaid.set(line, (unsaid.get(line) ?? 0) + 1);
 
 // ---- the lines of the journeys: every skill, level and kind of support, many times over
 const line = (say: Say | null | undefined, from: string): void => {

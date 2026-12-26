@@ -15,6 +15,7 @@ import { type Key, t } from '../i18n';
 import { CHAPTER_COLOUR } from '../scenes/art/polder';
 import { BackButton } from './BackButton';
 import { SkButton } from './Button';
+import { useReadOut } from './read-out';
 import { Bubble, Stip } from './Stip';
 
 /** The sign of a line of the program, and the colour of its tile. */
@@ -99,6 +100,7 @@ function Side({
   testid: string;
   children?: preact.ComponentChildren;
 }) {
+  useReadOut(line);
   const l = layout.value;
   const p = l.panel;
   const land = l.orientation === 'landscape';

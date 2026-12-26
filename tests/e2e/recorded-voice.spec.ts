@@ -94,6 +94,40 @@ test.describe("Stip's recorded voice", () => {
     await expect.poll(async () => (await hooks(page)).said, { timeout: 20_000 }).toContain(line);
   });
 
+  test('reads out what to draw, and the bubbles of the other screens beside a page', async ({ page }) => {
+    test.slow();
+    await open(page, './?debug&voice');
+    // a touch, so that sound may start
+    await page.mouse.click(5, 5);
+    const says = (text: string) =>
+      expect.poll(async () => (await hooks(page)).said, { timeout: 20_000 }).toContain(clipId(text));
+    await page.evaluate(() =>
+      window.__cs.go({
+        name: 'studio',
+        id: 'c2.fish',
+        kind: 'prop',
+        prompt: 'studio.c2p3',
+        back: { name: 'cover' },
+      }),
+    );
+    await expect(page.getByTestId('studio-prompt')).toContainText(nl['studio.c2p3']);
+    await says(nl['studio.c2p3']);
+    await page.evaluate(() => window.__cs.go({ name: 'workshop' }));
+    await says(nl['workshop.hello']);
+    await page.evaluate(() => window.__cs.go({ name: 'pages' }));
+    await expect(page.getByTestId('pages-line')).toBeVisible();
+    await expect
+      .poll(async () => (await hooks(page)).said, { timeout: 20_000 })
+      .toContain(clipId((await page.getByTestId('pages-line').innerText()).trim()));
+    // the joke of the day is said whole behind the line before it, whichever joke it is
+    await page.evaluate(() => window.__cs.go({ name: 'back', news: { daily: true } }));
+    await says(nl['back.daily.done']);
+    const jokes = Object.entries(nl).flatMap(([k, v]) => (k.startsWith('joke.') ? [clipId(v)] : []));
+    await expect
+      .poll(async () => (await hooks(page)).said.some((id) => jokes.includes(id)), { timeout: 20_000 })
+      .toBe(true);
+  });
+
   test('says the words of a sum and leaves its numbers on the page', async ({ page }) => {
     test.slow();
     await open(page, './?debug&voice&page=c1p1');

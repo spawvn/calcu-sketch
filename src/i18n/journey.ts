@@ -147,7 +147,7 @@ export const journeyNl: Record<keyof typeof journeyEn, string> = {
   'line.measure': 'Meten en tijd',
   'line.data': 'Tabellen en grafieken',
   'place.title': '{line}, groep {n}',
-  'place.hello': 'De bladzijden gaan een voor een open. Tik er een aan!',
+  'place.hello': 'De bladzijden gaan om de beurt open. Kies er maar een!',
   'place.hello.all': 'Alle bladzijden van deze plek zijn geverfd. Je mag ze altijd nog eens doen!',
   'place.done': 'Bladzijde {n} is geverfd! Door naar de volgende?',
   'place.done.last': 'Dat was de laatste bladzijde van deze plek. Knap gedaan!',

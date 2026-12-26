@@ -80,6 +80,19 @@ export function sayText(text: string, who: Caption['who'] = 'stip', quiet = fals
 }
 
 /**
+ * Reads out what a bubble beside a page shows, and leaves the caption alone: the drawing pages, the back of the
+ * sketchbook and the other menus write their own bubbles. Each line is a part of its own, so that one that is
+ * always the same is said whole whatever stands before it.
+ */
+export function readOut(lines: readonly string[]): void {
+  void read(
+    lines.map((text) => ({ text })),
+    'stip',
+    false,
+  );
+}
+
+/**
  * Shows the question of a sum in the bubble and reads out its story with it: the story is on the page
  * already. Either may be empty.
  */
