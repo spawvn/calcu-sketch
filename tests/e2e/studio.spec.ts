@@ -266,6 +266,69 @@ test.describe('the cover and the free pages', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a drawing can be looked at and left as it was; what was changed is asked about first', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.getByTestId('door-pages').click();
+    // a new page that is backed out of is not kept
+    await page.getByTestId('page-new').click();
+    await page.getByTestId('back').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+    await expect(page.getByTestId('page-0')).toHaveCount(0);
+    await page.getByTestId('page-new').click();
+    await mouseStroke(page, lineOf(200, 200, 700, 600));
+    await page.getByTestId('done').click();
+
+    // only looked at: straight back, without a question
+    await page.getByTestId('page-0').click();
+    await expect.poll(() => screenName(page)).toBe('studio');
+    await page.getByTestId('back').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+
+    // drawn on: Stip asks first, and drawing on or the arrow once more puts the question away
+    await page.getByTestId('page-0').click();
+    await mouseStroke(page, lineOf(200, 700, 700, 700));
+    await page.getByTestId('back').click();
+    await expect(page.getByTestId('studio-prompt')).toContainText('bewaren');
+    await mouseStroke(page, lineOf(200, 800, 700, 800));
+    await expect(page.getByTestId('discard')).toHaveCount(0);
+    await page.getByTestId('back').click();
+    await expect(page.getByTestId('discard')).toBeVisible();
+    await page.getByTestId('back').click();
+    await expect(page.getByTestId('discard')).toHaveCount(0);
+    expect((await drawingState(page)).strokes).toBe(3);
+    // not kept: the drawing is what it was, also after a restart
+    await page.getByTestId('back').click();
+    await page.getByTestId('discard').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+    await page.reload();
+    await settle(page);
+    await page.getByTestId('door-pages').click();
+    await page.getByTestId('page-0').click();
+    expect(await drawingState(page)).toMatchObject({ strokes: 1, redo: 0 });
+
+    // kept: the question's other answer is the tick
+    await mouseStroke(page, lineOf(200, 700, 700, 700));
+    await page.getByTestId('back').click();
+    await expect(page.getByTestId('discard')).toBeVisible();
+    await page.getByTestId('done').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+    await page.getByTestId('page-0').click();
+    expect((await drawingState(page)).strokes).toBe(2);
+    // drawn and undone is not a change
+    await mouseStroke(page, lineOf(200, 800, 700, 800));
+    await page.getByTestId('undo').click();
+    await page.getByTestId('back').click();
+    await expect.poll(() => screenName(page)).toBe('pages');
+
+    // a drawing the story asks for has only the tick
+    await openStudio(page, 'helper');
+    await expect(page.getByTestId('back')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test("the player's own hero and helper stand on the cover", async ({ page }) => {
     await open(page);
     await openStudio(page, 'hero', 'hero');

@@ -30,6 +30,19 @@ const SCREENS: {
   { name: 'a place of the journey', go: place, arrow: 'back', leads: 'journey' },
   { name: 'the page for grown-ups', go: (p) => show(p, { name: 'parent' }), arrow: 'back', leads: 'cover' },
   {
+    name: 'a drawing of the player',
+    go: (p) =>
+      show(p, {
+        name: 'studio',
+        id: 'free-look',
+        kind: 'free',
+        prompt: 'studio.free',
+        back: { name: 'pages' },
+      }),
+    arrow: 'back',
+    leads: 'pages',
+  },
+  {
     name: 'the speed test',
     go: (p) => show(p, { name: 'speed', ms: 600000 }),
     arrow: 'back',

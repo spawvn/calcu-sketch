@@ -8,6 +8,7 @@ import { PARTS } from '../draw/puppet';
 import { C } from '../engine/sketch';
 import { type Key, t } from '../i18n';
 import type { StudioScene, StudioTool } from '../scenes/studio';
+import { BackButton } from './BackButton';
 import { SkButton } from './Button';
 import { Icon, PuppetIcon } from './Icons';
 import { useReadOut } from './read-out';
@@ -23,9 +24,11 @@ interface Props {
   /** Creatures get to choose how they move. */
   creature: boolean;
   onDone: () => void;
+  /** Leaves the drawing as it was when it was opened. Null where the tick is the only way on. */
+  onBack: (() => void) | null;
 }
 
-export function Studio({ scene, prompt, creature, onDone }: Props) {
+export function Studio({ scene, prompt, creature, onDone, onBack }: Props) {
   const l = layout.value;
   const p = l.panel;
   const land = l.orientation === 'landscape';
@@ -56,14 +59,25 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
   // the puppet workshop: creatures only, and while it is open its parts take the place of the ways to move
   const puppet = creature && scene.puppet.value;
   const part = scene.part.value;
+  // The arrow leaves a drawing as it was. When something was changed Stip asks first: one touch must not throw
+  // away what somebody has just made. Drawing on, or the arrow once more, puts the question away.
+  const [asking, setAsking] = useState(false);
+  useEffect(() => setAsking(false), [changes]);
+  const back = () => {
+    if (!onBack) return;
+    if (scene.altered) setAsking(!asking);
+    else onBack();
+  };
   const line = t(
-    !puppet
-      ? prompt
-      : part === 'body'
-        ? 'puppet.say.body'
-        : part.startsWith('arm')
-          ? 'puppet.say.arm'
-          : 'puppet.say.leg',
+    asking
+      ? 'studio.keep'
+      : !puppet
+        ? prompt
+        : part === 'body'
+          ? 'puppet.say.body'
+          : part.startsWith('arm')
+            ? 'puppet.say.arm'
+            : 'puppet.say.leg',
   );
   useReadOut(line);
   const latched = scene.latched.value;
@@ -269,7 +283,21 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
       </div>
     )
   );
-  const actions = (
+  const actions = asking ? (
+    <div class="st-row">
+      <SkButton
+        w={w3}
+        h={actH}
+        seed={93}
+        label={t('tool.discard')}
+        testid="discard"
+        fill="#ffe0d4"
+        onPress={() => onBack?.()}
+      >
+        <span class="btn-small">{t('tool.discard')}</span>
+      </SkButton>
+    </div>
+  ) : (
     <div class="st-row">
       <SkButton
         w={actW}
@@ -314,44 +342,55 @@ export function Studio({ scene, prompt, creature, onDone }: Props) {
     </div>
   );
   const done = (
-    <SkButton w={w3} h={doneH} seed={95} label={t('tool.done')} testid="done" fill="#8fdc78" onPress={onDone}>
-      <Icon name="done" size={46} />
+    <SkButton
+      w={w3}
+      h={doneH}
+      seed={95}
+      label={t(asking ? 'tool.keep' : 'tool.done')}
+      testid="done"
+      fill="#8fdc78"
+      onPress={onDone}
+    >
+      {asking ? <span class="btn-small">{t('tool.keep')}</span> : <Icon name="done" size={46} />}
     </SkButton>
   );
 
   return (
-    <div
-      class={`abs studio ${land ? 'land' : 'port'}`}
-      data-testid="studio"
-      style={{ left: `${p.x + pad}px`, top: `${p.y + pad}px`, width: `${iw}px`, height: `${ih}px` }}
-    >
-      {land ? (
-        <>
-          {head}
-          {tools}
-          {sizes}
-          {colours}
-          {moves}
-          {actions}
-          {done}
-        </>
-      ) : (
-        <>
-          <div class="st-col" style={{ width: `${w1}px` }}>
+    <>
+      <div
+        class={`abs studio ${land ? 'land' : 'port'}`}
+        data-testid="studio"
+        style={{ left: `${p.x + pad}px`, top: `${p.y + pad}px`, width: `${iw}px`, height: `${ih}px` }}
+      >
+        {land ? (
+          <>
             {head}
             {tools}
             {sizes}
-          </div>
-          <div class="st-col" style={{ width: `${w2}px` }}>
             {colours}
             {moves}
-          </div>
-          <div class="st-col st-last" style={{ width: `${w3}px` }}>
             {actions}
             {done}
-          </div>
-        </>
-      )}
-    </div>
+          </>
+        ) : (
+          <>
+            <div class="st-col" style={{ width: `${w1}px` }}>
+              {head}
+              {tools}
+              {sizes}
+            </div>
+            <div class="st-col" style={{ width: `${w2}px` }}>
+              {colours}
+              {moves}
+            </div>
+            <div class="st-col st-last" style={{ width: `${w3}px` }}>
+              {actions}
+              {done}
+            </div>
+          </>
+        )}
+      </div>
+      {onBack && <BackButton onPress={back} />}
+    </>
   );
 }
