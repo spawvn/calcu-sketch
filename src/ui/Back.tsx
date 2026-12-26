@@ -22,29 +22,34 @@ import { type ClubScene, TRICKS } from '../scenes/club';
 import { BackButton } from './BackButton';
 import { SkButton } from './Button';
 import { Icon, type IconName } from './Icons';
+import { useReadOut } from './read-out';
 import { Bubble, Stip } from './Stip';
 
-/** What Stip says in the back pages, given what just happened there. */
-function backLine(news: BackNews | undefined, dailyReady: boolean): string {
+/** What Stip says in the back pages, given what just happened there: one line, or one and the joke of the day. */
+function backLines(news: BackNews | undefined, dailyReady: boolean): string[] {
   const joke = t(jokeOf(clockNow().day));
   const known = settings.peek().tricks;
   if (news?.trick) {
     const trick = t(`trick.${TRICKS[Math.min(known, TRICKS.length) - 1]}` as Key);
-    return `${t('back.daily.trick', { trick })} ${joke}`;
+    return [t('back.daily.trick', { trick }), joke];
   }
-  if (news?.daily) return `${t('back.daily.done')} ${joke}`;
+  if (news?.daily) return [t('back.daily.done'), joke];
   if (news?.tower !== undefined)
-    return t(news.tower > 0 ? 'back.tower.done' : 'back.tower.done.zero', {
-      n: news.tower,
-      best: settings.peek().towerBest,
-    });
+    return [
+      t(news.tower > 0 ? 'back.tower.done' : 'back.tower.done.zero', {
+        n: news.tower,
+        best: settings.peek().towerBest,
+      }),
+    ];
   if (news?.leftovers)
-    return t(
-      story.peek().chapter6Done.length >= CHAPTER_6_PAGES.length
-        ? 'back.leftovers.all'
-        : 'back.leftovers.done',
-    );
-  return t(dailyReady ? 'back.hello.daily' : 'back.hello');
+    return [
+      t(
+        story.peek().chapter6Done.length >= CHAPTER_6_PAGES.length
+          ? 'back.leftovers.all'
+          : 'back.leftovers.done',
+      ),
+    ];
+  return [t(dailyReady ? 'back.hello.daily' : 'back.hello')];
 }
 
 function Tile({
@@ -114,6 +119,8 @@ export function Back({ news }: { news?: BackNews }) {
   const creatures = Math.max(2, clubMembers().length);
   const dailyOn = dailyOpen();
   const dailyDone = dailyDoneToday();
+  const lines = backLines(news, dailyOn && !dailyDone);
+  useReadOut(lines);
   const restOn = leftoversOpen();
   const restDone = s.chapter6Done.length;
   void drawingsRev.value;
@@ -265,7 +272,7 @@ export function Back({ news }: { news?: BackNews }) {
         <Bubble
           w={land ? Math.min(p.w - 20, 380) : Math.min(p.w - 330, 400)}
           h={land ? 220 : 124}
-          text={backLine(news, dailyOn && !dailyDone)}
+          text={lines.join(' ')}
           testid="back-line"
         />
       </div>
@@ -284,6 +291,7 @@ export function Club({ scene }: { scene: ClubScene }) {
   const line = last
     ? t('club.did', { trick: t(`trick.${last}` as Key) })
     : t(known >= TRICKS.length ? 'club.hello.all' : 'club.hello', { k: known, n: TRICKS.length });
+  useReadOut(line);
   return (
     <>
       <div

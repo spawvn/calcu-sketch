@@ -8,6 +8,7 @@ import { type Key, t } from '../i18n';
 import { BackButton } from './BackButton';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
+import { useReadOut } from './read-out';
 import { Bubble, Stip } from './Stip';
 
 const SIZES = ['small', 'big', 'giant'] as const;
@@ -26,6 +27,7 @@ export function Workshop({ tamed }: { tamed?: string }) {
       : tamedMonsters().length
         ? 'workshop.again'
         : 'workshop.hello';
+  useReadOut(t(line));
   // a monster that was wiped clean is drawn on again, so no empty ones pile up
   const draw = () => {
     const d = monster ?? monsters().find((m) => !m.alive && isEmpty(m)) ?? newMonster();

@@ -1,5 +1,5 @@
 /** The cover's panel: Stip says hello. The two doors are on the page; invisible buttons sit over them. */
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { INTRO, isReleased, journeyReleased, modeReleased, openAdventure, openJourney } from '../app/flow';
 import { journey } from '../app/game';
 import { go } from '../app/nav';
@@ -7,10 +7,15 @@ import { backupDue, settings, updateSettings } from '../app/services';
 import { layout } from '../app/state';
 import type { Rect } from '../core/layout';
 import { type Key, t } from '../i18n';
+import { audioClock } from '../platform/audio';
 import { DOORS } from '../scenes/cover';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
+import { useReadOut } from './read-out';
 import { Bubble, Stip } from './Stip';
+
+/** Stip says hello out loud once: the player comes past the cover many times a day. */
+let greeted = false;
 
 export function Cover() {
   const l = layout.value;
@@ -38,6 +43,11 @@ export function Cover() {
       : tripDoor && !journey.value.chosen
         ? 'cover.journey.new'
         : 'cover.hello');
+  useReadOut(line === 'cover.hello' && greeted ? null : t(line));
+  useEffect(() => {
+    // before the first touch there is no sound, and that hello was not heard
+    if (line === 'cover.hello' && audioClock() === 'running') greeted = true;
+  }, [line]);
   return (
     <>
       <button

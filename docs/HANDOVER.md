@@ -232,6 +232,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 32 | The fish are drawn anew and sit in the player's boat; a tub of ten no longer turns into a heap for a moment (243). |
 | 33 | [WHY.md](WHY.md) and [RESEARCH.md](RESEARCH.md): the idea behind the game, and a digest of the research. No change to the game. |
 | 34 | The fish wait in a metal bucket, which does not look like a boat (244). |
+| 35 | What to draw is read out, and so are the other bubbles beside a page: 79 new clips in each language (245). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 

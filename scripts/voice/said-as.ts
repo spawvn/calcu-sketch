@@ -20,10 +20,16 @@ export const SAID_AS: Record<Lang, Record<string, string>> = {
     // the yawn is a sound, not a word: the caption has it, the voice says the rest
     '*gaaap* Van al dat verven word ik slaperig. Zullen we de rest voor morgen bewaren? Jij mag het zeggen.':
       'Van al dat verven word ik slaperig. Zullen we de rest voor morgen bewaren? Jij mag het zeggen.',
+    'Hé! Ik ben Stip. Nieuw hier: de Rekenreis, met sommen van groep 6, 7 en 8. Tik op de blauwe knop!':
+      'Hé! Ik ben Stip. Nieuw hier: de Rekenreis, met sommen van groep zes, zeven en acht. Tik op de blauwe knop!',
+    'Wat is groen en oefent de tafel van 3? Een kikker: 3, 6, 9, plons!':
+      'Wat is groen en oefent de tafel van drie? Een kikker: drie, zes, negen, plons!',
     'Rond af op honderdsten: twee cijfers achter de komma.':
       'Rond af op honderdste: twee cijfers achter de komma.',
   },
   en: {
+    "Hey! I'm Dot. New here: the maths journey, with sums for groups 6, 7 and 8. Tap the blue button!":
+      "Hey! I'm Dot. New here: the maths journey, with sums for groups six, seven and eight. Tap the blue button!",
     'See the number on his belly? 936. That is all the colour he rubbed out of Scribbleland.':
       'See the number on his belly? Nine hundred and thirty-six. That is all the colour he rubbed out of Scribbleland.',
     'There he is. The Evil Eraser, 936 on his belly. Stamp to climb the stairs, share to open the locks. And then … we cut him.':

@@ -1,6 +1,6 @@
 # Stip's recorded voice
 
-Stip talks with a recorded voice. This page says what the voice is, how the game uses it, and how the sound files are made. The decisions behind it are entries 222 to 227 and 230 to 232 of [DECISIONS.md](DECISIONS.md).
+Stip talks with a recorded voice. This page says what the voice is, how the game uses it, and how the sound files are made. The decisions behind it are entries 222 to 227, 230 to 232 and 245 of [DECISIONS.md](DECISIONS.md).
 
 ## What the voice is
 
@@ -68,7 +68,7 @@ cd private/voice-lab
 
 What each script does:
 
-- **`lines.ts`** lists the pieces. The lines of the story, the play screen, the tower, the homework and the map come from the language files. The lines of the journeys are found by making exercises of every skill, level and kind of support with many seeds, and collecting every question, hint and wrong-answer line. Text is written the way the model has to be given it: signs as words (`src/i18n/spoken.ts`) and units in full (`scripts/voice/for-model.ts`).
+- **`lines.ts`** lists the pieces. The lines of the story, the play screen, the drawing pages, the menus, the tower, the homework and the map come from the language files (`story-lines.ts`; a unit test fails when one of them has no sound file). The lines of the journeys are found by making exercises of every skill, level and kind of support with many seeds, and collecting every question, hint and wrong-answer line. Text is written the way the model has to be given it: signs as words (`src/i18n/spoken.ts`) and units in full (`scripts/voice/for-model.ts`).
 - **`render.py`** makes one sound file per piece. A piece that has its file is left alone.
 - **`check.py`** has Whisper write out what it hears in each file and lays that beside the text. The rule is strict: a short clip has to be heard letter for letter, a line of a sentence or two may differ in one letter, a long one in two or three, and the pace has to be that of speech. A number that was heard and not asked for is always wrong ("937" for "936"). One sound in two spellings counts as the same: the recogniser writes "comma" for "komma", and the American "meters" where the English game has "metres". A file that is not right is made again with another seed, up to five times in all, and the try that matches best is kept. What is still not right is listed at the end for a person to read: give the line other words, or mark it with `--accept` when it is the recogniser that is wrong. A piece that is neither right nor accepted gets no sound file.
 - **`pack.py`** trims each clip to its speech, brings all clips to one loudness, stores them as AAC (mono, 24 kHz, about 32 kbit/s) and lays them end to end in the files the game loads.
@@ -81,6 +81,7 @@ Some words do not come out right however often they are made. Then the line gets
 
 - Sounds that are not words: "Psst!" and "Sst…" became "Hé!" and "Stil…".
 - One short word on its own: "Geland!" became "Je bent geland!", and "Boem! Meer verf!" became "Boem! Daar komt nog meer verf!".
+- A name of one word: "Hup!" and "Dansje!" became "Dit kunstje heet: Hup!".
 - Long number words: "negenhonderdzesendertig" was said as "zevenendertig". Written for the model as "negenhonderd zes-en-dertig" it comes out right.
 - A short order: "Schat eerst." became "Maak eerst een schatting.", and "Tel de tientallen nog eens.", in which the model ran two words together every time, became "Kijk nog eens naar de tientallen."
 
@@ -103,7 +104,7 @@ A first try goes wrong more often for a short hint that starts with a short word
 
 ## What was checked, and what was not
 
-- A speech recogniser heard the right words in every clip that is packed, by the strict rule above: all 1,425 Dutch pieces and all 1,424 English ones.
+- A speech recogniser heard the right words in every clip that is packed, by the strict rule above: all 1,504 Dutch pieces and all 1,503 English ones.
   - Dutch: three in four were right the first time, and none needed more than five tries once the words above were changed. Two were accepted by hand: the recogniser writes "hebt de" where the line has "hebt het", and "tiende of honderdste" for "tienden of honderdsten", whose last n nobody says.
   - English: more than nine in ten were right the first time. Seven were accepted by hand, where the recogniser wrote a word that sounds the same: "R" for "are" (the piece of land), "60s" for "sixties" and "sense" for "cents". It also writes "tents" for "tenths" in two short lines, in every take; in the ten other lines with that word it writes "tenths".
 - The game was played in Chromium and WebKit with the recorded voice: lines play from their files, with and without a network, and each file is fetched once (`tests/e2e/recorded-voice.spec.ts`).

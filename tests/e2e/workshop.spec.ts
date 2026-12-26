@@ -125,7 +125,7 @@ test.describe('the Monster Workshop', () => {
     await expect(page.getByTestId('play-next')).toContainText('werkplaats');
     await page.getByTestId('play-next').click();
     await expect.poll(() => screenName(page)).toBe('workshop');
-    await expect(page.getByTestId('workshop-line')).toContainText('Getemd');
+    await expect(page.getByTestId('workshop-line')).toContainText('getemd');
     // the bench is free for the next one
     await expect(page.getByTestId('workshop-big')).toBeDisabled();
 

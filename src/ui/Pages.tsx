@@ -12,6 +12,7 @@ import { canvasToFile, shareFile, stamp } from '../platform/share';
 import { BackButton, HEAD_H, PageHead } from './BackButton';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
+import { useReadOut } from './read-out';
 import { Bubble, Stip } from './Stip';
 
 const thumbs = new Map<string, HTMLCanvasElement>();
@@ -66,6 +67,7 @@ export function Pages() {
     go({ name: 'studio', id: d.id, kind: 'free', prompt: 'studio.free', back: { name: 'pages' } });
   const land = l.orientation === 'landscape';
   const line: Key = pages.length > 0 ? 'pages.hello' : story.length > 0 ? 'pages.empty.story' : 'pages.empty';
+  useReadOut(t(line));
   return (
     <>
       <div
