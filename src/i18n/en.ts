@@ -182,7 +182,7 @@ export const en = {
   'parent.grid.legend.strong': 'from shaky to strong',
   'parent.grid.untracked': 'Sums with 1 and with 10 are only ever easy wins. They are not tracked.',
   'parent.grid.new': 'not asked yet',
-  'parent.grid.fact': 'asked {asked} times, missed {misses}; strength {box} of {max}.',
+  'parent.grid.fact': 'times asked: {asked}, missed: {misses}; strength {box} of {max}.',
   'parent.grid.placed':
     'counted as known after quick, right answers in its table (or ticked below); not asked itself yet. Strength {box} of {max}.',
   'parent.grid.secure': 'Secure.',

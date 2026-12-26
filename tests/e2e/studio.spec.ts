@@ -130,6 +130,34 @@ test.describe('the drawing studio', () => {
     expect((await drawingState(page)).strokes).toBe(3);
   });
 
+  test('eyes come from the pencil too when the hand that holds it rests on the page', async ({ page }) => {
+    await open(page);
+    await openStudio(page, 'helper');
+    await page.getByTestId('tool-eye').click();
+    // the hand lands first, then the pen: the eye stands where the pen was
+    await synthStroke(page, 'touch', lineOf(800, 900, 802, 902, 2), { lift: false, width: 120, id: 61 });
+    await synthStroke(page, 'pen', lineOf(300, 300, 302, 300, 2));
+    expect(await marksOf(page)).toMatchObject([{ k: 'e', x: 300, y: 300 }]);
+    await page.evaluate(() => {
+      document
+        .getElementById('stage')
+        ?.dispatchEvent(
+          new PointerEvent('pointerup', { pointerId: 61, pointerType: 'touch', bubbles: true }),
+        );
+    });
+    expect((await drawingState(page)).eyes).toBe(1);
+    // the pen is in use now, as with the other tools: a finger places no eye until the badge is tapped
+    await expect(page.getByTestId('pen-only')).toBeVisible();
+    await synthStroke(page, 'touch', lineOf(500, 500, 502, 500, 2));
+    expect((await drawingState(page)).eyes).toBe(1);
+    await page.getByTestId('pen-only').click();
+    // and the side of a hand never does
+    await synthStroke(page, 'touch', lineOf(500, 700, 502, 700, 2), { width: 120 });
+    expect((await drawingState(page)).eyes).toBe(1);
+    await synthStroke(page, 'touch', lineOf(500, 500, 502, 500, 2));
+    expect((await drawingState(page)).eyes).toBe(2);
+  });
+
   test('pen pressure: flat pens draw by speed, a real ramp is used and remembered', async ({ page }) => {
     await open(page);
     await openStudio(page, 'helper');

@@ -71,7 +71,8 @@ export class StudioScene implements Scene {
   private scope: Scope | null = null;
   private ink: Layer | null = null;
   private marker: Layer | null = null;
-  private liveEye: (EyeMark & { id: number; x0: number; y0: number }) | null = null;
+  private liveEye: (EyeMark & { id: number; kind: PagePointer['kind']; x0: number; y0: number }) | null =
+    null;
   private replay: number | null = null;
   private sprite: Living | null = null;
   private frames = new FrameCache();
@@ -248,14 +249,29 @@ export class StudioScene implements Scene {
 
   private eyePointer(ev: PagePointer): void {
     if (ev.type === 'down') {
-      if (!ev.inPage || this.liveEye) return;
-      if (ev.kind === 'touch' && this.capture.latched(ev.t)) {
-        this.ignored.value++;
-        return;
-      }
-      this.liveEye = { k: 'e', id: ev.id, x: ev.x, y: ev.y, x0: ev.x, y0: ev.y, r: EYE_DEFAULT };
+      if (!ev.inPage) return;
+      const line = this.capture.live;
+      const no = this.capture.land(ev.kind, ev.t, ev.contact);
+      if (no === 'ignored-latch') this.ignored.value++;
+      if (no) return;
+      // a palm was rubbing out when the pen arrived: put back what it rubbed
+      if (line && !this.capture.live && line.tool === 'eraser') this.rebuild();
+      // one eye at a time; but an eye under a hand that landed before the pen makes way for the pen's
+      if (this.liveEye && (ev.kind !== 'pen' || this.liveEye.kind === 'pen')) return;
+      this.liveEye = {
+        k: 'e',
+        id: ev.id,
+        kind: ev.kind,
+        x: ev.x,
+        y: ev.y,
+        x0: ev.x,
+        y0: ev.y,
+        r: EYE_DEFAULT,
+      };
     } else if (this.liveEye && this.liveEye.id === ev.id) {
       const e = this.liveEye;
+      if (ev.type === 'up') this.capture.up(ev.id, ev.kind, ev);
+      else if (ev.type === 'cancel') this.capture.cancel(ev.id, ev.kind);
       if (ev.type === 'move' || ev.type === 'up') {
         const d = Math.hypot(ev.x - e.x0, ev.y - e.y0);
         e.r = d > 16 ? Math.max(14, Math.min(150, d)) : EYE_DEFAULT;

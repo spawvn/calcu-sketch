@@ -271,12 +271,14 @@ whenTowerClimbed((height) => {
 whenPageFinished((id) => {
   const got = { page: id, trick: false, yawn: false };
   earned = got;
-  // bringing a drawing to life is its own reward, and the first stamp belongs to the first ten minutes
-  if (id === 'mini' || (id === 'p0' && settings.peek().intro === INTRO.stamp)) return;
-  if (isWorkshopPage(id)) {
-    // the monster is tamed: from this answer on it lives with the creatures
+  // the first stamp belongs to the first ten minutes
+  if (id === 'p0' && settings.peek().intro === INTRO.stamp) return;
+  if (id === 'mini' || isWorkshopPage(id)) {
+    // The drawing is awake, or the monster tamed: from this answer on it lives with the creatures, whatever
+    // happens to the show that follows. That is its own reward: no page is counted.
     const s = screen.peek();
-    const d = s.name === 'play' && s.foe ? getDrawing(s.foe) : undefined;
+    const who = s.name === 'play' ? (id === 'mini' ? s.wake : s.foe) : undefined;
+    const d = who ? getDrawing(who) : undefined;
     if (d && !d.alive) saveDrawing({ ...d, alive: true, updated: Date.now(), rev: d.rev + 1 });
     return;
   }

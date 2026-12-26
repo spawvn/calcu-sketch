@@ -95,6 +95,8 @@ export class Store {
    */
   private asked = new WeakMap<Op, number>();
   private count = 0;
+  /** Per drawing or value, the number of the write that was asked for last. */
+  private latest = new Map<string, number>();
   /** For every drawing and every value: the newest write of it that is on disk. */
   private landed = new Map<string, number>();
   /** True when the browser has taken the connection away: the next use opens a new one. */
@@ -263,7 +265,12 @@ export class Store {
    */
   private write(ops: Op[]): Promise<void> {
     if (this.readOnly) return Promise.resolve();
-    for (const op of ops) if (!this.asked.has(op)) this.asked.set(op, ++this.count);
+    for (const op of ops)
+      if (!this.asked.has(op)) {
+        this.asked.set(op, ++this.count);
+        const s = slot(op);
+        if (s) this.latest.set(s, this.count);
+      }
     const before = this.owed;
     this.owed = [];
     const all = this.newest([...before, ...ops]);
@@ -294,13 +301,19 @@ export class Store {
       },
       (e: unknown) => {
         if (stale.length === 0 || fresh.length === 0) return owe(all, e);
-        // perhaps it is the old debt that cannot be written: new work does not wait behind it
-        return attempt(fresh).then(
+        // Perhaps it is the old debt that cannot be written: new work does not wait behind it. What was asked
+        // for again meanwhile is left to that newer write: sent now, the older copy would land on top of it.
+        const again = fresh.filter((op) => {
+          const s = slot(op);
+          return s === null || this.asked.get(op) === this.latest.get(s);
+        });
+        if (again.length === 0) return owe(all, e);
+        return attempt(again).then(
           () => {
-            this.haveLanded(fresh);
+            this.haveLanded(again);
             owe(stale, e);
           },
-          (again: unknown) => owe(all, again),
+          (still: unknown) => owe(all, still),
         );
       },
     );

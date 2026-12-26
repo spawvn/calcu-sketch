@@ -269,4 +269,20 @@ describe('stroke capture: pens, fingers and palms', () => {
     );
     expect(c.down(2, 'mouse', { x: 300, y: 300, pressure: 0.5, t: 1100 }, 'pen', 0, 9)).toBe('started');
   });
+
+  it('sorts the hands for a tool that draws no line, by the same rules', () => {
+    const c = new StrokeCapture();
+    // with no pen about, every touch counts
+    expect(c.land('touch', 0, 120)).toBeNull();
+    expect(c.land('pen', 1000)).toBeNull();
+    expect(c.latched(200_000)).toBe(true);
+    expect(c.land('touch', 1010)).toBe('ignored-latch');
+    c.up(1, 'pen', { x: 0, y: 0, pressure: 0, t: 1100 });
+    expect(c.latched(1100 + LATCH_MS - 1)).toBe(true);
+    expect(c.latched(1100 + LATCH_MS + 1)).toBe(false);
+    c.releaseLatch();
+    expect(c.land('touch', 1200, 120)).toBe('ignored-palm');
+    expect(c.land('touch', 1200, 50)).toBeNull();
+    expect(c.live).toBeNull();
+  });
 });
