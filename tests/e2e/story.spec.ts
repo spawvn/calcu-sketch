@@ -498,7 +498,7 @@ test.describe('the story', () => {
           shown: !s.share.empty,
         };
       });
-    // play on until a tub of fish stands on the page with boats to deal to
+    // play on until a bucket of fish stands on the page with boats to deal to
     let st = await untilReady(page);
     for (let n = 0; n < 40 && !((await share()).sum.startsWith('d:') && (await share()).left > 0); n++) {
       await typeAnswer(page, st.expected as number);

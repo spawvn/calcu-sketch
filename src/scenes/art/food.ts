@@ -7,7 +7,7 @@
  * What is cut is long: a slab of cake, a bar of chocolate, a loaf. It gets shorter with every chunk that
  * comes off, and along what is left a cut at 400 of 584 lies where 400 is. Round food is cut into equal slices,
  * which is another sum.
- * What is dealt out one by one is a pile: a wheel of cheese, or a tub of fish. The fish are not food: they go for
+ * What is dealt out one by one is a pile: a wheel of cheese, or a bucket of fish. The fish are not food: they go for
  * a trip in the boats, and nothing cuts them.
  */
 import { drawText, FONT_NUM, roundRectPath } from '../../engine/paper';
@@ -30,10 +30,12 @@ const FISH = [
   { body: '#7fcf83', fin: '#2f9a86', belly: '#e6f8d6' },
   { body: '#c08bea', fin: '#7d4fc4', belly: '#f3e4ff' },
 ] as const;
-/** Up to this many fish are drawn one by one in the tub, so that they can be counted; more are a heap. */
+/** Up to this many fish are drawn one by one in the bucket, so that they can be counted; more are a heap. */
 export const FISH_ONE_BY_ONE = 10;
-const TUB = '#c98d55';
-const HOOP = '#8a5a34';
+/** The bucket the fish wait in: zinc, because a wooden one looks like one more boat. */
+const ZINC = '#b7c3ce';
+const ZINC_LIGHT = '#e6edf2';
+const ZINC_DARK = '#8b9aa9';
 const WHEEL = '#ffd75e';
 const RIND = '#e9a321';
 
@@ -301,7 +303,7 @@ export class Food {
   /** The number written on it, if any. */
   belly = '';
   alpha = 1;
-  /** How many fish are left in a tub of them. */
+  /** How many fish are left in a bucket of them. */
   count = Number.POSITIVE_INFINITY;
   /** Extra squash and stretch, set by tweens. */
   sx = 1;
@@ -540,9 +542,9 @@ export class Food {
   }
 
   /**
-   * A tub with the fish that are waiting for a boat. While there are few enough to see one by one it holds exactly
-   * as many as are left (`count`); a larger number is a heap that goes down with the tub. Which of the two it is
-   * depends on the number alone, never on the size of the tub, which changes while it fills and empties.
+   * A bucket with the fish that are waiting for a boat. While there are few enough to see one by one it holds exactly
+   * as many as are left (`count`); a larger number is a heap that goes down with the bucket. Which of the two it is
+   * depends on the number alone, never on the size of the bucket, which changes while it fills and empties.
    */
   private fish(ctx: CanvasRenderingContext2D): void {
     const { rx, ry } = this;
@@ -574,33 +576,71 @@ export class Food {
         }
       }
     }
-    // the tub, a little narrower at its foot, with two hoops
-    const body = (): void => {
+    // the bucket: zinc, with a ring at each side, two ridges pressed into it and a rolled rim
+    const foot = ry * 1.1;
+    const deep = foot - rim;
+    ctx.strokeStyle = C.ink;
+    for (const side of [-1, 1]) {
+      const ring = (): void => {
+        ctx.beginPath();
+        ctx.ellipse(side * rx * 1.0, rim + deep * 0.36, ry * 0.17, ry * 0.2, 0, 0, Math.PI * 2);
+      };
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = this.line * 3.2;
+      ring();
+      ctx.stroke();
+      ctx.strokeStyle = ZINC_DARK;
+      ctx.lineWidth = this.line * 1.3;
+      ring();
+      ctx.stroke();
+    }
+    // a strip of the side from `from` to `to`, as shares of its half width: it narrows with the bucket
+    const strip = (from: number, to: number): void => {
       ctx.beginPath();
-      ctx.moveTo(-rx * 0.98, rim);
-      ctx.lineTo(rx * 0.98, rim);
-      ctx.lineTo(rx * 0.86, ry);
-      ctx.lineTo(-rx * 0.86, ry);
+      ctx.moveTo(rx * 0.98 * from, rim);
+      ctx.lineTo(rx * 0.98 * to, rim);
+      ctx.lineTo(rx * 0.84 * to, foot);
+      ctx.lineTo(rx * 0.84 * from, foot);
       ctx.closePath();
     };
+    strip(-1, 1);
+    ctx.fillStyle = ZINC;
+    ctx.fill();
+    // it is round and it shines: light on the left, dark towards the right
+    for (const [from, to, color] of [
+      [-1, -0.9, ZINC_DARK],
+      [-0.8, -0.62, ZINC_LIGHT],
+      [-0.57, -0.52, ZINC_LIGHT],
+      [0.74, 1, ZINC_DARK],
+    ] as const) {
+      strip(from, to);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    for (const k of [0.2, 0.86]) {
+      const w = rx * (0.98 - 0.14 * k);
+      const y = rim + deep * k;
+      ctx.lineWidth = this.line * 0.8;
+      ctx.strokeStyle = '#6f7f8f';
+      ctx.beginPath();
+      ctx.moveTo(-w, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+      ctx.strokeStyle = ZINC_LIGHT;
+      ctx.beginPath();
+      ctx.moveTo(-w, y + this.line * 0.8);
+      ctx.lineTo(w, y + this.line * 0.8);
+      ctx.stroke();
+    }
     ctx.strokeStyle = C.ink;
     ctx.lineWidth = this.line;
-    body();
-    ctx.fillStyle = TUB;
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    ctx.fillStyle = HOOP;
-    ctx.fillRect(-rx, rim + ry * 0.12, rx * 2, ry * 0.09);
-    ctx.fillRect(-rx, ry * 0.86, rx * 2, ry * 0.09);
-    ctx.restore();
-    body();
+    strip(-1, 1);
     ctx.stroke();
-    ctx.fillStyle = TUB;
+    ctx.fillStyle = ZINC_LIGHT;
     roundRectPath(ctx, -rx * 1.04, rim - ry * 0.07, rx * 2.08, ry * 0.15, ry * 0.07);
     ctx.fill();
     ctx.stroke();
-    this.number(ctx, ry * 0.54, ry * 0.74, true);
+    this.number(ctx, ry * 0.58, ry * 0.74, true);
   }
 
   /** A wheel of cheese, with a wedge cut out so that its holes show. */

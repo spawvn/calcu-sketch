@@ -1,6 +1,6 @@
 /**
  * Cut & Share for small numbers (docs/PLAN.md §3.3): a division fact is a pile that needs no cut, a
- * tub of fish or, where it comes in tens and hundreds, a wheel of cheese. Sharing out: it goes to y
+ * bucket of fish or, where it comes in tens and hundreds, a wheel of cheese. Sharing out: it goes to y
  * boats in equal loads, how much in each? Measuring: every boat takes y, how many boats? The picture never
  * shows a count before the answer; afterwards the game acts out exactly the number that was typed.
  *

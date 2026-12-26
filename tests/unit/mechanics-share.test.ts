@@ -55,19 +55,19 @@ describe('where the fish sit in a boat', () => {
   });
 });
 
-describe('the tub of fish', () => {
-  /** How many fish are drawn: each one is turned about its own middle, and so is the tub, once. */
+describe('the bucket of fish', () => {
+  /** How many fish are drawn: each one is turned about its own middle, and so is the bucket, once. */
   const fishIn = (count: number, k: number): number => {
     let turns = 0;
     const ctx = new Proxy({} as Record<string, unknown>, {
       get: (_, name) => (name === 'rotate' ? () => turns++ : name === 'globalAlpha' ? 1 : () => undefined),
       set: () => true,
     });
-    const tub = new Food('fish');
-    tub.count = count;
-    tub.rx = 56 + 96 * k;
-    tub.ry = 36 + 56 * k;
-    tub.draw(ctx as unknown as CanvasRenderingContext2D);
+    const bucket = new Food('fish');
+    bucket.count = count;
+    bucket.rx = 56 + 96 * k;
+    bucket.ry = 36 + 56 * k;
+    bucket.draw(ctx as unknown as CanvasRenderingContext2D);
     return turns - 1;
   };
 
