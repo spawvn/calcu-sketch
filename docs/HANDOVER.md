@@ -49,7 +49,7 @@ None of these blocked the build. Each has a default in place.
 
 - **The story**: a prologue and five places, each with four pages and a boss: 26 pages, plus a detour page per place for the facts that are not ready. Stip (Dot in English) narrates; every line is a caption and, where the device has a voice, spoken.
 - **Stamp** (multiplication) at three levels of support: See (the rows are stamped out), Half-see (part hidden under a sheet of paper, or a strip with the small sum), Bare (the sum alone). Tables to 10 × 10, stacks of ten and a hundred (`4 × 30`, `3 × 700`), split rows (`6 × 14`, `4 × 67`), and Stip's ladder.
-- **Cut & Share** (division): facts as a tub of fish shared between boats, in both meanings (so many boats, how much in each; so much per boat, how many boats); tens and hundreds as a wheel of cheese in stacks (`120 : 4`); and the full method in five levels, from dotted lines that show where to cut, through choosing the cut, working out what is left and writing it the school way, to a single answer box. What is cut is food (a cake, a bar of chocolate, a loaf) and the shares go to the player's own creatures; two and three chunks, up to `936 : 4`, the one sum where the thing cut has a face: the Evil Eraser, who is rubber.
+- **Cut & Share** (division): facts as a bucket of fish shared between boats, in both meanings (so many boats, how much in each; so much per boat, how many boats); tens and hundreds as a wheel of cheese in stacks (`120 : 4`); and the full method in five levels, from dotted lines that show where to cut, through choosing the cut, working out what is left and writing it the school way, to a single answer box. What is cut is food (a cake, a bar of chocolate, a loaf) and the shares go to the player's own creatures; two and three chunks, up to `936 : 4`, the one sum where the thing cut has a face: the Evil Eraser, who is rubber.
 - **Wrong numbers are acted out**, never just marked: too few leaves empty places, too many stand outside, a chunk the divisor cannot share leaves something over, a share that is too big runs out before the last flowerbed, and so on. The same sum then comes back. Hints go through a fact the player knows, then small steps, then the answer is shown and typed.
 - **The learner model**: six strength boxes per fact with spaced returns, support that fades per fact, placement probes at the start so known tables are not taught again, gates and detours between places, a page builder that mixes new, shaky and strong facts, and a "that was hard work" ending that swaps in easy wins.
 - **The back pages**: the Leftovers (four pages on remainders, `26 : 4 = 6 rest 2` up to `826 : 9 = 91 rest 7`), a page of the day with Stip's joke and a new trick for the creatures, and the Creature Club.
@@ -230,6 +230,8 @@ The game has grown since the run that built it. This section is the map of what 
 | 30 | WebKit's tests are divided over four machines on CI (241). No change to the game. |
 | 31 | Fish go into the boats instead of pancakes, with their lines and clips (242); an idea for later is written down in [STATUS.md](STATUS.md). |
 | 32 | The fish are drawn anew and sit in the player's boat; a tub of ten no longer turns into a heap for a moment (243). |
+| 33 | [WHY.md](WHY.md) and [RESEARCH.md](RESEARCH.md): the idea behind the game, and a digest of the research. No change to the game. |
+| 34 | The fish wait in a metal bucket, which does not look like a boat (244). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 
