@@ -299,8 +299,19 @@ test.describe('the cover and the free pages', () => {
     await page.getByTestId('back').click();
     await expect(page.getByTestId('discard')).toHaveCount(0);
     expect((await drawingState(page)).strokes).toBe(3);
+    // the arrow in the very moment a line ends: the question is about that line, and stays
+    await synthStroke(page, 'touch', lineOf(200, 900, 700, 900), { lift: false, id: 71 });
+    await page.evaluate(() => {
+      const up = { pointerId: 71, pointerType: 'touch', bubbles: true };
+      document.getElementById('stage')?.dispatchEvent(new PointerEvent('pointerup', up));
+      document
+        .querySelector('[data-testid="back"]')
+        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    });
+    await expect(page.getByTestId('discard')).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.getByTestId('discard')).toBeVisible();
     // not kept: the drawing is what it was, also after a restart
-    await page.getByTestId('back').click();
     await page.getByTestId('discard').click();
     await expect.poll(() => screenName(page)).toBe('pages');
     await page.reload();

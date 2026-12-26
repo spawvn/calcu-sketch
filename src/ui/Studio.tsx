@@ -61,11 +61,12 @@ export function Studio({ scene, prompt, creature, onDone, onBack }: Props) {
   const part = scene.part.value;
   // The arrow leaves a drawing as it was. When something was changed Stip asks first: one touch must not throw
   // away what somebody has just made. Drawing on, or the arrow once more, puts the question away.
-  const [asking, setAsking] = useState(false);
-  useEffect(() => setAsking(false), [changes]);
+  // It is asked about the drawing as it stands: a next change makes it a question about something else.
+  const [askedAt, setAskedAt] = useState<number | null>(null);
+  const asking = askedAt === changes;
   const back = () => {
     if (!onBack) return;
-    if (scene.altered) setAsking(!asking);
+    if (scene.altered) setAskedAt(asking ? null : scene.changed.peek());
     else onBack();
   };
   const line = t(
