@@ -19,13 +19,7 @@ function wedge(art: Art, x: number, w: number, h: number, base = FOOT, color: st
     angle: 40,
     smooth: false,
   });
-  const holes = Math.max(2, Math.round(w / 90));
-  for (let i = 0; i < holes; i++) {
-    const k = (i + 0.7) / (holes + 0.6);
-    const hx = x - w / 2 + k * w * 0.86 + art.sk.rnd(12);
-    const room = h * (1 - Math.abs(k - 0.6) * 1.5);
-    const hy = base - 16 - art.sk.rnd(Math.max(8, room * 0.42));
-    const r = 8 + art.sk.rnd(9);
+  for (const { x: hx, y: hy, r } of holesIn(art, [[x - w / 2, base], top, [x + w / 2, base]], w))
     art.shape(ellipsePts(hx, hy, r, r * 0.8, 10), {
       fill: RIND,
       gap: 5,
@@ -34,18 +28,54 @@ function wedge(art: Art, x: number, w: number, h: number, base = FOOT, color: st
       smooth: true,
       thin: true,
     });
-  }
 }
 
-/** A round cheese, lying flat: a wheel seen from the side. */
+/** Clear cheese between a hole and the edge of the mountain, on top of the wobble of the hand. */
+const EDGE = 9;
+
+/** Places for the holes of a mountain: whole holes, inside its three edges, and clear of one another. */
+export function holesIn(
+  art: Pick<Art, 'sk'>,
+  [left, top, right]: readonly [Pt, Pt, Pt],
+  w: number,
+): { x: number; y: number; r: number }[] {
+  const depth = (px: number, py: number, a: Pt, b: Pt): number =>
+    ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const holes: { x: number; y: number; r: number }[] = [];
+  const want = Math.max(3, Math.round(w / 70));
+  for (let tries = 0; tries < 400 && holes.length < want; tries++) {
+    const r = 8 + art.sk.rnd(12);
+    const x = left[0] + art.sk.rnd(right[0] - left[0]);
+    const y = top[1] + art.sk.rnd(left[1] - top[1]);
+    const inside = Math.min(depth(x, y, left, top), depth(x, y, top, right), left[1] - y);
+    if (inside < r + EDGE) continue;
+    if (holes.some((h) => Math.hypot(h.x - x, h.y - y) < h.r + r + 16)) continue;
+    holes.push({ x, y, r });
+  }
+  return holes;
+}
+
+/** A round cheese lying flat, seen from the side: a drum with a full belly. Used for boards and shelves too. */
 function wheel(art: Art, x: number, y: number, w: number, h: number, color: string = C.yellow): void {
+  const belly = h > 12 ? h * 0.2 : 0;
   art.shape(
-    [
-      [x - w / 2, y - h],
-      [x + w / 2, y - h],
-      [x + w / 2, y],
-      [x - w / 2, y],
-    ],
+    belly
+      ? [
+          [x - w / 2 + belly, y - h],
+          [x + w / 2 - belly, y - h],
+          [x + w / 2, y - h * 0.68],
+          [x + w / 2, y - h * 0.32],
+          [x + w / 2 - belly, y],
+          [x - w / 2 + belly, y],
+          [x - w / 2, y - h * 0.32],
+          [x - w / 2, y - h * 0.68],
+        ]
+      : [
+          [x - w / 2, y - h],
+          [x + w / 2, y - h],
+          [x + w / 2, y],
+          [x - w / 2, y],
+        ],
     { fill: color, gap: 7, w: 7, angle: 0, smooth: false },
   );
 }

@@ -29,7 +29,8 @@ export class Blot {
 
   constructor(seed = 5) {
     const sk = new Sketcher(createRng(seed));
-    const pts = sk.blob(0, 0, 1, 1, 26, [
+    // drawn a hundred times too large: a path is written in tenths, which at its own size would make steps of it
+    const pts = sk.blob(0, 0, 100, 100, 26, [
       [2, 0.05],
       [3, 0.07],
       [5, 0.05],
@@ -74,7 +75,7 @@ export class Blot {
       ctx.fill();
     }
     ctx.save();
-    ctx.scale(this.rx, this.ry);
+    ctx.scale(this.rx / 100, this.ry / 100);
     ctx.fill(this.body);
     ctx.restore();
     // a shine

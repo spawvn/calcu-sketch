@@ -11,6 +11,7 @@ import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { Particles } from '../engine/particles';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
+import { drawCow } from '../scenes/art/cow';
 import { drawStack } from './props';
 import { SPOT_SIZE, type SpotPlace, spotPlaces } from './spots';
 
@@ -530,7 +531,7 @@ export class StampView {
   }
 
   /** One cow of the herd, whole: her body with its spots on, as high off the ground as her hop has her. */
-  private drawCow(ctx: CanvasRenderingContext2D, cow: HerdCow, pagePx: number): void {
+  private drawHerdCow(ctx: CanvasRenderingContext2D, cow: HerdCow, pagePx: number): void {
     const g = cow.body;
     ctx.save();
     ctx.globalAlpha *= cow.alpha;
@@ -539,67 +540,13 @@ export class StampView {
       ctx.translate(2 * g.x + g.w, 0);
       ctx.scale(-1, 1);
     }
-    this.cowParts(ctx, g);
-    roundRectPath(ctx, g.x, g.y, g.w, g.h, Math.min(60, g.h * 0.3));
-    ctx.fillStyle = C.white;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = C.pencil;
-    ctx.stroke();
+    drawCow(ctx, g, this.herd.indexOf(cow), this.time);
     ctx.restore();
     for (const s of cow.spots) {
       s.lift = cow.lift;
       s.alpha = cow.alpha;
       s.draw(ctx, pagePx);
     }
-  }
-
-  /** A cow's head, legs and tail around a group's box, which is her body. */
-  private cowParts(ctx: CanvasRenderingContext2D, g: Group): void {
-    const u = Math.min(g.w, g.h) / 100;
-    ctx.save();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = C.pencil;
-    ctx.fillStyle = C.white;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    // legs
-    for (const fx of [0.16, 0.3, 0.7, 0.84]) {
-      const x = g.x + g.w * fx;
-      ctx.beginPath();
-      ctx.rect(x - 7 * u, g.y + g.h - 6 * u, 14 * u, 26 * u);
-      ctx.fill();
-      ctx.stroke();
-    }
-    // tail
-    ctx.beginPath();
-    ctx.moveTo(g.x + g.w - 2 * u, g.y + g.h * 0.22);
-    ctx.quadraticCurveTo(g.x + g.w + 22 * u, g.y + g.h * 0.3, g.x + g.w + 14 * u, g.y + g.h * 0.62);
-    ctx.stroke();
-    // head, with ears, eyes and a pink nose
-    const hx = g.x + 4 * u;
-    const hy = g.y - 6 * u;
-    ctx.beginPath();
-    ctx.ellipse(hx - 20 * u, hy - 4 * u, 9 * u, 5 * u, -0.5, 0, Math.PI * 2);
-    ctx.ellipse(hx + 20 * u, hy - 4 * u, 9 * u, 5 * u, 0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(hx, hy + 8 * u, 19 * u, 23 * u, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = C.pink;
-    ctx.beginPath();
-    ctx.ellipse(hx, hy + 22 * u, 13 * u, 9 * u, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = C.ink;
-    for (const dx of [-7, 7]) {
-      ctx.beginPath();
-      ctx.arc(hx + dx * u, hy + 2 * u, 2.6 * u, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
   }
 
   /**
@@ -721,10 +668,14 @@ export class StampView {
       for (const [i, g] of this.groups.entries()) {
         const closed = this.flap > 0 && i > 0;
         ctx.save();
-        if (this.setupNow.look === 'cow') this.cowParts(ctx, g);
-        roundRectPath(ctx, g.x, g.y, g.w, g.h, Math.min(this.setupNow.look === 'cow' ? 60 : 26, g.h * 0.3));
-        ctx.fillStyle = closed ? C.greyWash : this.setupNow.look === 'cow' ? C.white : 'rgba(34,29,43,0.04)';
         ctx.globalAlpha *= closed ? 0.55 + 0.45 * this.flap : 1;
+        if (this.setupNow.look === 'cow') {
+          drawCow(ctx, g, i, this.time, closed ? this.flap : 0);
+          ctx.restore();
+          continue;
+        }
+        roundRectPath(ctx, g.x, g.y, g.w, g.h, Math.min(26, g.h * 0.3));
+        ctx.fillStyle = closed ? C.greyWash : 'rgba(34,29,43,0.04)';
         ctx.fill();
         ctx.lineWidth = 3;
         ctx.strokeStyle = C.pencil;
@@ -799,7 +750,7 @@ export class StampView {
       }
     }
     // the herd, the cows at the back first
-    for (const cow of [...this.herd].sort((p, q) => p.body.y - q.body.y)) this.drawCow(ctx, cow, pagePx);
+    for (const cow of [...this.herd].sort((p, q) => p.body.y - q.body.y)) this.drawHerdCow(ctx, cow, pagePx);
     const order = [...this.stamps].sort((a, b) => a.y - b.y);
     const unit = this.unit;
     for (const s of order) {
