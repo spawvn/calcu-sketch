@@ -10,7 +10,15 @@ const start = async (page: Page, id: string): Promise<void> => {
 
 const look = (page: Page) =>
   page.evaluate(() => {
-    type L = { drawing: { id: string }; x: number; y: number; lift: number; alpha: number; worn: L[] };
+    type L = {
+      drawing: { id: string };
+      x: number;
+      y: number;
+      lift: number;
+      alpha: number;
+      height: number;
+      worn: L[];
+    };
     const s = window.__cs.showing.value?.scene as unknown as {
       asked: { id: string };
       placed: L | null;
@@ -22,7 +30,13 @@ const look = (page: Page) =>
     const head = s.hero ?? s.helper;
     return {
       mine: s.placed?.drawing.id === s.asked.id,
-      placed: s.placed && { x: s.placed.x, y: s.placed.y, lift: s.placed.lift, alpha: s.placed.alpha },
+      placed: s.placed && {
+        x: s.placed.x,
+        y: s.placed.y,
+        lift: s.placed.lift,
+        alpha: s.placed.alpha,
+        height: s.placed.height,
+      },
       gate: s.gate?.open ?? 0,
       worn: head.worn.map((w) => ({ mine: w.drawing.id === s.asked.id, lift: w.lift, alpha: w.alpha })),
     };
@@ -38,7 +52,9 @@ test('the flag stands on the summit', async ({ page }) => {
   const it = await look(page);
   expect(it.mine).toBe(true);
   expect(it.placed).toMatchObject({ lift: 0, alpha: 1 });
-  expect(it.placed?.y).toBeLessThan(150);
+  // on the mountain, and clear of the row of stars along the top
+  expect(it.placed?.y).toBeLessThan(170);
+  expect((it.placed?.y ?? 0) - (it.placed?.height ?? 0)).toBeGreaterThan(55);
   expect(errors).toEqual([]);
 });
 

@@ -170,8 +170,8 @@ function cave(art: Art): void {
   art.ground(FOOT, '#d9b06a');
 }
 
-/** The top of the last mountain, low enough to leave the sky above it to the player's flag. */
-export const SUMMIT = { x: 700, y: FOOT - 122 };
+/** The top of the last mountain, low enough for the player's flag to stand clear of the row of stars above it. */
+export const SUMMIT = { x: 700, y: FOOT - 88 };
 
 function summit(art: Art): void {
   const [cx, w] = [616, 700];
@@ -186,7 +186,7 @@ function summit(art: Art): void {
   for (let i = 0; i < 6; i++) {
     const k = 0.42 + i * 0.09;
     const y = FOOT - k * (FOOT - SUMMIT.y);
-    wheel(art, left + k * (SUMMIT.x - left) + 34, y + 12, 44 - i * 4, 6, '#8a5a34');
+    wheel(art, left + k * (SUMMIT.x - left) + 34, y + 10, 44 - i * 4, 5, '#8a5a34');
   }
 }
 

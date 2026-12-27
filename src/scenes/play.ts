@@ -208,7 +208,7 @@ const TOWER_BASE = 252;
  */
 const PLACED: Record<string, { x: number; y: number; size: number; planted?: boolean }> = {
   // the flag, on the very top
-  c3p4: { x: SUMMIT.x, y: SUMMIT.y + 6, size: 116, planted: true },
+  c3p4: { x: SUMMIT.x, y: SUMMIT.y + 5, size: 88, planted: true },
   // the scarecrow, in the gap in the tulips
   c4p3: { x: 500, y: 262, size: 212 },
 };
