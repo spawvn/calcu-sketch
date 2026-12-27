@@ -24,6 +24,8 @@ export interface Caption {
   /** Goes up with every new line, so the bubble can pop even when the words are the same. */
   n: number;
   who: 'stip' | 'boss';
+  /** True for a question, a hint or a correction: out of date as soon as another sum is on the page. */
+  ofSum?: boolean;
 }
 
 export const caption = signal<Caption | null>(null);
@@ -98,7 +100,7 @@ export function readOut(lines: readonly string[]): void {
  */
 export function sayAs(shown: string, story: string, ask: string): string {
   count++;
-  caption.value = { text: shown, n: count, who: 'stip' };
+  caption.value = { text: shown, n: count, who: 'stip', ofSum: true };
   const parts: Part[] = [];
   if (story) parts.push({ text: story, whole: true });
   if (ask) parts.push({ text: ask, ask: true });
@@ -200,14 +202,18 @@ function stop(): void {
   voiceUntil = 0;
 }
 
+/** The lines that are about the one sum on the page. */
+const OF_SUM = /^(prompt|play\.(wrong|hint))\./;
+
 /** Says a line from the text files. Returns the words. */
 export function say(key: Key, params?: Params, who: Caption['who'] = 'stip', quiet = false): string {
   saidOnPage.add(key);
   const text = t(key, params);
+  const ask = key.startsWith('prompt.');
   count++;
-  caption.value = { text, n: count, who };
+  caption.value = { text, n: count, who, ofSum: OF_SUM.test(key) };
   // the lines that put a sum on the page are questions to the player
-  void read([{ text, ask: key.startsWith('prompt.') }], who, quiet);
+  void read([{ text, ask }], who, quiet);
   return text;
 }
 
@@ -219,11 +225,20 @@ export function addToLine(key: Key, params?: Params): string {
   const tail = t(key, params);
   const now = caption.peek();
   const who = now?.who ?? 'stip';
+  const ofSum = OF_SUM.test(key) || !!now?.ofSum;
   const text = now ? `${now.text} ${tail}` : tail;
   count++;
-  caption.value = { text, n: count, who };
+  caption.value = { text, n: count, who, ofSum };
   void read([{ text: tail }], who, false);
   return text;
+}
+
+/**
+ * Asks for a sum that comes without a line of its own, in a few words without a number, so that the bubble does
+ * not go on asking for the sum before it.
+ */
+export function askPlainly(quiet = false): string {
+  return say(`voice.ask.${(asked++ % ASKS) + 1}` as Key, undefined, 'stip', quiet);
 }
 
 /** The first of these lines not yet said on this page. Says nothing, and returns null, when all have been. */

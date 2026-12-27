@@ -19,6 +19,8 @@ import {
 import { settings } from '../app/services';
 import {
   addToLine,
+  askPlainly,
+  caption,
   hush,
   inTurn,
   newPage as newTalkPage,
@@ -642,7 +644,15 @@ export class PlayScene implements Scene {
    * he was on ("Well done!", the page's first words).
    */
   private showSum(): void {
-    inTurn(() => this.putSum());
+    inTurn(() => {
+      const before = caption.peek();
+      const was = this.card.peek()?.problem;
+      this.putSum();
+      // a sum without a picture has no line of its own: the question of the sum before it must not stay
+      const v = this.card.peek();
+      if (v && v.problem !== was && before?.ofSum && caption.peek() === before)
+        askPlainly(++this.prompts > 2);
+    });
   }
 
   private putSum(): void {
