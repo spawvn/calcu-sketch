@@ -92,6 +92,7 @@ Other words come out right when the model is given another spelling of them. The
 - "are", the piece of land, came out as the English word, as "A" or as "aarde". The model is given "aare", and `check.py` wants that word heard whole: in a long line a wrong word of three letters is within the letters that may differ.
 - "honderdsten" before a colon came out as "honderd steen". For that one line the model is given "honderdste", which sounds the same (`said-as.ts`).
 - "hm" and "dam" were not in the list of units that are written out for the model. It said "hmm" or "hem" for the one and read the other as a word, and the check let that pass: one short wrong word is within the letters that may differ in a line. The model is given "hectometer" and "decameter" (English: "hectometres", "decametres"). A unit that is new to the game has to be added to `for-model.ts`.
+- "bootjes" in "Alle bootjes vol" came out as "boetjes" in every take. The model is given "boodjes", which sounds the same; the recogniser then writes "boordjes" (`said-as.ts`). In the other lines the word comes out right.
 
 In English the trouble is with the parts of a whole. "Hundredths" came out as "hundreds" and "thousandths" as "thousands", which are other numbers, so `check.py` wants those two words heard as themselves. Three lines stayed wrong through five tries:
 
@@ -118,7 +119,7 @@ Three of these clips were accepted by hand: the recogniser does not write Snurk'
 
 ## What was checked, and what was not
 
-- A speech recogniser heard the right words in every clip that is packed, by the strict rule above: all 1,504 Dutch pieces and all 1,503 English ones.
+- A speech recogniser heard the right words in every clip that is packed, by the strict rule above: all 1,526 Dutch pieces and all 1,525 English ones.
   - Dutch: three in four were right the first time, and none needed more than five tries once the words above were changed. Two were accepted by hand: the recogniser writes "hebt de" where the line has "hebt het", and "tiende of honderdste" for "tienden of honderdsten", whose last n nobody says.
   - English: more than nine in ten were right the first time. Seven were accepted by hand, where the recogniser wrote a word that sounds the same: "R" for "are" (the piece of land), "60s" for "sixties" and "sense" for "cents". It also writes "tents" for "tenths" in two short lines, in every take; in the ten other lines with that word it writes "tenths".
 - The game was played in Chromium and WebKit with the recorded voice: lines play from their files, with and without a network, and each file is fetched once (`tests/e2e/recorded-voice.spec.ts`).

@@ -241,6 +241,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 41 | The bosses speak for themselves, and the story of Snurk and of the Evil Eraser makes sense (253, 254). |
 | 42 | The bosses have recorded voices, one for each (255). |
 | 43 | The flag is planted on the summit, the key opens the castle gate, and the hero wears the crown (256). |
+| 44 | Every page of the story ends on a line of its own, recorded in both languages (257). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 

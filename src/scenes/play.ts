@@ -1408,18 +1408,8 @@ export class PlayScene implements Scene {
     if (this.sleeper) await this.wakes(this.sleeper, scope);
     if (this.foe) await this.tamed(this.foe, scope);
     sfx('win');
-    const own = `page.${this.page.id}.done`;
-    inTurn(() =>
-      say(
-        this.foe
-          ? 'workshop.done'
-          : this.bossLook
-            ? this.bossLook.done
-            : own in tableOf('en')
-              ? (own as Key)
-              : 'play.done',
-      ),
-    );
+    // at the castle gate the line starts with the click of the key: `unlockTheGate` says it
+    if (this.page.id !== 'c5p1') this.closingLine();
     const crowning = this.page.id === 'c5boss';
     if (!crowning) void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
@@ -1437,6 +1427,22 @@ export class PlayScene implements Scene {
           : this.putInPlace(scope),
     ]);
     this.done.value = { cutShort };
+  }
+
+  /** What the page ends on: a line of its own where it has one. */
+  private closingLine(): void {
+    const own = `page.${this.page.id}.done`;
+    inTurn(() =>
+      say(
+        this.foe
+          ? 'workshop.done'
+          : this.bossLook
+            ? this.bossLook.done
+            : own in tableOf('en')
+              ? (own as Key)
+              : 'play.done',
+      ),
+    );
   }
 
   /** What was drawn for this page drops into the place that was kept for it, larger than the crowd in front of it. */
@@ -1496,6 +1502,7 @@ export class PlayScene implements Scene {
       ease.inOutCubic,
     );
     sfx('key');
+    this.closingLine();
     await scope.wait(140);
     await scope.run(420, (k) => (it.turn = (Math.PI / 2) * k), ease.inOutCubic);
     sfx('stamp');

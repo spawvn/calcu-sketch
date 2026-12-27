@@ -284,9 +284,13 @@ export const en = {
   'play.done': 'The page is painted! Look at that colour.',
   'play.done.short': 'Enough for now: the rest of the paint keeps till next time.',
   'page.c1p1.intro': 'The Polder is grey! We need rows of painters. Lots of rows.',
+  'page.c1p1.done': 'The meadow is green again! That is how fast it goes, with rows and rows of painters.',
   'page.c1p2.intro': 'The cows have lost their spots. Every cow gets the same number back.',
+  'page.c1p2.done': 'Every cow has her spots back. The same number each, so nobody is jealous.',
   'page.c1p3.intro': 'The vegetable garden! Part of it is hiding under a sheet of paper.',
+  'page.c1p3.done': 'The sheet of paper is gone, and the garden is full. Soup tonight!',
   'page.c1p4.intro': 'The windmill turns on sums from your head. A picture only comes with the tricky ones.',
+  'page.c1p4.done': 'Did you see that? Your head was turning faster than the windmill!',
   'page.c1boss.intro':
     'Quiet… that is Snurk. He sleeps on top of all the colour, and he snores in sums. Send rows of ticklers, until he wakes up giggling!',
   'page.c1detour.intro': 'A little detour through the reeds, to practise the tricky ones.',
@@ -385,9 +389,14 @@ export const en = {
   'voice.ask.5': 'What do you think?',
   'page.c2p1.intro':
     'The canals are grey. The Evil Eraser has rubbed out all the blue! The fish would like a boat trip: share them fairly between the boats.',
+  'page.c2p1.done':
+    'The canal is blue again, and all the fish had their boat trip. One of them wants another go already.',
   'page.c2p2.intro': 'On the bridge, sums belong together: first stamp, then share fairly.',
+  'page.c2p2.done': 'Stamping and sharing: over the bridge, and back again!',
   'page.c2p3.intro': 'The lock only lets full boats through. How many boats do we need?',
+  'page.c2p3.done': 'All the boats are full, so the lock opens. Have a good trip, fish!',
   'page.c2p4.intro': 'The floating market! Times sums and sharing sums lie all mixed up here.',
+  'page.c2p4.done': 'Sold out! There is not a sum left on the market.',
   'page.c2boss.intro':
     'There floats Captain Splash. He keeps all the blue as his own bath water! Every sum lets a little out of his bath.',
   'page.c2detour.intro': 'A little detour under the bridges, to practise the tricky ones.',
@@ -405,11 +414,15 @@ export const en = {
   'studio.c2p3': 'What swims in the canal? Draw a fish!',
   'page.c3p1.intro':
     'The Cheese Mountains! The cheese market is grey and empty. Here cheese comes in stacks of ten, and in stacks of a hundred.',
+  'page.c3p1.done': 'The cheese market is yellow again! You can almost smell it.',
   'page.c3p2.intro':
     'The cable car to the top. We had no cable cars, only boats. So we hung those up. The cheese goes up in stacks here!',
+  'page.c3p2.done': 'All the cheese is at the top. And the boats? They love the view.',
   'page.c3p3.intro':
     'The cheese cave. These sums are too big to know by heart. So we split them: first the tens, then the rest.',
+  'page.c3p3.done': 'See? A big sum is just two smaller sums in one coat.',
   'page.c3p4.intro': 'Nearly at the top! Time for my best trick: my ladder. You fill it in, I carry it.',
+  'page.c3p4.done': 'We made it to the top! And there stands your flag. My ladder needs a little lie-down.',
   'page.c3boss.intro':
     'There he sits, on top of his tower: the Big Cheese. Every sum rolls one wheel down to the market!',
   'page.c3detour.intro': 'A little detour between the cheeses, to practise the tricky ones.',
@@ -429,17 +442,22 @@ export const en = {
   'studio.c3p4': 'Every summit needs a flag. Draw yours!',
   'page.c4p1.intro':
     'The Tulip Fields! Time for a picnic. But this cake is too big to share out in one go. So we cut it into chunks first.',
+  'page.c4p1.done':
+    'Everybody has cake, and the tulips are in flower again. Now that is what I call a picnic!',
   'page.c4p2.intro':
     'No more dotted lines on the cake. You choose the cut yourself now. My ladder is in the corner!',
   'page.c4p2.intro.early':
     'More cake among the tulips! When the cutting goes well, the dotted lines go away and you choose the cut yourself.',
+  'page.c4p2.done': 'Shared fairly, down to the last crumb. Only the ants are disappointed.',
   'page.c4p3.intro': 'From now on you also work out what is left of the cake after your cut.',
   'page.c4p3.intro.early':
     'You know how it goes: cut, share, add up. Step by step you do more of it yourself.',
+  'page.c4p3.done': 'Your scarecrow is standing guard. The tulips are safe, and so is the cake!',
   'page.c4p4.intro':
     'Now the way it goes in your workbook: you fill in the paper, and the pencil cuts what you write.',
   'page.c4p4.intro.early':
     'Have a look at the paper beside the cake too: that is how you write these sums in your workbook.',
+  'page.c4p4.done': 'Cake on paper, and cake on your plate. The one on your plate tastes better.',
   'page.c4boss.intro':
     'Mine and Also-Mine. Twins who cannot share anything. Not even their one hat. Show them how sharing goes!',
   'page.c4detour.intro': 'A little detour between the tulips, to practise the cutting.',
@@ -483,16 +501,20 @@ export const en = {
   'studio.c4p3': 'Who keeps the birds off the tulips? Draw a scarecrow!',
   'page.c5p1.intro':
     'The Ink Castle! This is where the Evil Eraser keeps his chocolate: giant bars, hundreds big. Cut off the big chunk first, then share as always.',
+  'page.c5p1.done': 'Click! Your key fits, and the gate swings open. Come on, in we go, quietly.',
   'page.c5p2.intro':
     'The stairs. No dotted lines here: you choose the cuts. My ladder goes up to the hundreds now.',
   'page.c5p2.intro.early':
     'The stairs. A giant bar on every step! Cut off the big chunk first, then the rest.',
+  'page.c5p2.done': "What a lot of stairs! I need to catch my breath. Don't you?",
   'page.c5p3.intro':
     'The ink cellar. Some bars need two cuts here: three chunks. Just take them one at a time.',
+  'page.c5p3.done': 'The cellar has its colour back. Mind the puddles: ink never comes out of your socks!',
   'page.c5p4.intro':
     'The throne room. Nearly there! Here it goes the way of the workbook: paper first, chocolate after.',
   'page.c5p4.intro.early':
     'The throne room. Nearly there! A few more giant bars, and then we face the Evil Eraser.',
+  'page.c5p4.done': 'What a throne! But nobody is sitting on it. Then he must be up on the roof …',
   'page.c5boss.intro':
     'There he is. The Evil Eraser, 936 on his belly. Stamp to climb the stairs, share to open the locks. And then … we cut him.',
   'boss.eraser.wakes':

@@ -17,6 +17,9 @@ export const SAID_AS: Record<Lang, Record<string, string>> = {
       'Daar is hij. De Gemene Gum, met negenhonderd zes-en-dertig op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan… snijden we hem.',
     '936 : 4 = 234. Je hebt de Gemene Gum klein gekregen. Alle kleuren zijn vrij!':
       'Negenhonderd zes-en-dertig gedeeld door vier is tweehonderdvierendertig. Je hebt de Gemene Gum klein gekregen. Alle kleuren zijn vrij!',
+    // "bootjes" came out as "boetjes" in this line in every take: this spelling sounds the same and keeps the "oo"
+    'Alle bootjes vol, dus de sluis gaat open. Goede reis, vissen!':
+      'Alle boodjes vol, dus de sluis gaat open. Goede reis, vissen!',
     // the yawn is a sound, not a word: the caption has it, the voice says the rest
     '*gaaap* Van al dat verven word ik slaperig. Zullen we de rest voor morgen bewaren? Jij mag het zeggen.':
       'Van al dat verven word ik slaperig. Zullen we de rest voor morgen bewaren? Jij mag het zeggen.',
