@@ -20,14 +20,12 @@ describe("Stip's recorded voice has a sound for every line outside the sums", ()
     expect(silent.map((p) => `${p.from}: ${p.text}`)).toEqual([]);
   });
 
-  it.each(['nl', 'en'] as const)('has none for what a boss says himself, in %s', (lang) => {
+  it.each(['nl', 'en'] as const)('has none for what a boss says himself, who has his own, in %s', (lang) => {
     const have = clips(lang);
     const lines = bossLines(lang);
     expect(lines.length).toBeGreaterThanOrEqual(7);
     expect(lines.filter((l) => have.has(clipId(plain(l.text)))).map((l) => l.key)).toEqual([]);
-    // the bosses get their voices all together, or a silent one would stand among the ones that talk
-    const voiced = lines.filter((l) => have.has(bossClipId(l.who, l.text)));
-    expect([0, lines.length]).toContain(voiced.length);
+    expect(lines.filter((l) => !have.has(bossClipId(l.who, l.text))).map((l) => l.key)).toEqual([]);
   });
 
   it('is asked for by every screen where Stip has a bubble', () => {

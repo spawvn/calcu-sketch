@@ -352,7 +352,7 @@ export const en = {
   'parent.sound.own': "Dot's own voice",
   'parent.sound.any': "This device's voice",
   'parent.sound.own.why':
-    "Dot's own voice is recorded, and made by a computer: no person spoke it. The voice says the words of a line. The numbers of a sum are on the page and are not read out. The device's voice does read everything out, numbers too.",
+    "The voices of Dot and the bosses are recorded, and made by a computer: no person spoke them. They say the words of a line. The numbers of a sum are on the page and are not read out. The device's voice does read everything out, numbers too.",
   'parent.sound.own.stored':
     '{have} of {total} parts of the voice are on this device. The rest is fetched as soon as there is a connection.',
   'parent.sound.own.all': 'The whole voice is on this device and works without a connection too.',

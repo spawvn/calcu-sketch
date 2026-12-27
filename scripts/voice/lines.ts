@@ -14,10 +14,11 @@ import { SKILLS } from '../../src/core/skills/registry';
 import type { Say } from '../../src/core/skills/types';
 import { type Lang, tSay } from '../../src/i18n';
 import { clipId, pieces, plain } from '../../src/i18n/clips';
+import { type Boss, bossClipId } from '../../src/i18n/said-by';
 import { spoken } from '../../src/i18n/spoken';
 import { forModel } from './for-model';
 import { SAID_AS } from './said-as';
-import { SPOKEN, storyLines } from './story-lines';
+import { bossLines, SPOKEN, storyLines } from './story-lines';
 
 const [langArg = 'nl', out = '', seedsArg = '40'] = process.argv.slice(2);
 const lang = (langArg === 'en' ? 'en' : 'nl') as Lang;
@@ -35,6 +36,8 @@ interface Piece {
   n: number;
   /** The whole of a line that is always said the same way. */
   whole: boolean;
+  /** A boss who says it himself: made with his voice (`bosses/<who>.wav`), not with Stip's. */
+  who?: Boss;
 }
 
 const found = new Map<string, Piece>();
@@ -64,6 +67,13 @@ function cut(text: string, from: string): void {
 const story = storyLines(lang);
 for (const p of story.pieces) add(p.text, p.from, p.whole);
 for (const line of story.unsaid) unsaid.set(line, (unsaid.get(line) ?? 0) + 1);
+
+// ---- what the bosses say themselves
+for (const { who, key, text } of bossLines(lang)) {
+  const id = bossClipId(who, text);
+  if (found.has(id)) throw new Error(`two pieces share the name ${id}: ${key}`);
+  found.set(id, { id, text, say: forModel(spoken(text, lang), lang), from: key, n: 1, whole: true, who });
+}
 
 // ---- the lines of the journeys: every skill, level and kind of support, many times over
 const line = (say: Say | null | undefined, from: string): void => {

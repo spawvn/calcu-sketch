@@ -239,6 +239,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 39 | More character in the pictures: five cows, the duck, the throne, whole cheeses, slices of cake, plates held up by two arms (248 to 251). |
 | 40 | The player's scarecrow comes to stand in the tulips (252). |
 | 41 | The bosses speak for themselves, and the story of Snurk and of the Evil Eraser makes sense (253, 254). |
+| 42 | The bosses have recorded voices, one for each (255). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 
