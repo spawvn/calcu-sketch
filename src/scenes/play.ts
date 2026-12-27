@@ -195,6 +195,15 @@ const STAIRS = 4;
 /** Where the Kaasbaas's tower stands. */
 const TOWER_BASE = 252;
 
+/**
+ * Pages where the thing Stip asked for gets its own place in the picture once the page is painted: where it stands,
+ * and how large.
+ */
+const PLACED: Record<string, { x: number; y: number; size: number }> = {
+  // the scarecrow, in the gap in the tulips
+  c4p3: { x: 500, y: 262, size: 212 },
+};
+
 interface Spot {
   x: number;
   y: number;
@@ -401,6 +410,9 @@ export class PlayScene implements Scene {
   /** The way up to him: four stairs and three locks, one for every sum done before the cut. */
   private climb = 0;
   private climbPop = 0;
+  /** What the player drew for this page, in its own place in the finished picture. */
+  private placed: Living | null = null;
+  private asked: Drawing;
   private spots: Spot[] = [];
   private bits = new Particles(17);
   private spotPlan: Spot[] = [];
@@ -443,6 +455,7 @@ export class PlayScene implements Scene {
       w.y = 262;
       this.sleeper = w;
     }
+    this.asked = drawings.stamp;
     this.stamp = new StampView(this.frames, drawings.stamp, AREA);
     this.stamp.clear();
     this.share = new ShareView(this.frames, drawings.boat ?? drawings.stamp, AREA);
@@ -1394,9 +1407,36 @@ export class PlayScene implements Scene {
     // on a mini page the woken drawing has the page to itself, and so has a tamed monster
     if (!this.sleeper && !this.foe)
       void this.stamp.celebrate(scope, this.page.theme === 'cows' ? 'herd' : 'crowd');
+    void this.putInPlace(scope);
     this.bits.confetti(CONFETTI);
     await this.layers?.revealAll(scope, 1500);
     this.done.value = { cutShort };
+  }
+
+  /** What was drawn for this page drops into the place that was kept for it, larger than the crowd in front of it. */
+  private async putInPlace(scope: Scope): Promise<void> {
+    const at = PLACED[this.page.id];
+    if (!at) return;
+    const it = new Living(this.asked, this.frames);
+    it.alive = true;
+    it.size = at.size;
+    it.x = at.x;
+    it.y = at.y;
+    it.alpha = 0;
+    this.placed = it;
+    await scope.wait(500);
+    await scope.run(
+      420,
+      (k) => {
+        it.alpha = Math.min(1, k * 2);
+        it.lift = (1 - k) * 200;
+      },
+      ease.outBack,
+    );
+    it.lift = 0;
+    sfx('stamp');
+    this.stage?.thump(3);
+    await it.react(scope, 'cheer');
   }
 
   // ---------- the two verbs ----------
@@ -1665,6 +1705,7 @@ export class PlayScene implements Scene {
     this.model.update(dt);
     this.hero?.update(dt);
     this.helper.update(dt);
+    this.placed?.update(dt);
     this.sleeper?.update(dt);
     this.towerClimb?.update(dt);
     this.foe?.update(dt);
@@ -1675,6 +1716,7 @@ export class PlayScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
     this.layers?.draw(ctx);
+    this.placed?.draw(ctx, stage.pagePixelScale);
     this.towerClimb?.draw(ctx, stage.pagePixelScale);
     const b = this.boss;
     // the way up to him is drawn while he is up there; when he comes down to be cut, the board is his alone

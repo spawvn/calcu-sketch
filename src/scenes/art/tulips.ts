@@ -1,5 +1,5 @@
 /** The Tulip Fields (chapter 4): long stripes of tulips up to the horizon, a mill, a shed. */
-import { C, type Pt } from '../../engine/sketch';
+import { C } from '../../engine/sketch';
 import type { Art } from './scenery';
 
 const HORIZON = 236;
@@ -23,24 +23,6 @@ function shed(art: Art, x: number, w = 110): void {
   art.house(x, HORIZON - 4, w, 70, '#d9b08c', '#7a4a3a');
 }
 
-/** A post with a crossbar: where the scarecrow will stand. */
-function post(art: Art, x: number): void {
-  const pole: Pt[] = [
-    [x - 5, HORIZON - 4],
-    [x - 5, HORIZON - 124],
-    [x + 5, HORIZON - 124],
-    [x + 5, HORIZON - 4],
-  ];
-  art.shape(pole, { fill: '#8a5a34', gap: 5, w: 5, angle: 80, smooth: false });
-  const bar: Pt[] = [
-    [x - 46, HORIZON - 100],
-    [x + 46, HORIZON - 100],
-    [x + 46, HORIZON - 90],
-    [x - 46, HORIZON - 90],
-  ];
-  art.shape(bar, { fill: '#8a5a34', gap: 5, w: 5, angle: 0, smooth: false });
-}
-
 function guided(art: Art): void {
   art.sky(HORIZON);
   art.cloud(150, 60, 0.6);
@@ -59,11 +41,11 @@ function ownCut(art: Art): void {
   field(art, 250, 800, 1);
 }
 
+/** The gap in the middle of the field is where the player's scarecrow comes to stand (src/scenes/play.ts). */
 function ownSubtraction(art: Art): void {
   art.sky(HORIZON);
   art.cloud(200, 80, 0.6);
   art.cloud(820, 60, 0.5);
-  post(art, 500);
   art.ground(HORIZON, C.green);
   field(art, 40, 400, 2);
   field(art, 600, 960, 3);
