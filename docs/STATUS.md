@@ -6,15 +6,25 @@ _Updated 2026-12-26 CET_
 
 A session that picks the work up starts here. Newest first.
 
-### 1. Nobody has heard the English voice on a real iPad
+### 1. The bosses have no recorded voice yet
+
+What a boss says himself is a caption without a voice (decision 253). Six voices are needed: Snurk, Plons, Kaasbaas, Mijn, Dijn, the Evil Eraser. Samples come first, and the voices are built when the owner has picked. The names of their sound files come from `bossClipId` in `src/i18n/said-by.ts`; `scripts/voice/lines.ts` does not list the bosses' lines yet, and `scripts/voice/render.py` uses one voice for all.
+
+### 2. Three things the story walkthrough turned up
+
+- **Twenty ordinary pages end on the same line** ("The page is painted! Look at that colour."). Each could end on a small thing of its own.
+- **What the player draws for a page often does not do what it was asked for.** The scarecrow stands in the field now (decision 252). The flag, the key, the crown and the player's fish are still only stamped and seen in the crowd at the end. `PLACED` in `src/scenes/play.ts` gives a drawing a place in the finished picture.
+- **Sums that come back for practice bring fish and boats into the cheese cave and the castle.** They could wear what belongs to the place.
+
+### 3. Nobody has heard the English voice on a real iPad
 
 Every clip's words were checked by a speech recogniser ([VOICE.md](VOICE.md)), not by ear. Sample lines in both languages were heard before the voice was built; the whole set was not. A clip that sounds odd is made again with another seed, or its line gets other words.
 
-### 2. Play by real players of the three groups
+### 4. Play by real players of the three groups
 
 [HANDOVER.md](HANDOVER.md), sections 1 and 9. What comes out of it goes in as small pull requests, one for each change.
 
-### 3. An idea for later: a mini-eraser that jumps in
+### 5. An idea for later: a mini-eraser that jumps in
 
 Not started, and not to be started without talking it through first.
 

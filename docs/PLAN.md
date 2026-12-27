@@ -534,7 +534,7 @@ Sample lines:
 | Stip, modest as ever | "De laatste druppel kleur van het hele land. Heel zeldzaam. Heel knap." | "Last drop of colour in the whole land. Very rare. Very handsome." |
 | The land | "Dit land is zo plat als een vel papier. Omdat het een vel papier ís." | "This land is as flat as a sheet of paper. Because it IS a sheet of paper." |
 | 40 for 6 × 7 | "Oeh, bijna! Er zijn nog plekken leeg. Hoeveel zijn het er samen?" | "Ooh, almost! Some seats are still empty. How many is that altogether?" |
-| The Evil Eraser | "Oef. Dat lucht op. Van al die kleur in mijn buik werd ik ZO gemeen." | "Oof. That is better. All that colour in my belly made me SO mean." |
+| The Evil Eraser | "Oef, dat lucht op! Ik wilde maar één klein vlekje uitgummen. Toen zag ik er nog een. En nog een … Oeps. Dat was het hele land." | "Oof, that is lighter! I only wanted to rub out one tiny smudge. Then I saw another one. And another one … Oops. That was the whole country." |
 
 My Dutch is good but not native-child-perfect. A fluent Dutch reader should skim `nl.ts` once before the first play session.
 

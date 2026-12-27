@@ -6,6 +6,7 @@
  */
 import { type Lang, tableOf } from '../../src/i18n';
 import { pieces, plain } from '../../src/i18n/clips';
+import { type Boss, SAID_BY } from '../../src/i18n/said-by';
 import { SAID_AS } from './said-as';
 
 /** The keys whose lines are read out: what goes through src/app/talk.ts. Labels of buttons are not. */
@@ -26,8 +27,9 @@ export const SPOKEN = [
 const NEVER =
   /^(play\.(leave|next|hint|stars|back|scratch(\..*)?)|tower\.back|homework\.(title|note\..*|next)|map\.(pages|cover|next)|studio\.penOnly)$/;
 
-/** Every key whose line is read out. */
-export const isSpoken = (key: string): boolean => SPOKEN.some((r) => r.test(key)) && !NEVER.test(key);
+/** Every key whose line Stip reads out. What a boss says himself is not in Stip's voice (`bossLines`). */
+export const isSpoken = (key: string): boolean =>
+  SPOKEN.some((r) => r.test(key)) && !NEVER.test(key) && !(key in SAID_BY);
 
 /**
  * A slot that is filled with words from a short list, not with a number: every filling is its own line. An
@@ -59,6 +61,14 @@ export interface StoryPiece {
   /** The whole of a line that is always said the same way. */
   whole: boolean;
 }
+
+/** What the bosses say themselves, each to be recorded in his own voice. */
+export const bossLines = (lang: Lang): { who: Boss; key: string; text: string }[] =>
+  Object.entries(SAID_BY).map(([key, who]) => ({
+    who,
+    key,
+    text: (tableOf(lang) as Record<string, string>)[key] as string,
+  }));
 
 /** Every piece, and the lines with a number that has not been written out for the voice: said in pieces. */
 export function storyLines(lang: Lang): { pieces: StoryPiece[]; unsaid: string[] } {

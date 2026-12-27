@@ -287,14 +287,15 @@ export const en = {
   'page.c1p2.intro': 'The cows have lost their spots. Every cow gets the same number back.',
   'page.c1p3.intro': 'The vegetable garden! Part of it is hiding under a sheet of paper.',
   'page.c1p4.intro': 'The windmill turns on sums from your head. A picture only comes with the tricky ones.',
-  'page.c1boss.intro': 'Quiet… that is Snurk. He snores in sums. Tickle him awake with armies!',
+  'page.c1boss.intro':
+    'Quiet… that is Snurk. He sleeps on top of all the colour, and he snores in sums. Send rows of ticklers, until he wakes up giggling!',
   'page.c1detour.intro': 'A little detour through the reeds, to practise the tricky ones.',
   'play.yes5': 'You did that without even blinking.',
   'play.yes6': 'The painters love you. So do I, a bit.',
   'play.yes7': 'Right again! My spots are tingling.',
   'play.yes8': 'That one was not easy. You made it look easy.',
   'play.done.boss': 'Snurk is awake, and the Polder has its colour back!',
-  'boss.snurk.wakes': 'He is waking up… and he is laughing! That tickled!',
+  'boss.snurk.wakes': 'Hihihi! Stop, stop, that tickles! … Oh. Good morning! Was I snoring?',
   'prompt.rows': '{x} rows of {y}.',
   'prompt.rows.one': 'One row of {y}.',
   'prompt.groups': '{x} groups of {y}.',
@@ -312,7 +313,8 @@ export const en = {
   'intro.3': 'I am the very last drop of colour. And you are holding the Magic Pencil!',
   'intro.4': 'Together we can paint everything back. But first I need help. Will you draw me a helper?',
   'eraser.1': 'Quiet… there he is. The Evil Eraser, asleep on his castle.',
-  'eraser.2': 'See the number on his belly? 936. That is all the colour he rubbed out of Scribbleland.',
+  'eraser.2':
+    'See the number on his belly? 936. That is all the colour he rubbed out. It stuck to him, and he grew and grew.',
   'eraser.3': 'It has to be shared out fairly. But we cannot cut a number that big yet.',
   'eraser.4': 'So first we practise. We start in the Polder. Come on!',
   'cover.yours': 'Look, your very own sketchbook! Tap the green door and the adventure begins.',
@@ -441,7 +443,9 @@ export const en = {
   'page.c4boss.intro':
     'Mine and Also-Mine. Twins who cannot share anything. Not even their one hat. Show them how sharing goes!',
   'page.c4detour.intro': 'A little detour between the tulips, to practise the cutting.',
-  'boss.twins.wakes': 'Mine! … No, wait. Ours. You have the hat on Mondays.',
+  'boss.twins.wakes': 'Mine! … No, wait. Ours.',
+  'boss.twins.wakes.also':
+    'Then I get the hat on Mondays, and on my birthday. … Wait. That is your birthday too!',
   'boss.twins.done': 'The Tulip Fields are red again, and the twins share their hat. Mostly.',
   'prompt.cut.first': '{x} is too big to share in one go. Pick a dotted line and type the number above it.',
   'prompt.cut.first.own':
@@ -492,11 +496,11 @@ export const en = {
   'page.c5boss.intro':
     'There he is. The Evil Eraser, 936 on his belly. Stamp to climb the stairs, share to open the locks. And then … we cut him.',
   'boss.eraser.wakes':
-    'Oof. That is better. All that colour in my belly made me SO mean. Is that … me? I am small again!',
+    'Oof, that is lighter! I only wanted to rub out one tiny smudge. Then I saw another one. And another one … Oops. That was the whole country.',
   'boss.eraser.done': '936 : 4 = 234. You cut the Evil Eraser down to size. All the colours are free!',
   'ending.1': 'You did it! The Evil Eraser is small again. And look at him: not evil at all any more.',
   'ending.2':
-    'He says all that colour in his belly made him SO mean. Now he only rubs out mistakes. And only when you ask.',
+    'From now on I only rub out mistakes. And only when you ask. … Do you have one now? No? Then I will wait.',
   'ending.3': 'Scribbleland has all its colours back. And everybody in this parade was drawn by you!',
   'ending.4': 'The end! … Well, almost. Your sketchbook still has pages left. See you on the map!',
   'studio.c5p1': 'The castle gate is locked. Draw a key!',

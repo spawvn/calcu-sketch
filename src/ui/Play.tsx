@@ -10,6 +10,7 @@ import { hasBox, readFrac } from '../core/skills/num';
 import { type Key, t } from '../i18n';
 import { type PlayScene, typedText } from '../scenes/play';
 import { BACK_INSET, BACK_SIZE, BackButton } from './BackButton';
+import { BossBubble, bossSpeaks } from './BossBubble';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Numpad } from './Numpad';
@@ -381,8 +382,9 @@ export function Play({
             ?
           </span>
         </button>
-        <Bubble w={bubbleW} h={l.bubble.h - 6} text={line?.text ?? ''} testid="caption" />
+        {line && !bossSpeaks() && <Bubble w={bubbleW} h={l.bubble.h - 6} text={line.text} testid="caption" />}
       </div>
+      <BossBubble />
 
       {v && !done && (
         <div

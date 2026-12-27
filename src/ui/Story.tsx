@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import type { CutScene } from '../scenes/cutscene';
 import type { MapScene } from '../scenes/map';
 import { BackButton } from './BackButton';
+import { BossBubble, bossSpeaks } from './BossBubble';
 import { SkButton } from './Button';
 import { Bubble, Stip } from './Stip';
 
@@ -83,12 +84,19 @@ function Talk({
       }}
     >
       <Stip size={land ? 130 : 100} />
-      <Bubble
-        w={Math.max(180, bw)}
-        h={land ? 190 : Math.min(150, panel.h - 12)}
-        text={line?.text ?? ''}
-        testid="caption"
-      />
+      {bossSpeaks() ? (
+        // his place stays open, so that the buttons under it do not jump
+        <div
+          style={{ width: `${Math.max(180, bw)}px`, height: `${land ? 190 : Math.min(150, panel.h - 12)}px` }}
+        />
+      ) : (
+        <Bubble
+          w={Math.max(180, bw)}
+          h={land ? 190 : Math.min(150, panel.h - 12)}
+          text={line?.text ?? ''}
+          testid="caption"
+        />
+      )}
       <div class="story-buttons" style={{ flexDirection: land ? 'row' : 'column' }}>
         {children}
       </div>
@@ -102,30 +110,33 @@ export function Cutscene({ scene }: { scene: CutScene }) {
   const land = l.orientation === 'landscape';
   const there = scene.at.value >= 0;
   return (
-    <Talk panel={l.panel} land={land}>
-      <SkButton
-        w={150}
-        h={70}
-        seed={12}
-        fill="#8fdc78"
-        label={t('scene.next')}
-        testid="scene-next"
-        disabled={!there}
-        onPress={() => scene.next()}
-      >
-        <span class="btn-text">{t('scene.next')}</span>
-      </SkButton>
-      <SkButton
-        w={130}
-        h={50}
-        seed={13}
-        label={t('scene.skip')}
-        testid="scene-skip"
-        onPress={() => scene.finish()}
-      >
-        <span class="btn-small">{t('scene.skip')}</span>
-      </SkButton>
-    </Talk>
+    <>
+      <BossBubble />
+      <Talk panel={l.panel} land={land}>
+        <SkButton
+          w={150}
+          h={70}
+          seed={12}
+          fill="#8fdc78"
+          label={t('scene.next')}
+          testid="scene-next"
+          disabled={!there}
+          onPress={() => scene.next()}
+        >
+          <span class="btn-text">{t('scene.next')}</span>
+        </SkButton>
+        <SkButton
+          w={130}
+          h={50}
+          seed={13}
+          label={t('scene.skip')}
+          testid="scene-skip"
+          onPress={() => scene.finish()}
+        >
+          <span class="btn-small">{t('scene.skip')}</span>
+        </SkButton>
+      </Talk>
+    </>
   );
 }
 

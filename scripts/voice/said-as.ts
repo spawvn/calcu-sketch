@@ -11,8 +11,8 @@ import type { Lang } from '../../src/i18n';
 
 export const SAID_AS: Record<Lang, Record<string, string>> = {
   nl: {
-    'Zie je dat getal op zijn buik? 936. Dat is alle kleur die hij uit Krabbelland heeft gegumd.':
-      'Zie je dat getal op zijn buik? Negenhonderd zes-en-dertig. Dat is alle kleur die hij uit Krabbelland heeft gegumd.',
+    'Zie je dat getal op zijn buik? 936. Dat is alle kleur die hij heeft uitgegumd. Die bleef aan hem plakken, en hij werd groter en groter.':
+      'Zie je dat getal op zijn buik? Negenhonderd zes-en-dertig. Dat is alle kleur die hij heeft uitgegumd. Die bleef aan hem plakken, en hij werd groter en groter.',
     'Daar is hij. De Gemene Gum, met 936 op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan … snijden we hem.':
       'Daar is hij. De Gemene Gum, met negenhonderd zes-en-dertig op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan… snijden we hem.',
     '936 : 4 = 234. Je hebt de Gemene Gum klein gekregen. Alle kleuren zijn vrij!':
@@ -30,8 +30,8 @@ export const SAID_AS: Record<Lang, Record<string, string>> = {
   en: {
     "Hey! I'm Dot. New here: the maths journey, with sums for groups 6, 7 and 8. Tap the blue button!":
       "Hey! I'm Dot. New here: the maths journey, with sums for groups six, seven and eight. Tap the blue button!",
-    'See the number on his belly? 936. That is all the colour he rubbed out of Scribbleland.':
-      'See the number on his belly? Nine hundred and thirty-six. That is all the colour he rubbed out of Scribbleland.',
+    'See the number on his belly? 936. That is all the colour he rubbed out. It stuck to him, and he grew and grew.':
+      'See the number on his belly? Nine hundred and thirty-six. That is all the colour he rubbed out. It stuck to him, and he grew and grew.',
     'There he is. The Evil Eraser, 936 on his belly. Stamp to climb the stairs, share to open the locks. And then … we cut him.':
       'There he is. The Evil Eraser, nine hundred and thirty-six on his belly. Stamp to climb the stairs, share to open the locks. And then… we cut him.',
     '936 : 4 = 234. You cut the Evil Eraser down to size. All the colours are free!':
