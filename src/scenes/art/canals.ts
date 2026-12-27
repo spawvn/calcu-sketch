@@ -1,5 +1,5 @@
 /** The Canals (chapter 2): water where the Polder had grass, tall narrow houses on the quay. */
-import { C, type Pt } from '../../engine/sketch';
+import { C, ellipsePts, type Pt, smoothPath } from '../../engine/sketch';
 import type { Art } from './scenery';
 
 /** The quay: where the houses stand and the water begins. */
@@ -130,26 +130,113 @@ function plons(art: Art): void {
     [284, 262],
   ];
   art.shape(tub, { fill: C.white, gap: 9, w: 9, angle: 60 });
-  const duck: Pt[] = [];
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    duck.push([722 + Math.cos(a) * 30, 134 + Math.sin(a) * 21]);
-  }
-  art.shape(duck, { fill: C.yellow, gap: 6, w: 6, angle: 30 });
-  const head: Pt[] = [];
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    head.push([746 + Math.cos(a) * 15, 110 + Math.sin(a) * 14]);
-  }
-  art.shape(head, { fill: C.yellow, gap: 5, w: 5, angle: 30 });
+  duckCaptain(art, 716, 152);
+}
+
+/**
+ * The rubber duck on the rim of the bath, in a captain's cap: it was the real captain all along. `x` and `y` are the
+ * middle of where it sits.
+ */
+function duckCaptain(art: Art, x: number, y: number): void {
+  const at = (pts: readonly Pt[]): Pt[] => pts.map(([a, b]) => [x + a, y + b]);
+  // the body, with its tail flicked up
   art.shape(
-    [
-      [758, 106],
-      [778, 112],
-      [758, 118],
-    ],
-    { fill: C.orange, gap: 4, w: 4, angle: 0, smooth: false },
+    at([
+      [-58, -44],
+      [-42, -30],
+      [-14, -34],
+      [18, -36],
+      [44, -24],
+      [46, -4],
+      [30, 10],
+      [-4, 14],
+      [-36, 8],
+      [-54, -14],
+    ]),
+    { fill: C.yellow, gap: 6, w: 7, angle: 30, smooth: true },
   );
+  art.shape(
+    at([
+      [-34, -20],
+      [-8, -22],
+      [12, -14],
+      [2, 0],
+      [-20, 0],
+    ]),
+    { fill: '#ffb62e', gap: 5, w: 5, angle: 10, smooth: true, thin: true },
+  );
+  // the head, a raised eyebrow, one big eye and a rosy cheek
+  art.shape(ellipsePts(x + 32, y - 56, 27, 26, 16), {
+    fill: C.yellow,
+    gap: 6,
+    w: 7,
+    angle: 30,
+    smooth: true,
+  });
+  art.shape(ellipsePts(x + 38, y - 58, 8, 10, 12), { smooth: true, thin: true, amp: 0.4 });
+  const face = art.prop();
+  face.solid.push({ d: smoothPath(ellipsePts(x + 40, y - 56, 4.2, 5, 10), true), fill: C.ink });
+  face.solid.push({ d: smoothPath(ellipsePts(x + 25, y - 43, 6, 4, 10), true), fill: C.pink, op: 0.7 });
+  // a smug beak
+  art.shape(
+    at([
+      [54, -60],
+      [70, -58],
+      [84, -61],
+      [76, -48],
+      [62, -42],
+      [54, -46],
+    ]),
+    { fill: C.orange, gap: 4, w: 5, angle: 0, smooth: true },
+  );
+  const smile = art.prop();
+  smile.thin.push(
+    art.sk.smooth(
+      at([
+        [56, -52],
+        [68, -51],
+        [79, -57],
+      ]),
+      { amp: 0.4, passes: 1, step: 10 },
+    ),
+  );
+  // the cap: white top, dark band with a gold badge, and a peak
+  art.shape(
+    at([
+      [2, -76],
+      [-4, -94],
+      [14, -106],
+      [42, -106],
+      [60, -94],
+      [56, -76],
+    ]),
+    { fill: C.white, gap: 7, w: 6, angle: 60, smooth: true },
+  );
+  art.shape(
+    at([
+      [4, -82],
+      [57, -82],
+      [57, -72],
+      [4, -72],
+    ]),
+    { fill: '#24407a', gap: 4, w: 5, angle: 0 },
+  );
+  art.shape(
+    at([
+      [40, -73],
+      [70, -72],
+      [64, -65],
+      [42, -67],
+    ]),
+    { fill: C.ink, gap: 3, w: 4, angle: 0, thin: true },
+  );
+  art.shape(ellipsePts(x + 32, y - 88, 6.5, 6.5, 10), {
+    fill: C.yellow,
+    gap: 3,
+    w: 4,
+    smooth: true,
+    thin: true,
+  });
 }
 
 function detour(art: Art): void {

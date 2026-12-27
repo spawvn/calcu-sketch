@@ -1,5 +1,5 @@
 /** The Ink Castle (chapter 5): dark walls, towers with pointed roofs, and ink in every corner. */
-import { C, ellipsePts, type Pt } from '../../engine/sketch';
+import { C, ellipsePts, type Pt, smoothPath } from '../../engine/sketch';
 import type { Art } from './scenery';
 
 const FLOOR = 236;
@@ -114,22 +114,155 @@ function cellar(art: Art): void {
   puddle(art, 820, 330, 60);
 }
 
+/** A banner on the wall with the house rule on it: a pencil, crossed out. */
+function banner(art: Art, x: number): void {
+  const top = FLOOR - 166;
+  art.shape(box(x - 48, top - 8, x + 48, top + 2), { fill: C.yellow, gap: 4, w: 5, angle: 0 });
+  art.shape(
+    [
+      [x - 40, top],
+      [x + 40, top],
+      [x + 40, top + 116],
+      [x, top + 94],
+      [x - 40, top + 116],
+    ],
+    { fill: DARK, gap: 7, w: 7, angle: 80 },
+  );
+  // the pencil, leaning
+  const on = (a: number, b: number): Pt => [x + a * 0.96 + b * 1.1, top + 48 - a * 1.1 + b * 0.96];
+  art.shape([on(-26, -6), on(14, -6), on(14, 6), on(-26, 6)], { fill: C.yellow, gap: 4, w: 5, angle: -48 });
+  art.shape([on(14, -6), on(27, 0), on(14, 6)], { fill: '#f7c59f', gap: 3, w: 4, thin: true });
+  const cross = art.prop();
+  for (const s of [-1, 1])
+    cross.strokes.push({
+      d: art.sk.seg([x - 28, top + 48 - s * 28], [x + 28, top + 48 + s * 28], 1, 0),
+      color: C.red,
+      w: 7,
+    });
+}
+
+/**
+ * The throne room. The throne is the Evil Eraser's taste through and through: horns on top, two gems that glare like
+ * eyes, a row of teeth under them, armrests that end in claws, and a cushion as soft as he pretends not to like.
+ */
 function throne(art: Art): void {
   art.sky(FLOOR, C.violet);
-  wall(art, 0, 1000, 150);
-  // the throne: a high back and a seat
-  art.shape(box(440, FLOOR - 190, 560, FLOOR - 40), { fill: C.red, gap: 9, w: 8, angle: 80, smooth: false });
-  art.shape(box(420, FLOOR - 60, 580, FLOOR - 4), { fill: C.yellow, gap: 8, w: 8, angle: 0, smooth: false });
-  for (const x of [180, 820]) {
-    art.shape(box(x - 34, FLOOR - 150, x + 34, FLOOR - 40), {
-      fill: C.yellow,
-      gap: 8,
-      w: 7,
-      angle: 90,
-      smooth: false,
-    });
-  }
+  wall(art, 0, 1000, 176);
+  banner(art, 170);
+  banner(art, 330);
+  banner(art, 670);
+  banner(art, 830);
   art.ground(FLOOR, '#cdbfe6');
+  // the carpet, up two steps
+  art.shape(
+    [
+      [430, FLOOR + 8],
+      [570, FLOOR + 8],
+      [650, 1040],
+      [350, 1040],
+    ],
+    { fill: '#d9475b', gap: 13, w: 9, angle: 12, op: 0.5, thin: true, paper: false },
+  );
+  art.shape(box(372, FLOOR - 8, 628, FLOOR + 14), { fill: '#d9cdef', gap: 7, w: 6, angle: 0 });
+  art.shape(box(400, FLOOR - 26, 600, FLOOR - 8), { fill: '#d9cdef', gap: 7, w: 6, angle: 0 });
+  const seat = FLOOR - 26;
+  // horns first, so that the back stands in front of them
+  for (const s of [-1, 1])
+    art.shape(
+      [
+        [500 + s * 22, seat - 150],
+        [500 + s * 38, seat - 186],
+        [500 + s * 82, seat - 196],
+        [500 + s * 68, seat - 172],
+        [500 + s * 62, seat - 138],
+      ],
+      { fill: C.yellow, gap: 6, w: 6, angle: 40, smooth: true },
+    );
+  // the back: wide at the top, with buttons in its red cloth
+  art.shape(
+    [
+      [438, seat],
+      [430, seat - 90],
+      [436, seat - 148],
+      [470, seat - 166],
+      [530, seat - 166],
+      [564, seat - 148],
+      [570, seat - 90],
+      [562, seat],
+    ],
+    { fill: C.yellow, gap: 7, w: 7, angle: 80, smooth: true },
+  );
+  art.shape(
+    [
+      [452, seat - 6],
+      [446, seat - 88],
+      [452, seat - 138],
+      [476, seat - 152],
+      [524, seat - 152],
+      [548, seat - 138],
+      [554, seat - 88],
+      [548, seat - 6],
+    ],
+    { fill: C.red, gap: 7, w: 7, angle: 70, smooth: true },
+  );
+  // gems that glare, under heavy brows
+  const glare = art.prop();
+  for (const s of [-1, 1]) {
+    art.shape(ellipsePts(500 + s * 21, seat - 118, 13, 11, 12), {
+      fill: C.green,
+      gap: 4,
+      w: 5,
+      angle: 20,
+      smooth: true,
+    });
+    glare.solid.push({ d: smoothPath(ellipsePts(500 + s * 18, seat - 116, 4, 6, 10), true), fill: C.ink });
+    art.shape(
+      [
+        [500 + s * 6, seat - 126],
+        [500 + s * 10, seat - 134],
+        [500 + s * 40, seat - 142],
+        [500 + s * 38, seat - 132],
+      ],
+      { fill: C.yellow, gap: 4, w: 4, angle: 0 },
+    );
+  }
+  // teeth
+  for (let i = 0; i < 5; i++)
+    art.shape(
+      [
+        [470 + i * 12, seat - 96],
+        [482 + i * 12, seat - 96],
+        [476 + i * 12, seat - 82],
+      ],
+      { fill: C.white, gap: 5, w: 4, thin: true },
+    );
+  // the cushion with a tassel at each corner, and armrests that end in claws
+  art.shape(
+    [
+      [436, seat - 40],
+      [500, seat - 46],
+      [564, seat - 40],
+      [568, seat - 18],
+      [500, seat - 12],
+      [432, seat - 18],
+    ],
+    { fill: C.pink, gap: 6, w: 6, angle: 10, smooth: true },
+  );
+  art.shape(box(430, seat - 18, 570, seat + 2), { fill: C.yellow, gap: 6, w: 6, angle: 0 });
+  for (const s of [-1, 1]) {
+    const x = 500 + s * 82;
+    art.shape(box(x - 13, seat - 62, x + 13, seat + 2), { fill: C.yellow, gap: 6, w: 6, angle: 85 });
+    art.shape(ellipsePts(x, seat - 66, 20, 13, 14), { fill: C.yellow, gap: 5, w: 6, angle: 0, smooth: true });
+    for (const c of [-1, 0, 1])
+      art.shape(
+        [
+          [x + c * 12 - 5, seat - 60],
+          [x + c * 12 + 5, seat - 60],
+          [x + c * 13, seat - 45],
+        ],
+        { fill: C.white, gap: 4, w: 4, thin: true },
+      );
+  }
 }
 
 /** The Evil Eraser's own page: the top of the castle, with room for all of him. */

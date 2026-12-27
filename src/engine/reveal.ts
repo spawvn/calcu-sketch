@@ -75,7 +75,8 @@ export class RevealLayers {
 
   /** Colour spreads out from a point. */
   reveal(scope: Scope, x: number, y: number, r: number, ms = 900): Promise<void> {
-    const pts = this.sk.blob(0, 0, 1, 1, 22, [
+    // a hundred times too large: a path is written in tenths, which would make steps of so small a shape
+    const pts = this.sk.blob(0, 0, 100, 100, 22, [
       [2, 0.08],
       [3, 0.07],
       [5, 0.05],
@@ -115,7 +116,7 @@ export class RevealLayers {
   /** Puts back spots that were revealed earlier (when a page is resumed). */
   restore(spots: readonly { x: number; y: number; r: number }[]): void {
     for (const s of spots) {
-      const pts = this.sk.blob(0, 0, 1, 1, 22);
+      const pts = this.sk.blob(0, 0, 100, 100, 22);
       this.spots.push({ ...s, k: 1, path: new Path2D(smoothPath(pts, true)) });
     }
     this.dirty = true;
@@ -129,7 +130,8 @@ export class RevealLayers {
     m.fillStyle = '#000';
     for (const spot of this.spots) {
       if (spot.k <= 0) continue;
-      m.setTransform(s * spot.r * spot.k, 0, 0, s * spot.r * spot.k, s * spot.x, s * spot.y);
+      const size = (s * spot.r * spot.k) / 100;
+      m.setTransform(size, 0, 0, size, s * spot.x, s * spot.y);
       m.fill(spot.path);
     }
     if (this.all > 0) {

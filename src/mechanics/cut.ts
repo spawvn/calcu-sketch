@@ -20,7 +20,7 @@ import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
 import { Eraser, RUBBER } from '../scenes/art/eraser';
-import { deep, drawPiece, Food, type FoodKind, foodColour } from '../scenes/art/food';
+import { deep, drawPiece, drawSlice, Food, type FoodKind, foodColour } from '../scenes/art/food';
 import { drawCard } from './props';
 
 export interface CutHooks {
@@ -280,7 +280,7 @@ export class CutView {
       const y = a.y + (rows === 1 ? 446 : 364 + row * 150);
       eater.x = x;
       // its head is under the plate whatever its shape: a wide drawing is not as tall as its size
-      eater.y = y + 8 + eater.height;
+      eater.y = y + 13 + eater.height;
       // every other one looks the other way, so that it is a party and not a parade
       eater.facing = i % 2 ? -1 : 1;
       this.seats.push({
@@ -857,17 +857,13 @@ export class CutView {
         ctx.fill();
         ctx.stroke();
       } else {
-        ctx.fillStyle = C.white;
-        ctx.beginPath();
-        ctx.ellipse(x, b.y + 2, half, 6.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        this.plate(ctx, x, b.y, half, b.eater.size);
       }
       ctx.restore();
       b.tags.forEach((t, i) => {
-        this.tag(ctx, x, this.tagY(b, i), t.text, t.k, b.scale);
+        this.portion(ctx, x, this.tagY(b, i), t.text, t.k, b.scale);
       });
-      if (b.total) this.tag(ctx, x, this.tagY(b, 0) - 2, b.total.text, b.total.k, 0.9, deep(this.colour));
+      if (b.total) this.portion(ctx, x, this.tagY(b, 0) - 2, b.total.text, b.total.k, 0.9, true);
     }
     // what is cut, with its dotted lines while a guided cut is asked
     const m = this.monster;
@@ -1008,6 +1004,65 @@ export class CutView {
     if (this.showLayout || s.level >= 4)
       this.drawLayout(ctx, s.layout, a.x + SCENE_W + 14, a.y + 6, a.w - SCENE_W - 14);
     ctx.restore();
+  }
+
+  /** A plate seen a little from above, with a blue rim and a foot, and the two arms that hold it up. */
+  private plate(ctx: CanvasRenderingContext2D, x: number, y: number, half: number, size: number): void {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = C.ink;
+    for (const s of [-1, 1]) {
+      // from the side of the creature up to the rim, and a round hand under it
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(x + s * size * 0.3, y + 14 + size * 0.42);
+      ctx.quadraticCurveTo(x + s * half * 1.06, y + 14 + size * 0.36, x + s * half * 0.74, y + 11);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 2.5;
+    ctx.fillStyle = '#dfe6ee';
+    ctx.beginPath();
+    ctx.moveTo(x - half, y);
+    ctx.bezierCurveTo(x - half * 0.8, y + 12, x - half * 0.42, y + 13, x - half * 0.36, y + 14);
+    ctx.lineTo(x + half * 0.36, y + 14);
+    ctx.bezierCurveTo(x + half * 0.42, y + 13, x + half * 0.8, y + 12, x + half, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = C.white;
+    ctx.beginPath();
+    ctx.ellipse(x, y, half, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = C.blue;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y, half * 0.82, 5.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = C.white;
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 2.2;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(x + s * half * 0.74, y + 10, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** A share on a plate, or in a paint pot: a slice of what is cut, or a lump of the Eraser. */
+  private portion(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    text: string,
+    k: number,
+    scale: number,
+    total = false,
+  ): void {
+    if (this.rubber) this.tag(ctx, x, y, text, k, scale, total ? deep(this.colour) : this.ink);
+    else if (k > 0) drawSlice(ctx, this.food, deep(this.colour), x, y, 37 * k * scale, text);
   }
 
   private tag(

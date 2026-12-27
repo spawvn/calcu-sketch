@@ -158,9 +158,11 @@ export function creature(seed: number | string): Doodle {
   // colour first, lines on top, as a child who has been told would do it
   for (const r of earRings) marks.push(scribble(rng, r, accent, 26, 0.4));
   const feet: Pt[][] = [];
-  const nFeet = rng.pick([2, 2, 3]);
-  for (let i = 0; i < nFeet; i++) {
-    const fx = cx + (i - (nFeet - 1) / 2) * rx * (nFeet === 2 ? 0.9 : 0.7);
+  // two feet, always. The number drawn here once chose between two and three; it is still drawn, so that every
+  // stand-in made from a seed keeps the rest of its looks.
+  rng.next();
+  for (const side of [-1, 1]) {
+    const fx = cx + side * rx * 0.45;
     feet.push(ellipsePts(fx, cy + ry * 0.96, rx * 0.26, ry * 0.13, 12));
   }
   for (const f of feet) marks.push(scribble(rng, f, accent, 22, 0));

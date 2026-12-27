@@ -47,7 +47,7 @@ import type { Say } from '../core/skills/types';
 import { TUNING } from '../core/tuning';
 import { FrameCache, Living } from '../draw/living';
 import { type Drawing, mainColour, PALETTE } from '../draw/model';
-import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
+import { drawText, FONT_NUM } from '../engine/paper';
 import { Particles } from '../engine/particles';
 import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
@@ -64,6 +64,7 @@ import { type StampHooks, StampView } from '../mechanics/stamp';
 import { sfx } from '../platform/audio';
 import { awakeNow } from '../platform/awake';
 import { Blot } from './art/blot';
+import { CheeseTower } from './art/cheesetower';
 import { Eraser, RUBBER } from './art/eraser';
 import type { FoodKind } from './art/food';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
@@ -392,7 +393,7 @@ export class PlayScene implements Scene {
   private snore = { text: 'z z z', k: 0, x: 0, y: 0 };
   /** The Kaasbaas's tower: the wheels still in it, how high one is, and the one rolling away. */
   private wheels = 0;
-  private wheelH = 10;
+  private tower: CheeseTower | null = null;
   private rolling: { x: number; y: number; rot: number } | null = null;
   /** Mijn & Dijn: the second twin, and where their one hat is (0 on the first twin, 1 on the second). */
   private twin: Blot | null = null;
@@ -522,8 +523,8 @@ export class PlayScene implements Scene {
     if (this.bossLook?.tower && this.boss) {
       const planned = Math.max(1, this.dabs.peek().planned);
       this.wheels = Math.max(0, planned - Math.round(filled));
-      this.wheelH = Math.min(13, 132 / planned);
-      this.boss.y = TOWER_BASE - this.wheels * this.wheelH - this.boss.ry * 0.82;
+      this.tower = new CheeseTower(planned, this.boss.x, TOWER_BASE);
+      this.boss.y = this.tower.top(this.wheels) - this.boss.ry * 0.82;
     }
     for (let i = 0; i < Math.round(filled); i++)
       this.spots.push(this.spotPlan[i % this.spotPlan.length] as Spot);
@@ -1538,21 +1539,23 @@ export class PlayScene implements Scene {
   /** The top wheel of the Kaasbaas's tower rolls down to the market, and he sinks a little. */
   private async rollWheel(scope: Scope): Promise<void> {
     const b = this.boss;
-    if (!b || this.wheels <= 0) return;
+    const tower = this.tower;
+    if (!b || !tower || this.wheels <= 0) return;
+    const from = tower.next(this.wheels);
     this.wheels--;
-    const dir = this.wheels % 2 ? 1 : -1;
-    const y0 = TOWER_BASE - (this.wheels + 0.5) * this.wheelH;
-    const wheel = { x: b.x, y: y0, rot: 0 };
+    const dir = from.x === b.x ? (this.wheels % 2 ? 1 : -1) : Math.sign(from.x - b.x);
+    const wheel = { x: from.x, y: from.y, rot: 0 };
     this.rolling = wheel;
     sfx('tumble');
     const by = b.y;
+    const to = tower.top(this.wheels) - b.ry * 0.82;
     await scope.run(
       640,
       (k) => {
-        wheel.x = b.x + dir * k * 640;
-        wheel.y = y0 + (TOWER_BASE + 50 - y0) * Math.min(1, k * 1.8) ** 2;
+        wheel.x = from.x + dir * k * 640;
+        wheel.y = from.y + (TOWER_BASE + 50 - from.y) * Math.min(1, k * 1.8) ** 2;
         wheel.rot = dir * k * 10;
-        b.y = by + this.wheelH * Math.min(1, k * 3);
+        b.y = by + (to - by) * Math.min(1, k * 3);
       },
       ease.inQuad,
     );
@@ -1652,22 +1655,6 @@ export class PlayScene implements Scene {
     b.alpha = 0;
   }
 
-  /** The wheels of cheese the Kaasbaas sits on, the widest at the bottom. */
-  private drawTower(ctx: CanvasRenderingContext2D, x: number): void {
-    const h = this.wheelH;
-    ctx.save();
-    ctx.strokeStyle = C.ink;
-    ctx.lineWidth = 2.5;
-    for (let i = 0; i < this.wheels; i++) {
-      const w = 190 - i * 3 + (i % 2) * 8;
-      ctx.fillStyle = i % 2 ? C.orange : C.yellow;
-      roundRectPath(ctx, x - w / 2, TOWER_BASE - (i + 1) * h, w, h + 1, Math.min(5, h * 0.4));
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
   // ---------- frame by frame ----------
 
   update(dt: number): void {
@@ -1693,7 +1680,7 @@ export class PlayScene implements Scene {
     // the way up to him is drawn while he is up there; when he comes down to be cut, the board is his alone
     if (this.page.id === 'c5boss' && (b?.alpha ?? 1) > 0) this.drawClimb(ctx);
     if (b) {
-      if (this.bossLook?.tower && b.alpha > 0) this.drawTower(ctx, b.x);
+      if (b.alpha > 0) this.tower?.draw(ctx, this.wheels);
       b.draw(ctx);
       const t = this.twin;
       if (t && t.alpha > 0) {

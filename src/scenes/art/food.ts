@@ -125,6 +125,150 @@ export function drawPiece(ctx: CanvasRenderingContext2D, kind: FoodKind, icing: 
 }
 
 /**
+ * A share as it lies on a plate, drawn round its middle, with its number on it: a slice of the cake with a cherry on
+ * top, a few squares of the chocolate, or a slice of the loaf. `h` is about its height; it is wide enough for `text`.
+ */
+export function drawSlice(
+  ctx: CanvasRenderingContext2D,
+  kind: FoodKind,
+  icing: string,
+  x: number,
+  y: number,
+  h: number,
+  text: string,
+): void {
+  const size = h * 0.74;
+  const w = Math.max(h * 1.75, size * (0.62 * text.length + 1.05));
+  const l = -w / 2;
+  const r = w / 2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = Math.max(1.6, h * 0.06);
+  if (kind === 'chocolate') {
+    roundRectPath(ctx, l, -h * 0.48, w, h * 0.96, h * 0.12);
+    ctx.fillStyle = CHOCOLATE;
+    ctx.fill();
+    ctx.stroke();
+    // the squares it was broken into, with a light edge along the top
+    const cols = Math.max(2, Math.round(w / (h * 0.7)));
+    ctx.strokeStyle = GROOVE;
+    ctx.beginPath();
+    for (let i = 1; i < cols; i++) {
+      ctx.moveTo(l + (w * i) / cols, -h * 0.4);
+      ctx.lineTo(l + (w * i) / cols, h * 0.4);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.beginPath();
+    ctx.moveTo(l + h * 0.16, -h * 0.36);
+    ctx.lineTo(r - h * 0.16, -h * 0.36);
+    ctx.stroke();
+    numberOnDark(ctx, text, 0, h * 0.03, size, CHOCOLATE);
+  } else if (kind === 'loaf') {
+    // a slice of bread lying down: a domed crust round the crumb
+    const slice = (d: number): void => {
+      ctx.beginPath();
+      ctx.moveTo(l + d + h * 0.1, h * 0.5 - d);
+      ctx.lineTo(l + d + h * 0.1, -h * 0.05);
+      ctx.bezierCurveTo(l + d - h * 0.16, -h * 0.5 + d, l + h * 0.4, -h * 0.52 + d, 0, -h * 0.5 + d);
+      ctx.bezierCurveTo(
+        r - h * 0.4,
+        -h * 0.52 + d,
+        r - d + h * 0.16,
+        -h * 0.5 + d,
+        r - d - h * 0.1,
+        -h * 0.05,
+      );
+      ctx.lineTo(r - d - h * 0.1, h * 0.5 - d);
+      ctx.closePath();
+    };
+    slice(0);
+    ctx.fillStyle = CRUST;
+    ctx.fill();
+    ctx.stroke();
+    slice(h * 0.1);
+    ctx.fillStyle = CRUMB;
+    ctx.fill();
+    numberOnLight(ctx, text, 0, h * 0.06, size);
+  } else {
+    // A wedge: its point is at the left, and it is seen a little from above, so that the top is a triangle of
+    // icing. The number stands on the cut side, on the sponge.
+    const edge = -h * 0.24;
+    const back = -h * 0.62;
+    const foot = h * 0.5;
+    const right = r - h * 0.2;
+    ctx.beginPath();
+    ctx.moveTo(right, edge);
+    ctx.lineTo(r, back + h * 0.06);
+    ctx.lineTo(r, foot - h * 0.3);
+    ctx.lineTo(right, foot);
+    ctx.closePath();
+    ctx.fillStyle = icing;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.rect(l, edge, right - l, foot - edge);
+    ctx.fillStyle = SPONGE;
+    ctx.fill();
+    ctx.fillStyle = JAM;
+    ctx.fillRect(l, h * 0.1, right - l, h * 0.1);
+    ctx.stroke();
+    // the icing, with a few drips over the cut side
+    ctx.beginPath();
+    ctx.moveTo(l, edge);
+    ctx.lineTo(r, back + h * 0.06);
+    ctx.lineTo(right, edge);
+    const drips = 4;
+    const step = (right - l) / drips;
+    for (let i = drips; i > 0; i--) {
+      const x1 = l + i * step;
+      const low = edge + h * (i % 2 ? 0.2 : 0.12);
+      ctx.bezierCurveTo(x1 - step * 0.1, low, x1 - step * 0.9, low, x1 - step, edge);
+    }
+    ctx.closePath();
+    ctx.fillStyle = icing;
+    ctx.fill();
+    ctx.stroke();
+    numberOnLight(ctx, text, (l + right) / 2, h * 0.16, size);
+    // a tuft of cream and a cherry at the wide end
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    ctx.ellipse(r - h * 0.36, back + h * 0.12, h * 0.2, h * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e0283f';
+    ctx.beginPath();
+    ctx.arc(r - h * 0.36, back - h * 0.02, h * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** A pale number with an edge in the colour it lies on, so that no line runs through it. */
+function numberOnDark(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  edge: string,
+): void {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.font = `700 ${size}px ${FONT_NUM}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = size * 0.3;
+  ctx.strokeStyle = edge;
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  drawText(ctx, text, x, y, { size, weight: 700, font: FONT_NUM, color: CREAM });
+}
+
+/**
  * One fish, drawn round its middle: `r` is half its height. `dir` is the side its nose points to. `n` says which
  * fish it is: five colours, four kinds of markings and three faces, so that neighbours never look alike. Fish are
  * only ever carried, never cut: that is why they may have a face (docs/DECISIONS.md, 242).
