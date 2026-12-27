@@ -1,7 +1,7 @@
 /** Stip, the last drop of colour, and what he says. Drawn as inline SVG for the panel beside the page. */
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { createRng } from '../core/rng';
-import { C, rrectPts, Sketcher, smoothPath } from '../engine/sketch';
+import { C, type Pt, rrectPts, Sketcher, smoothPath } from '../engine/sketch';
 import { keepSums } from '../i18n';
 
 export function Stip({ size = 84, mood = 'happy' }: { size?: number; mood?: 'happy' | 'oops' | 'wow' }) {
@@ -73,24 +73,40 @@ export function Stip({ size = 84, mood = 'happy' }: { size?: number; mood?: 'hap
   );
 }
 
-/** A speech bubble with its tail on the left, pointing at Stip. */
+/** A speech bubble. Its tail is on the left, pointing at Stip, or on top, pointing up at a boss on the page. */
 export function Bubble({
   w,
   h,
   text,
   seed = 77,
   testid,
+  tail = 'left',
 }: {
   w: number;
   h: number;
   text: string;
   seed?: number;
   testid?: string;
+  tail?: 'left' | 'up';
 }) {
   const p = useMemo(() => {
     const sk = new Sketcher(createRng(seed));
     const r = Math.min(22, h / 2 - 2);
     const x = 14;
+    if (tail === 'up') {
+      const pts = rrectPts(3, 18, w - 6, h - 20, r, 40);
+      // the points along the top edge that the tail takes the place of
+      const from = pts.findIndex((q) => Math.abs(q[1] - 18) < 1 && Math.abs(q[0] - w / 2) < 24);
+      let n = 0;
+      while (
+        from + n < pts.length &&
+        Math.abs((pts[from + n] as Pt)[0] - w / 2) < 24 &&
+        (pts[from + n] as Pt)[1] < 19
+      )
+        n++;
+      pts.splice(from, n, [w / 2 - 16, 18], [w / 2, 0], [w / 2 + 16, 18]);
+      return { fill: smoothPath(pts, true), line: sk.curve(pts, { amp: 0.8, passes: 2 }) };
+    }
     const pts = rrectPts(x, 2, w - x - 3, h - 4, r, 40);
     // put the tail into the left edge, at the place nearest to two thirds of the way down
     let at = 0;
@@ -104,7 +120,7 @@ export function Bubble({
     });
     pts.splice(at, 1, [x, h * 0.72], [0, h * 0.62], [x, h * 0.46]);
     return { fill: smoothPath(pts, true), line: sk.curve(pts, { amp: 0.8, passes: 2 }) };
-  }, [Math.round(w), Math.round(h), seed]);
+  }, [Math.round(w), Math.round(h), seed, tail]);
   // a long line is written smaller, so that it never runs out of the bubble
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -118,7 +134,7 @@ export function Bubble({
     }
   }, [text, Math.round(w), Math.round(h)]);
   return (
-    <div class="bubble sk shadow" style={{ width: `${w}px`, height: `${h}px` }}>
+    <div class={`bubble sk shadow ${tail}`} style={{ width: `${w}px`, height: `${h}px` }}>
       <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         <path d={p.fill} fill={C.white} />
         <path

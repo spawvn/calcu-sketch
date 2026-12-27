@@ -21,6 +21,7 @@ import {
   addToLine,
   askPlainly,
   caption,
+  clearCaption,
   hush,
   inTurn,
   newPage as newTalkPage,
@@ -28,6 +29,7 @@ import {
   say,
   sayAs,
   sayFresh,
+  sayFrom,
   sayText,
   voiceDone,
   voiceLeftMs,
@@ -131,7 +133,8 @@ const BOSSES: Record<
   {
     color: string;
     snores: boolean;
-    wakes: Key;
+    /** What he says himself when he gives in; the second of the twins has a line of his own. */
+    wakes: readonly Key[];
     done: Key;
     rx: number;
     ry: number;
@@ -142,7 +145,7 @@ const BOSSES: Record<
   1: {
     color: C.violetDark,
     snores: true,
-    wakes: 'boss.snurk.wakes',
+    wakes: ['boss.snurk.wakes'],
     done: 'play.done.boss',
     rx: 250,
     ry: 78,
@@ -150,7 +153,7 @@ const BOSSES: Record<
   2: {
     color: C.blueDark,
     snores: false,
-    wakes: 'boss.plons.wakes',
+    wakes: ['boss.plons.wakes'],
     done: 'boss.plons.done',
     rx: 170,
     ry: 74,
@@ -159,7 +162,7 @@ const BOSSES: Record<
   3: {
     color: '#f0a400',
     snores: false,
-    wakes: 'boss.kaasbaas.wakes',
+    wakes: ['boss.kaasbaas.wakes'],
     done: 'boss.kaasbaas.done',
     rx: 104,
     ry: 50,
@@ -171,7 +174,7 @@ const BOSSES: Record<
 BOSSES[4] = {
   color: '#c2334a',
   snores: false,
-  wakes: 'boss.twins.wakes',
+  wakes: ['boss.twins.wakes', 'boss.twins.wakes.also'],
   done: 'boss.twins.done',
   rx: 84,
   ry: 62,
@@ -182,7 +185,7 @@ BOSSES[4] = {
 BOSSES[5] = {
   color: RUBBER,
   snores: false,
-  wakes: 'boss.eraser.wakes',
+  wakes: ['boss.eraser.wakes'],
   done: 'boss.eraser.done',
   rx: 214,
   ry: 72,
@@ -1642,6 +1645,20 @@ export class PlayScene implements Scene {
     ctx.restore();
   }
 
+  /** He says it himself, in a bubble under him. Of the twins, one after the other. */
+  private async bossSays(scope: Scope, first: Blot): Promise<void> {
+    for (const [i, key] of (this.bossLook?.wakes ?? []).entries()) {
+      const b = i > 0 && this.twin ? this.twin : first;
+      b.mood = 'giggle';
+      const text = sayFrom(key, { x: b.x, y: b.y + b.ry });
+      await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
+      if (!(b instanceof Eraser)) b.mood = 'awake';
+      await this.line(text);
+    }
+    // his bubble goes before he does
+    clearCaption();
+  }
+
   private async bossWakes(scope: Scope): Promise<void> {
     const b = this.boss;
     if (!b) return;
@@ -1655,16 +1672,10 @@ export class PlayScene implements Scene {
       b.y = 156;
       b.alpha = 1;
       if (b instanceof Eraser) b.tamed = true;
-      const line = say('boss.eraser.wakes');
-      await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
-      await this.line(line);
+      await this.bossSays(scope, b);
       return;
     }
-    const text = say(this.bossLook?.wakes ?? 'boss.snurk.wakes');
-    await scope.run(900, (k) => (b.sy = 1 + Math.sin(k * Math.PI * 5) * 0.12 * (1 - k)));
-    b.mood = 'awake';
-    if (this.twin) this.twin.mood = 'giggle';
-    await this.line(text);
+    await this.bossSays(scope, b);
     if (this.twin) {
       // they leave together, the hat between them
       const t = this.twin;

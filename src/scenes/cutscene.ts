@@ -1,6 +1,6 @@
 /** A short piece of story: a picture, a few lines from Stip, and a tap to go on. Never longer than 20 seconds. */
 import { signal } from '@preact/signals';
-import { clearCaption, say } from '../app/talk';
+import { clearCaption, say, sayFrom } from '../app/talk';
 import { PAGE_W } from '../core/layout';
 import { FrameCache, Living } from '../draw/living';
 import { type Drawing, isEmpty } from '../draw/model';
@@ -144,7 +144,9 @@ export class CutScene implements Scene {
       return;
     }
     this.at.value = n;
-    say(key);
+    // what the Eraser says himself is in a bubble under him
+    if (this.villain) sayFrom(key, { x: this.villain.x, y: this.villain.y + this.villain.ry });
+    else say(key);
     if (this.villain && n === 1 && this.scope) {
       // the belly with its number swells a little when Stip points it out
       const b = this.villain;

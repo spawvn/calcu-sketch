@@ -445,7 +445,7 @@ export const en = {
   'page.c4detour.intro': 'A little detour between the tulips, to practise the cutting.',
   'boss.twins.wakes': 'Mine! … No, wait. Ours.',
   'boss.twins.wakes.also':
-    'Then you get the hat on Mondays, and on your birthday. … Wait. That is my birthday too!',
+    'Then I get the hat on Mondays, and on my birthday. … Wait. That is your birthday too!',
   'boss.twins.done': 'The Tulip Fields are red again, and the twins share their hat. Mostly.',
   'prompt.cut.first': '{x} is too big to share in one go. Pick a dotted line and type the number above it.',
   'prompt.cut.first.own':

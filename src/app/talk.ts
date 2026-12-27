@@ -14,6 +14,7 @@
 import { signal } from '@preact/signals';
 import { type Key, type Lang, lang, type Params, t } from '../i18n';
 import { clipId, pieces, sentences } from '../i18n/clips';
+import { type Boss, bossClipId, SAID_BY } from '../i18n/said-by';
 import { spoken } from '../i18n/spoken';
 import { longestMs, speak, stopSpeaking } from '../platform/speech';
 import { clipMs, GAP_MS, hasClip, playClips, recorded, stopClips } from '../platform/voice';
@@ -23,7 +24,9 @@ export interface Caption {
   text: string;
   /** Goes up with every new line, so the bubble can pop even when the words are the same. */
   n: number;
-  who: 'stip' | 'boss';
+  who: 'stip' | Boss;
+  /** Where a boss is while he speaks, in page units: the bubble hangs under this point. */
+  at?: { x: number; y: number };
   /** True for a question, a hint or a correction: out of date as soon as another sum is on the page. */
   ofSum?: boolean;
 }
@@ -154,6 +157,12 @@ function clipsOf(part: Part, l: Lang): string[] {
   return hasClip(l, standIn) ? [standIn] : [];
 }
 
+/** A boss's line is said whole, in his own voice. Without a recording it is a caption: Stip never says it for him. */
+function bossClips(who: Boss, text: string, l: Lang): string[] {
+  const id = bossClipId(who, text);
+  return hasClip(l, id) ? [id] : [];
+}
+
 /** The voice alone: reads this, at once or (inside `inTurn`) when the line before it is over. */
 function read(parts: readonly Part[], who: Caption['who'], quiet: boolean): Promise<void> {
   const behind = waiting > 0;
@@ -167,8 +176,8 @@ function read(parts: readonly Part[], who: Caption['who'], quiet: boolean): Prom
   const l = lang.peek();
   let start: () => Promise<unknown>;
   let ms: number;
-  if (who === 'stip' && ownVoice(s, l)) {
-    const ids = parts.flatMap((p) => clipsOf(p, l));
+  if (ownVoice(s, l)) {
+    const ids = parts.flatMap((p) => (who === 'stip' ? clipsOf(p, l) : bossClips(who, p.text, l)));
     // nothing but numbers: the caption says it, and the voice keeps quiet
     if (ids.length === 0) return behind ? voice.then(() => {}) : Promise.resolve();
     start = () => playClips(l, ids).catch(() => {});
@@ -200,6 +209,18 @@ function stop(): void {
   stopClips();
   voice = Promise.resolve();
   voiceUntil = 0;
+}
+
+/**
+ * Says a line where a boss may be the one who says it: then his bubble is on the page, under the point `at`, and
+ * not beside Stip. Returns the words.
+ */
+export function sayFrom(key: Key, at: { x: number; y: number }): string {
+  const who = SAID_BY[key];
+  if (!who) return say(key);
+  const text = say(key, undefined, who);
+  if (caption.value) caption.value = { ...caption.value, at };
+  return text;
 }
 
 /** The lines that are about the one sum on the page. */

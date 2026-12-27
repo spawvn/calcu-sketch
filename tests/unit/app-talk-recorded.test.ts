@@ -38,9 +38,20 @@ vi.mock('../../src/platform/voice', async () => {
 });
 
 import { settings } from '../../src/app/services';
-import { hush, inTurn, say, sayAs, sayText, voiceDone, voiceLeftMs } from '../../src/app/talk';
+import {
+  caption,
+  hush,
+  inTurn,
+  say,
+  sayAs,
+  sayFrom,
+  sayText,
+  voiceDone,
+  voiceLeftMs,
+} from '../../src/app/talk';
 import { lang, t } from '../../src/i18n';
 import { clipId } from '../../src/i18n/clips';
+import { bossClipId } from '../../src/i18n/said-by';
 
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
@@ -171,6 +182,18 @@ describe("Stip's recorded voice", () => {
     void sayText('Well done!');
     expect(played).toEqual([]);
     expect(spoken).toEqual(['Well done!']);
+  });
+
+  it("never says a boss's line in Stip's voice, and says it in his own when that is there", () => {
+    const text = t('boss.plons.wakes');
+    have.add(text);
+    sayFrom('boss.plons.wakes', { x: 1, y: 2 });
+    expect(caption.value).toMatchObject({ text, who: 'plons', at: { x: 1, y: 2 } });
+    expect(played).toEqual([]);
+    expect(spoken).toEqual([]);
+    have.add(`plons: ${text}`);
+    sayFrom('boss.plons.wakes', { x: 1, y: 2 });
+    expect(played).toEqual([[bossClipId('plons', text)]]);
   });
 
   it('is silent when the voice is switched off', () => {

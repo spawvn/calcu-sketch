@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { storyLines } from '../../scripts/voice/story-lines';
+import { bossLines, storyLines } from '../../scripts/voice/story-lines';
 import { clipId, plain } from '../../src/i18n/clips';
+import { bossClipId } from '../../src/i18n/said-by';
 
 /** The names of the sound files a language has. */
 function clips(lang: 'nl' | 'en'): Set<string> {
@@ -17,6 +18,16 @@ describe("Stip's recorded voice has a sound for every line outside the sums", ()
     const silent = storyLines(lang).pieces.filter((p) => !have.has(clipId(plain(p.text))));
     // a line that is new or was changed needs its sound made: docs/VOICE.md
     expect(silent.map((p) => `${p.from}: ${p.text}`)).toEqual([]);
+  });
+
+  it.each(['nl', 'en'] as const)('has none for what a boss says himself, in %s', (lang) => {
+    const have = clips(lang);
+    const lines = bossLines(lang);
+    expect(lines.length).toBeGreaterThanOrEqual(7);
+    expect(lines.filter((l) => have.has(clipId(plain(l.text)))).map((l) => l.key)).toEqual([]);
+    // the bosses get their voices all together, or a silent one would stand among the ones that talk
+    const voiced = lines.filter((l) => have.has(bossClipId(l.who, l.text)));
+    expect([0, lines.length]).toContain(voiced.length);
   });
 
   it('is asked for by every screen where Stip has a bubble', () => {

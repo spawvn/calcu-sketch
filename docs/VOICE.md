@@ -21,6 +21,7 @@ The voice has a sound file for a piece of text. It has none for a number that ch
 - **A story of a sum** is told whole or not at all. A story with a number in it is on the page, and the voice only asks the question.
 - **A question that is all numbers** ("6 rijen van 14.") is asked in a few words of the voice's own: `voice.ask.1` to `voice.ask.5` in the language files.
 - **Anything else that is all numbers** is a caption without a voice.
+- **What a boss says himself** (`src/i18n/said-by.ts`) is never said in Stip's voice. It is a caption without a voice until the bosses have recordings of their own.
 
 The rule for cutting a line is `src/i18n/clips.ts`. The game and the scripts below both use it, so they agree on what a piece is. A sound file is named after a hash of its text (`clipId`), and a line whose text changes simply has no file until one is made.
 

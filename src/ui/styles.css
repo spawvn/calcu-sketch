@@ -575,6 +575,17 @@ button:disabled {
   line-height: 1.15;
 }
 
+.sk.up > .sk-in.bubble-text {
+  padding: 26px 20px 10px;
+  text-align: center;
+  justify-content: center;
+}
+
+/* a tap on a boss's bubble goes on, as a tap on the page under it does */
+.boss-says {
+  pointer-events: none;
+}
+
 .cover-panel {
   display: flex;
   align-items: center;

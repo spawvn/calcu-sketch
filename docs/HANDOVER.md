@@ -235,6 +235,10 @@ The game has grown since the run that built it. This section is the map of what 
 | 35 | What to draw is read out, and so are the other bubbles beside a page: 79 new clips in each language (245). |
 | 36 | A sweep for faults: an older copy never lands on a newer one, a drawing woken by its last sum stays awake, the pencil places eyes while the hand rests, no more "1 minutes" (246). |
 | 37 | A drawing opened from the wall or the workshop has the arrow back, which leaves it as it was; Stip asks first when something was changed (247). |
+| 38 | A new sum never stands under the question of the sum before. |
+| 39 | More character in the pictures: five cows, the duck, the throne, whole cheeses, slices of cake, plates held up by two arms (248 to 251). |
+| 40 | The player's scarecrow comes to stand in the tulips (252). |
+| 41 | The bosses speak for themselves, and the story of Snurk and of the Evil Eraser makes sense (253, 254). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 

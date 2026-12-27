@@ -453,7 +453,7 @@ export const nl: Record<Key, string> = {
   'page.c4detour.intro': 'Een omweggetje tussen de tulpen door, om het snijden te oefenen.',
   'boss.twins.wakes': 'Van mij! … Nee, wacht. Van ons.',
   'boss.twins.wakes.also':
-    'Dan krijg jij de hoed op maandag, en op je verjaardag. … Wacht. Dan ben ik ook jarig!',
+    'Dan krijg ik de hoed op maandag, en op mijn verjaardag. … Wacht. Dan ben jij ook jarig!',
   'boss.twins.done': 'De Tulpenvelden zijn weer rood, en de tweeling deelt de hoed. Meestal.',
   'prompt.cut.first':
     '{x} is te groot om in één keer te verdelen. Kies een stippellijn en typ het getal dat erboven staat.',
