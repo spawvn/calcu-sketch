@@ -48,17 +48,19 @@ export function gateDoors(art: Art): void {
     angle: 30,
     smooth: true,
   });
+  // the keyhole is a line as well as a dark shape, so that it is there before the page has its colour
   const hole = art.prop();
-  hole.solid.push({ d: polyPath(ellipsePts(LOCK.x, LOCK.y - 3, 4, 4, 10)), fill: C.ink });
-  hole.solid.push({
-    d: polyPath([
-      [LOCK.x - 2, LOCK.y - 2],
-      [LOCK.x + 2, LOCK.y - 2],
-      [LOCK.x + 4, LOCK.y + 8],
-      [LOCK.x - 4, LOCK.y + 8],
-    ]),
-    fill: C.ink,
-  });
+  const shape: Pt[] = [
+    [LOCK.x - 2.5, LOCK.y],
+    [LOCK.x - 4, LOCK.y - 5],
+    [LOCK.x, LOCK.y - 8],
+    [LOCK.x + 4, LOCK.y - 5],
+    [LOCK.x + 2.5, LOCK.y],
+    [LOCK.x + 4, LOCK.y + 8],
+    [LOCK.x - 4, LOCK.y + 8],
+  ];
+  hole.solid.push({ d: polyPath(shape), fill: C.ink });
+  hole.lines.push(polyPath(shape));
 }
 
 /** The gate while it opens, and after that. */
