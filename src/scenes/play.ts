@@ -49,6 +49,8 @@ import type { Say } from '../core/skills/types';
 import { TUNING } from '../core/tuning';
 import { FrameCache, Living } from '../draw/living';
 import { type Drawing, mainColour, PALETTE } from '../draw/model';
+import { footOf } from '../draw/places';
+import { crowned } from '../draw/shown';
 import { drawText, FONT_NUM } from '../engine/paper';
 import { Particles } from '../engine/particles';
 import { RevealLayers } from '../engine/reveal';
@@ -66,9 +68,11 @@ import { type StampHooks, StampView } from '../mechanics/stamp';
 import { sfx } from '../platform/audio';
 import { awakeNow } from '../platform/awake';
 import { Blot } from './art/blot';
+import { SUMMIT } from './art/cheese';
 import { CheeseTower } from './art/cheesetower';
 import { Eraser, RUBBER } from './art/eraser';
 import type { FoodKind } from './art/food';
+import { LOCK, OpenGate } from './art/gate';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
 import { TowerClimb } from './towerclimb';
 
@@ -200,9 +204,11 @@ const TOWER_BASE = 252;
 
 /**
  * Pages where the thing Stip asked for gets its own place in the picture once the page is painted: where it stands,
- * and how large.
+ * and how large. What is planted stands on its own foot and stays put.
  */
-const PLACED: Record<string, { x: number; y: number; size: number }> = {
+const PLACED: Record<string, { x: number; y: number; size: number; planted?: boolean }> = {
+  // the flag, on the very top
+  c3p4: { x: SUMMIT.x, y: SUMMIT.y + 5, size: 88, planted: true },
   // the scarecrow, in the gap in the tulips
   c4p3: { x: 500, y: 262, size: 212 },
 };
@@ -289,6 +295,8 @@ export interface PlayDrawings {
   wake?: Drawing | null;
   /** What a pile of pancakes or cheese is shared out to: the player's boat. Defaults to the stamp. */
   boat?: Drawing;
+  /** The crown, once it has been earned: the hero wears it. */
+  crown?: Drawing | null;
   /** The monster the player drew for the Monster Workshop: the cake on this page is for it and its family. */
   foe?: Drawing | null;
 }
@@ -416,6 +424,10 @@ export class PlayScene implements Scene {
   /** What the player drew for this page, in its own place in the finished picture. */
   private placed: Living | null = null;
   private asked: Drawing;
+  /** The castle gate, once the key has turned. */
+  private gate: OpenGate | null = null;
+  /** The crown on the hero's head, once it is earned. */
+  crown: Living | null = null;
   private spots: Spot[] = [];
   private bits = new Particles(17);
   private spotPlan: Spot[] = [];
@@ -481,6 +493,9 @@ export class PlayScene implements Scene {
     }
     if (this.hero) {
       this.hero.size = 124;
+      // won before: worn on every page since, but on its own page it is earned afresh
+      if (drawings.crown && page.id !== 'c5boss')
+        this.crown = crowned(this.hero, drawings.crown, this.frames);
       this.hero.x = 92;
       this.hero.y = 1004;
     }
@@ -1405,14 +1420,22 @@ export class PlayScene implements Scene {
               : 'play.done',
       ),
     );
-    void this.hero?.react(scope, 'cheer');
+    const crowning = this.page.id === 'c5boss';
+    if (!crowning) void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
     // on a mini page the woken drawing has the page to itself, and so has a tamed monster
     if (!this.sleeper && !this.foe)
       void this.stamp.celebrate(scope, this.page.theme === 'cows' ? 'herd' : 'crowd');
-    void this.putInPlace(scope);
     this.bits.confetti(CONFETTI);
-    await this.layers?.revealAll(scope, 1500);
+    // the page is over when what was drawn for it has done what it was drawn for
+    await Promise.all([
+      this.layers?.revealAll(scope, 1500),
+      crowning
+        ? this.crownTheHero(scope)
+        : this.page.id === 'c5p1'
+          ? this.unlockTheGate(scope)
+          : this.putInPlace(scope),
+    ]);
     this.done.value = { cutShort };
   }
 
@@ -1423,8 +1446,9 @@ export class PlayScene implements Scene {
     const it = new Living(this.asked, this.frames);
     it.alive = true;
     it.size = at.size;
-    it.x = at.x;
+    it.x = at.x - (at.planted ? footOf(this.asked) * it.fit : 0);
     it.y = at.y;
+    it.held = !!at.planted;
     it.alpha = 0;
     this.placed = it;
     await scope.wait(500);
@@ -1439,7 +1463,83 @@ export class PlayScene implements Scene {
     it.lift = 0;
     sfx('stamp');
     this.stage?.thump(3);
-    await it.react(scope, 'cheer');
+    if (at.planted) await it.pop(scope, 0.24);
+    else await it.react(scope, 'cheer');
+  }
+
+  /** The player's key flies to the lock and turns in it, and the castle gate swings open. */
+  private async unlockTheGate(scope: Scope): Promise<void> {
+    const it = new Living(this.asked, this.frames);
+    it.alive = true;
+    it.held = true;
+    // it turns about its middle, so it is placed by its middle
+    it.turn = 0;
+    const put = (x: number, y: number, size: number): void => {
+      it.size = size;
+      it.x = x;
+      it.y = y + size / 2;
+    };
+    put(500, 470, 240);
+    it.alpha = 0;
+    this.placed = it;
+    await scope.wait(300);
+    sfx('pop');
+    await scope.run(300, (k) => {
+      it.alpha = k;
+      put(500, 470, 180 + 60 * k);
+    });
+    // the open gate is drawn over the painted one: the paint comes first
+    await scope.wait(1000);
+    await scope.run(
+      750,
+      (k) => put(500 + (LOCK.x - 500) * k, 470 + (LOCK.y - 470) * k, 240 - 160 * k),
+      ease.inOutCubic,
+    );
+    sfx('key');
+    await scope.wait(140);
+    await scope.run(420, (k) => (it.turn = (Math.PI / 2) * k), ease.inOutCubic);
+    sfx('stamp');
+    this.stage?.thump(3);
+    this.gate = new OpenGate();
+    const gate = this.gate;
+    // the lock lets go of it: it hops down beside the gate while the doors swing
+    void scope.run(700, (k) => (gate.open = k), ease.outBack);
+    await scope.run(560, (k) => {
+      put(LOCK.x - 172 * k, LOCK.y + 84 * k - 130 * k * (1 - k), 80 + 50 * k);
+      it.turn = (Math.PI / 2) * (1 - k);
+    });
+    await it.pop(scope);
+  }
+
+  /** The hero comes to the middle of the page, and the crown the player drew comes down on their head. */
+  private async crownTheHero(scope: Scope): Promise<void> {
+    // a game that has no hero yet crowns the helper
+    const who = this.hero ?? this.helper;
+    const from = who.size;
+    await Promise.all([
+      who.travel(scope, 500, 660, 1.5),
+      scope.run(900, (k) => (who.size = from + (300 - from) * k), ease.inOutCubic),
+    ]);
+    who.facing = 1;
+    const crown = crowned(who, this.asked, this.frames);
+    this.crown = crown;
+    crown.alpha = 0;
+    sfx('hint');
+    // its height is counted in the hero's own units
+    const drop = 300 / who.fit;
+    await scope.run(
+      800,
+      (k) => {
+        crown.alpha = Math.min(1, k * 3);
+        crown.lift = (1 - k) * drop;
+      },
+      ease.inQuad,
+    );
+    crown.lift = 0;
+    sfx('win');
+    this.stage?.thump(3);
+    this.bits.splash(who.x, who.y - who.height, CHAPTER_COLOUR[5] ?? C.yellow, 14);
+    await who.react(scope, 'cheer');
   }
 
   // ---------- the two verbs ----------
@@ -1727,6 +1827,7 @@ export class PlayScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
     this.layers?.draw(ctx);
+    this.gate?.draw(ctx);
     this.placed?.draw(ctx, stage.pagePixelScale);
     this.towerClimb?.draw(ctx, stage.pagePixelScale);
     const b = this.boss;

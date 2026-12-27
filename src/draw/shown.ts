@@ -11,6 +11,7 @@ import { C } from '../engine/sketch';
 import { COW_SPOTS, cow } from './doodles';
 import { FrameCache, Living } from './living';
 import { type Drawing, newDrawing, visibleMarks } from './model';
+import { headOf } from './places';
 import { renderPicture } from './render';
 
 /** The prompt a drawing answers, also for the stand-in the game drew itself. */
@@ -48,6 +49,22 @@ export function livingOf(d: Drawing, cache: FrameCache): Living {
     return spot;
   });
   return wearer;
+}
+
+/** Puts a crown on somebody's head, and returns it. It is worn from then on, whatever its owner does. */
+export function crowned(who: Living, crown: Drawing, cache: FrameCache): Living {
+  const it = new Living(crown, cache);
+  const head = headOf(who.drawing);
+  it.held = true;
+  it.alive = true;
+  if (head && it.box) {
+    // as wide as the head and a little more, and sunk into the hair
+    it.size = (head.w * 1.15 * Math.max(it.box.w, it.box.h)) / it.box.w;
+    it.x = head.x;
+    it.y = head.y + it.height * 0.22;
+    who.worn = [...who.worn, it];
+  }
+  return it;
 }
 
 /** A still picture of a drawing as it is shown on its own, on paper: for the wall of drawings. */

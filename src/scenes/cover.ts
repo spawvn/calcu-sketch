@@ -4,6 +4,7 @@ import { createRng } from '../core/rng';
 import { standIn } from '../draw/doodles';
 import { FrameCache, Living } from '../draw/living';
 import { type Drawing, isEmpty } from '../draw/model';
+import { crowned } from '../draw/shown';
 import { drawText, FONT_NUM } from '../engine/paper';
 import { C, drawProps, ellipsePts, type Pt, Sketcher } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
@@ -43,7 +44,7 @@ export class CoverScene implements Scene {
   private name: Living;
 
   constructor(
-    drawings: { hero?: Drawing; helper?: Drawing; name?: Drawing },
+    drawings: { hero?: Drawing; helper?: Drawing; name?: Drawing; crown?: Drawing | null },
     private label: CoverLabel,
   ) {
     const use = (d: Drawing | undefined, id: string, kind: Drawing['kind']) =>
@@ -52,6 +53,7 @@ export class CoverScene implements Scene {
     this.helper = new Living(use(drawings.helper, 'helper', 'helper'), this.frames);
     this.name = new Living(use(drawings.name, 'name', 'name'), this.frames);
     this.hero.size = 250;
+    if (drawings.crown) crowned(this.hero, drawings.crown, this.frames);
     this.hero.x = 448;
     this.hero.y = 968;
     this.helper.size = 150;
