@@ -291,9 +291,13 @@ export const nl: Record<Key, string> = {
   'play.done': 'De bladzijde is geverfd! Moet je die kleur zien.',
   'play.done.short': 'Genoeg voor nu: de rest van de verf bewaren we voor de volgende keer.',
   'page.c1p1.intro': 'De Polder is grijs! We hebben rijen schilders nodig. Heel veel rijen.',
+  'page.c1p1.done': 'De wei is weer groen! Zo snel gaat dat, met rijen en rijen schilders.',
   'page.c1p2.intro': 'De koeien zijn hun vlekken kwijt. Elke koe krijgt er evenveel terug.',
+  'page.c1p2.done': 'Elke koe heeft haar vlekken terug. Allemaal evenveel, dus niemand is jaloers.',
   'page.c1p3.intro': 'De moestuin! Een stuk ervan zit verstopt onder een vel papier.',
+  'page.c1p3.done': 'Het vel papier is weg, en de moestuin staat vol. Vanavond eten we soep!',
   'page.c1p4.intro': 'De molen draait op sommen uit je hoofd. Een plaatje komt er alleen nog bij de lastige.',
+  'page.c1p4.done': 'Zag je dat? Jouw hoofd draaide harder dan de molen!',
   'page.c1boss.intro':
     'Stil… dat is Snurk. Hij slaapt boven op alle kleur, en hij snurkt in sommen. Stuur er rijen kriebelaars op af, tot hij giechelend wakker wordt!',
   'page.c1detour.intro': 'Een klein omweggetje door het riet, om de lastige sommen te oefenen.',
@@ -392,9 +396,14 @@ export const nl: Record<Key, string> = {
   'voice.ask.5': 'Wat denk jij?',
   'page.c2p1.intro':
     'De grachten zijn grijs. De Gemene Gum heeft al het blauw weggegumd! De vissen willen een boottochtje maken: verdeel ze eerlijk over de bootjes.',
+  'page.c2p1.done':
+    'De gracht is weer blauw, en alle vissen hebben gevaren. Eentje wil meteen nog een rondje.',
   'page.c2p2.intro': 'Op de brug horen sommen bij elkaar: eerst stempelen, dan eerlijk delen.',
+  'page.c2p2.done': 'Stempelen en delen: over de brug, en weer terug!',
   'page.c2p3.intro': 'De sluis laat alleen volle bootjes door. Hoeveel bootjes hebben we nodig?',
+  'page.c2p3.done': 'Alle bootjes vol, dus de sluis gaat open. Goede reis, vissen!',
   'page.c2p4.intro': 'De drijvende markt! Hier liggen keersommen en deelsommen door elkaar.',
+  'page.c2p4.done': 'Uitverkocht! Er ligt geen som meer op de markt.',
   'page.c2boss.intro':
     'Daar dobbert Kapitein Plons. Hij houdt al het blauw als zijn eigen badwater! Met elke som loopt zijn bad een stukje leeg.',
   'page.c2detour.intro': 'Een omweggetje onder de bruggen door, om de lastige sommen te oefenen.',
@@ -413,11 +422,15 @@ export const nl: Record<Key, string> = {
   'studio.c2p3': 'Wat zwemt er in de gracht? Teken een vis!',
   'page.c3p1.intro':
     'De Kaasbergen! De kaasmarkt is grijs en leeg. Hier gaat kaas in stapels van tien, en in stapels van honderd.',
+  'page.c3p1.done': 'De kaasmarkt is weer geel! Je kunt hem bijna ruiken.',
   'page.c3p2.intro':
     'De kabelbaan naar de top. Kabelbanen hadden we niet, alleen bootjes. Dus die hebben we opgehangen. De kaas gaat hier in stapels omhoog!',
+  'page.c3p2.done': 'Alle kaas is boven. En de bootjes? Die vinden het uitzicht prachtig.',
   'page.c3p3.intro':
     'De kaasgrot. Deze sommen zijn te groot om uit je hoofd te weten. Dus splitsen we ze: eerst de tientallen, dan de rest.',
+  'page.c3p3.done': 'Zie je? Een grote som is gewoon twee kleinere sommen in één jas.',
   'page.c3p4.intro': 'Bijna boven! Tijd voor mijn beste truc: mijn ladder. Jij vult hem in, ik draag hem.',
+  'page.c3p4.done': 'We zijn boven! En daar staat jouw vlag. Mijn ladder moet even gaan liggen.',
   'page.c3boss.intro':
     'Daar zit hij, boven op zijn toren: de Kaasbaas. Met elke som rolt er één kaas naar de markt!',
   'page.c3detour.intro': 'Een omweggetje tussen de kazen door, om de lastige sommen te oefenen.',
@@ -437,17 +450,21 @@ export const nl: Record<Key, string> = {
   'studio.c3p4': 'Op elke top hoort een vlag. Teken die van jou!',
   'page.c4p1.intro':
     'De Tulpenvelden! Tijd voor een picknick. Maar deze taart is te groot om in één keer te verdelen. Dus snijden we hem eerst in stukken.',
+  'page.c4p1.done': 'Iedereen heeft taart, en de tulpen bloeien weer. Dat noem ik nog eens een picknick!',
   'page.c4p2.intro':
     'Geen stippellijntjes meer op de taart. Je kiest de snee nu zelf. Mijn ladder staat in de hoek!',
   'page.c4p2.intro.early':
     'Nog meer taart tussen de tulpen! Gaat het snijden goed, dan verdwijnen de stippellijntjes en kies jij de snee zelf.',
+  'page.c4p2.done': 'Eerlijk verdeeld, tot de laatste kruimel. Alleen de mieren zijn teleurgesteld.',
   'page.c4p3.intro': 'Vanaf nu reken je ook zelf uit wat er na jouw snee van de taart over is.',
   'page.c4p3.intro.early':
     'Je weet hoe het gaat: snijden, verdelen, optellen. Stap voor stap doe jij er steeds meer van zelf.',
+  'page.c4p3.done': 'Jouw vogelverschrikker staat op wacht. De tulpen zijn veilig, en de taart ook!',
   'page.c4p4.intro':
     'Nu zoals het in je schrift gaat: jij vult het blaadje in, en het potlood snijdt wat jij schrijft.',
   'page.c4p4.intro.early':
     'Kijk ook eens naar het blaadje naast de taart: zo schrijf je deze sommen in je schrift.',
+  'page.c4p4.done': 'Taart op papier, en taart op je bord. Die op je bord is lekkerder.',
   'page.c4boss.intro':
     'Mijn en Dijn. Een tweeling die niets kan delen. Zelfs hun ene hoed niet. Laat ze zien hoe delen gaat!',
   'page.c4detour.intro': 'Een omweggetje tussen de tulpen door, om het snijden te oefenen.',
@@ -492,16 +509,20 @@ export const nl: Record<Key, string> = {
   'studio.c4p3': 'Wie houdt de vogels bij de tulpen weg? Teken een vogelverschrikker!',
   'page.c5p1.intro':
     'Het Inktkasteel! Hier bewaart de Gemene Gum zijn chocola: reuzenrepen van honderden. Snijd eerst het grote stuk eraf, en verdeel dan zoals altijd.',
+  'page.c5p1.done': 'Klik! Jouw sleutel past, en de poort zwaait open. Kom, zachtjes naar binnen.',
   'page.c5p2.intro':
     'De trap. Hier zijn geen stippellijntjes: jij kiest de sneden. Mijn ladder gaat nu tot de honderden.',
   'page.c5p2.intro.early':
     'De trap. Op elke tree ligt een reuzenreep! Snijd eerst het grote stuk eraf, en dan de rest.',
+  'page.c5p2.done': 'Wat een trap! Ik moet even uitpuffen. Jij niet?',
   'page.c5p3.intro':
     'De inktkelder. Sommige repen hebben hier twee sneden nodig: drie stukken. Gewoon één voor één.',
+  'page.c5p3.done': 'De kelder heeft weer kleur. Pas op voor de plassen: inkt gaat nooit meer uit je sokken!',
   'page.c5p4.intro':
     'De troonzaal. Bijna! Hier gaat het zoals in je schrift: eerst het blaadje, dan de chocola.',
   'page.c5p4.intro.early':
     'De troonzaal. Bijna! Nog een paar reuzenrepen, en dan staan we voor de Gemene Gum.',
+  'page.c5p4.done': 'Wat een troon! Maar er zit niemand op. Dan is hij vast op het dak …',
   'page.c5boss.intro':
     'Daar is hij. De Gemene Gum, met 936 op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan … snijden we hem.',
   'boss.eraser.wakes':

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PAGES_PER_CHAPTER, pageId, STORY_CHAPTERS } from '../../src/core/story';
 import { keepSums } from '../../src/i18n';
 import { en } from '../../src/i18n/en';
 import { nl } from '../../src/i18n/nl';
@@ -17,6 +18,15 @@ describe('the two languages', () => {
         blanks((en as Record<string, string>)[key] ?? '').join(),
     );
     expect(uneven).toEqual([]);
+  });
+
+  it.each([nl, en])('end every page of the story on a line of its own', (table) => {
+    const lines: Record<string, string> = table;
+    const ends: (string | undefined)[] = [];
+    for (let c = 1; c <= STORY_CHAPTERS; c++)
+      for (let p = 1; p <= PAGES_PER_CHAPTER; p++) ends.push(lines[`page.${pageId(c, p)}.done`]);
+    expect(ends).not.toContain(undefined);
+    expect(new Set([...ends, lines['play.done']]).size).toBe(ends.length + 1);
   });
 
   it('call the guide by the name of their own language', () => {

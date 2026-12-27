@@ -68,6 +68,8 @@ test('the key opens the castle gate', async ({ page }) => {
   const it = await look(page);
   expect(it.mine).toBe(true);
   expect(it.gate).toBe(1);
+  // the page ends on its own line, said when the key turns
+  await expect(page.getByTestId('caption')).toHaveText(/^(Klik|Click)!/);
   expect(errors).toEqual([]);
 });
 
