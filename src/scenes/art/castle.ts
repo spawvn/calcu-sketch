@@ -1,5 +1,6 @@
 /** The Ink Castle (chapter 5): dark walls, towers with pointed roofs, and ink in every corner. */
 import { C, ellipsePts, type Pt, smoothPath } from '../../engine/sketch';
+import { gateDoors } from './gate';
 import type { Art } from './scenery';
 
 const FLOOR = 236;
@@ -58,19 +59,14 @@ function puddle(art: Art, x: number, y: number, r: number): void {
   art.shape(ellipsePts(x, y, r, r * 0.34, 12), { fill: '#3b2a8c', gap: 5, w: 5, angle: 10, smooth: true });
 }
 
+/** The gate is shut here; the player's key opens it when the page is painted (gate.ts). */
 function gate(art: Art): void {
   art.sky(FLOOR, C.violet);
   art.cloud(150, 60, 0.6);
   tower(art, 330, 90, 150);
   tower(art, 670, 90, 150);
   wall(art, 375, 625, 96);
-  // the gate itself: a dark arch in the wall
-  const arch: Pt[] = [];
-  for (let i = 0; i <= 10; i++) {
-    const k = i / 10;
-    arch.push([450 + k * 100, FLOOR - 4 - Math.sin(k * Math.PI) * 70]);
-  }
-  art.shape([...arch, [550, FLOOR], [450, FLOOR]], { fill: C.ink, gap: 5, w: 5, angle: 90, smooth: false });
+  gateDoors(art);
   art.ground(FLOOR, '#cdbfe6');
 }
 

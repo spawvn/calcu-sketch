@@ -3,6 +3,7 @@ import type { MapNews } from '../app/nav';
 import type { StoryState } from '../core/story';
 import { FrameCache, Living } from '../draw/living';
 import type { Drawing } from '../draw/model';
+import { crowned } from '../draw/shown';
 import { drawText, FONT_NUM } from '../engine/paper';
 import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
@@ -30,6 +31,8 @@ export class MapScene implements Scene {
   constructor(
     story: StoryState,
     hero: Drawing,
+    /** Worn once it is earned. */
+    crown: Drawing | null,
     /** Which chapters can be entered in this build. */
     private open: (chapter: number) => boolean,
     private placeName: (chapter: number) => string,
@@ -44,6 +47,7 @@ export class MapScene implements Scene {
     } else this.current = this.nodes.find((n) => n.id === next) ?? null;
     this.hero = new Living(hero, this.frames);
     this.hero.size = 92;
+    if (crown) crowned(this.hero, crown, this.frames);
     // after the ending the hero stays at the castle
     const last = story.ended ? this.nodes.find((n) => n.id === 'c5boss') : undefined;
     const at =

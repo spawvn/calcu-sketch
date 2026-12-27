@@ -9,7 +9,7 @@ A session that picks the work up starts here. Newest first.
 ### 1. Three things the story walkthrough turned up
 
 - **Twenty ordinary pages end on the same line** ("The page is painted! Look at that colour."). Each could end on a small thing of its own.
-- **What the player draws for a page often does not do what it was asked for.** The scarecrow stands in the field now (decision 252). The flag, the key, the crown and the player's fish are still only stamped and seen in the crowd at the end. `PLACED` in `src/scenes/play.ts` gives a drawing a place in the finished picture.
+- **What the player draws for a page does what it was asked for** in four places: the scarecrow, the flag, the key and the crown (decisions 252 and 256). The player's fish is still only stamped and seen in the crowd at the end.
 - **Sums that come back for practice bring fish and boats into the cheese cave and the castle.** They could wear what belongs to the place.
 
 ### 2. Nobody has heard the English voice on a real iPad

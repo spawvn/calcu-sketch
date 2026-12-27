@@ -4,7 +4,7 @@ import { clearCaption, say, sayFrom } from '../app/talk';
 import { PAGE_W } from '../core/layout';
 import { FrameCache, Living } from '../draw/living';
 import { type Drawing, isEmpty } from '../draw/model';
-import { livingOf, roomFor } from '../draw/shown';
+import { crowned, livingOf, roomFor } from '../draw/shown';
 import { RevealLayers } from '../engine/reveal';
 import { C } from '../engine/sketch';
 import type { Scene, Stage } from '../engine/stage';
@@ -48,7 +48,7 @@ export class CutScene implements Scene {
 
   constructor(
     readonly def: CutsceneDef,
-    drawings: { hero?: Drawing; helper?: Drawing; all?: Drawing[] },
+    drawings: { hero?: Drawing; helper?: Drawing; all?: Drawing[]; crown?: Drawing | null },
     private onEnd: () => void,
   ) {
     if (def.ending) {
@@ -63,9 +63,13 @@ export class CutScene implements Scene {
       this.villain = b;
       // a drawing that was wiped clean is not in the parade: of a spot, only its cow would walk by
       const all = (drawings.all ?? []).filter((d) => !isEmpty(d));
-      const cast = all.length ? all : [drawings.hero, drawings.helper].filter((d): d is Drawing => !!d);
+      const everyone = all.length ? all : [drawings.hero, drawings.helper].filter((d): d is Drawing => !!d);
+      // the crown is on the hero's head; it walks by itself only when there is no hero to wear it
+      const worn = everyone.some((d) => d.kind === 'hero') ? drawings.crown?.id : undefined;
+      const cast = everyone.filter((d) => d.id !== worn);
       cast.forEach((d, i) => {
         const l = livingOf(d, this.frames);
+        if (d.kind === 'hero' && drawings.crown) crowned(l, drawings.crown, this.frames);
         l.alive = true;
         l.size = d.kind === 'hero' ? 170 : 130 * roomFor(d);
         l.x = 1100 + i * 190;

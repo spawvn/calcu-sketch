@@ -49,6 +49,10 @@ function own(id: string, kind: Drawing['kind']): Drawing {
   return d && !isEmpty(d) ? d : standIn(id, kind);
 }
 
+/** The crown the player drew, for the hero to wear from the day it was earned. */
+const earnedCrown = (): Drawing | null =>
+  story.peek().done.includes('c5boss') ? own('c5.crown', 'prop') : null;
+
 /** A page with nothing drawn on it: what is shown comes from the menus over it. */
 const blank = (): Scene => ({ draw() {} });
 
@@ -56,7 +60,12 @@ function makeScene(s: Screen): Scene {
   switch (s.name) {
     case 'cover':
       return new CoverScene(
-        { hero: getDrawing('hero'), helper: getDrawing('helper'), name: getDrawing('name') },
+        {
+          hero: getDrawing('hero'),
+          helper: getDrawing('helper'),
+          name: getDrawing('name'),
+          crown: earnedCrown(),
+        },
         (which) =>
           which === 'title' ? t('app.name') : t(which === 'adventure' ? 'cover.adventure' : 'cover.pages'),
       );
@@ -83,13 +92,19 @@ function makeScene(s: Screen): Scene {
         wake: (s.wake && getDrawing(s.wake)) || null,
         foe: (s.foe && getDrawing(s.foe)) || null,
         boat: own('c2.boat', 'prop'),
+        crown: earnedCrown(),
       });
     }
     case 'scene': {
       const def = CUTSCENES[s.id] ?? (CUTSCENES.arrive as CutsceneDef);
       return new CutScene(
         def,
-        { hero: own('hero', 'hero'), helper: own('helper', 'helper'), all: def.ending ? allDrawings() : [] },
+        {
+          hero: own('hero', 'hero'),
+          helper: own('helper', 'helper'),
+          all: def.ending ? allDrawings() : [],
+          crown: def.ending ? own('c5.crown', 'prop') : null,
+        },
         () => afterScene(s.id),
       );
     }
@@ -97,6 +112,7 @@ function makeScene(s: Screen): Scene {
       const scene = new MapScene(
         story.peek(),
         own('hero', 'hero'),
+        earnedCrown(),
         isReleased,
         (c) => t(`place.${c}` as Key),
         s.news,

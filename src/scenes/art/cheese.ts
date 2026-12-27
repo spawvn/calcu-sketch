@@ -170,15 +170,24 @@ function cave(art: Art): void {
   art.ground(FOOT, '#d9b06a');
 }
 
+/** The top of the last mountain, low enough to leave the sky above it to the player's flag. */
+export const SUMMIT = { x: 700, y: FOOT - 122 };
+
 function summit(art: Art): void {
+  const [cx, w] = [616, 700];
   art.sky(FOOT);
-  art.sun(140, 70, 38);
-  art.cloud(700, 150, 0.8);
-  art.cloud(330, 190, 0.6);
-  wedge(art, 520, 760, 212, FOOT, '#ffd76a');
+  art.sun(140, 86, 36);
+  art.cloud(330, 130, 0.7);
+  art.cloud(910, 80, 0.6);
+  wedge(art, cx, w, FOOT - SUMMIT.y, FOOT, '#ffd76a');
   art.ground(FOOT, C.sand);
   // a path of rungs up the last stretch
-  for (let i = 0; i < 5; i++) wheel(art, 420 + i * 22, FOOT - 20 - i * 30, 46 - i * 4, 7, '#8a5a34');
+  const left = cx - w / 2;
+  for (let i = 0; i < 6; i++) {
+    const k = 0.42 + i * 0.09;
+    const y = FOOT - k * (FOOT - SUMMIT.y);
+    wheel(art, left + k * (SUMMIT.x - left) + 34, y + 12, 44 - i * 4, 6, '#8a5a34');
+  }
 }
 
 /** De Kaasbaas's place: the market below, and room in the middle for his tower. */
