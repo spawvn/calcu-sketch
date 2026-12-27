@@ -294,14 +294,15 @@ export const nl: Record<Key, string> = {
   'page.c1p2.intro': 'De koeien zijn hun vlekken kwijt. Elke koe krijgt er evenveel terug.',
   'page.c1p3.intro': 'De moestuin! Een stuk ervan zit verstopt onder een vel papier.',
   'page.c1p4.intro': 'De molen draait op sommen uit je hoofd. Een plaatje komt er alleen nog bij de lastige.',
-  'page.c1boss.intro': 'Stil… dat is Snurk. Hij snurkt in sommen. Kietel hem wakker met legers!',
+  'page.c1boss.intro':
+    'Stil… dat is Snurk. Hij slaapt boven op alle kleur, en hij snurkt in sommen. Stuur er rijen kriebelaars op af, tot hij giechelend wakker wordt!',
   'page.c1detour.intro': 'Een klein omweggetje door het riet, om de lastige sommen te oefenen.',
   'play.yes5': 'Dat deed je zonder met je ogen te knipperen.',
   'play.yes6': 'De schilders zijn dol op je. Ik ook, een beetje.',
   'play.yes7': 'Weer goed! Mijn stippen tintelen ervan.',
   'play.yes8': 'Dat was geen makkelijke. Bij jou leek hij makkelijk.',
   'play.done.boss': 'Snurk is wakker, en de Polder heeft zijn kleur terug!',
-  'boss.snurk.wakes': 'Hij wordt wakker… en hij lacht! Dat kietelde!',
+  'boss.snurk.wakes': 'Hihihi! Stop, stop, dat kietelt! … O. Goedemorgen! Snurkte ik?',
   'prompt.rows': '{x} rijen van {y}.',
   'prompt.rows.one': 'Eén rij van {y}.',
   'prompt.groups': '{x} groepjes van {y}.',
@@ -319,7 +320,8 @@ export const nl: Record<Key, string> = {
   'intro.3': 'Ik ben de allerlaatste druppel kleur. En jij hebt het Toverpotlood vast!',
   'intro.4': 'Samen verven we alles terug. Maar eerst heb ik hulp nodig. Teken jij een hulpje voor mij?',
   'eraser.1': 'Stil… daar ligt hij. De Gemene Gum, in slaap op zijn kasteel.',
-  'eraser.2': 'Zie je dat getal op zijn buik? 936. Dat is alle kleur die hij uit Krabbelland heeft gegumd.',
+  'eraser.2':
+    'Zie je dat getal op zijn buik? 936. Dat is alle kleur die hij heeft uitgegumd. Die bleef aan hem plakken, en hij werd groter en groter.',
   'eraser.3': 'Die moeten we eerlijk verdelen. Maar zo’n groot getal kunnen we nog niet snijden.',
   'eraser.4': 'Eerst gaan we oefenen. We beginnen in de Polder. Kom mee!',
   'cover.yours': 'Kijk, jouw eigen schetsboek! Tik op de groene deur en het avontuur begint.',
@@ -449,7 +451,9 @@ export const nl: Record<Key, string> = {
   'page.c4boss.intro':
     'Mijn en Dijn. Een tweeling die niets kan delen. Zelfs hun ene hoed niet. Laat ze zien hoe delen gaat!',
   'page.c4detour.intro': 'Een omweggetje tussen de tulpen door, om het snijden te oefenen.',
-  'boss.twins.wakes': 'Van mij! … Nee, wacht. Van ons. Jij krijgt de hoed op maandag.',
+  'boss.twins.wakes': 'Van mij! … Nee, wacht. Van ons.',
+  'boss.twins.wakes.also':
+    'Dan krijg jij de hoed op maandag, en op je verjaardag. … Wacht. Dan ben ik ook jarig!',
   'boss.twins.done': 'De Tulpenvelden zijn weer rood, en de tweeling deelt de hoed. Meestal.',
   'prompt.cut.first':
     '{x} is te groot om in één keer te verdelen. Kies een stippellijn en typ het getal dat erboven staat.',
@@ -501,11 +505,11 @@ export const nl: Record<Key, string> = {
   'page.c5boss.intro':
     'Daar is hij. De Gemene Gum, met 936 op zijn buik. Stempel om de trap op te komen, verdeel om de sloten te openen. En dan … snijden we hem.',
   'boss.eraser.wakes':
-    'Oef. Dat lucht op. Van al die kleur in mijn buik werd ik ZO gemeen. Ben ik dat? Ik ben weer klein!',
+    'Oef, dat lucht op! Ik wilde maar één klein vlekje uitgummen. Toen zag ik er nog een. En nog een … Oeps. Dat was het hele land.',
   'boss.eraser.done': '936 : 4 = 234. Je hebt de Gemene Gum klein gekregen. Alle kleuren zijn vrij!',
   'ending.1': 'Het is je gelukt! De Gemene Gum is weer klein. En kijk hem eens: helemaal niet gemeen meer.',
   'ending.2':
-    'Hij zegt dat al die kleur in zijn buik hem ZO gemeen maakte. Nu gumt hij alleen nog foutjes uit. En alleen als jij het vraagt.',
+    'Voortaan gum ik alleen nog foutjes uit. En alleen als jij het vraagt. … Heb je er nu een? Nee? Dan wacht ik wel.',
   'ending.3': 'Krabbelland heeft al zijn kleuren terug. En iedereen in deze optocht is door jou getekend!',
   'ending.4': 'Einde! … Nou ja, bijna. Je schetsboek heeft nog bladzijden over. Tot zo op de kaart!',
   'studio.c5p1': 'De kasteelpoort zit op slot. Teken een sleutel!',
