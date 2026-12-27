@@ -359,7 +359,7 @@ export const nl: Record<Key, string> = {
   'parent.sound.own': 'Stips eigen stem',
   'parent.sound.any': 'De stem van dit apparaat',
   'parent.sound.own.why':
-    'Stips eigen stem is opgenomen, en gemaakt door een computer: er sprak geen mens voor in. De stem zegt de woorden van een zin. De getallen van een som staan op de bladzijde en worden niet voorgelezen. De stem van het apparaat leest wel alles voor, ook de getallen.',
+    'De stemmen van Stip en de eindbazen zijn opgenomen, en gemaakt door een computer: er sprak geen mens voor in. Ze zeggen de woorden van een zin. De getallen van een som staan op de bladzijde en worden niet voorgelezen. De stem van het apparaat leest wel alles voor, ook de getallen.',
   'parent.sound.own.stored':
     'Van de stem staan {have} van de {total} delen op dit apparaat. De rest wordt opgehaald zodra er internet is.',
   'parent.sound.own.all': 'De hele stem staat op dit apparaat en werkt ook zonder internet.',

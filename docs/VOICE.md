@@ -21,7 +21,7 @@ The voice has a sound file for a piece of text. It has none for a number that ch
 - **A story of a sum** is told whole or not at all. A story with a number in it is on the page, and the voice only asks the question.
 - **A question that is all numbers** ("6 rijen van 14.") is asked in a few words of the voice's own: `voice.ask.1` to `voice.ask.5` in the language files.
 - **Anything else that is all numbers** is a caption without a voice.
-- **What a boss says himself** (`src/i18n/said-by.ts`) is never said in Stip's voice. It is a caption without a voice until the bosses have recordings of their own.
+- **What a boss says himself** (`src/i18n/said-by.ts`) is said in his own voice and never in Stip's. The clip each voice is kept by is `scripts/voice/bosses/<who>.wav`, and the name of a sound file is a hash of the boss and his text (`bossClipId`).
 
 The rule for cutting a line is `src/i18n/clips.ts`. The game and the scripts below both use it, so they agree on what a piece is. A sound file is named after a hash of its text (`clipId`), and a line whose text changes simply has no file until one is made.
 
@@ -102,6 +102,19 @@ In English the trouble is with the parts of a whole. "Hundredths" came out as "h
 Their clips were made by hand, with other seeds and, for the first two, a spelling that brings the "th" out ("hundreths", "thousand-ths"), until the recogniser heard the word. One take in two to one in ten was right. If these lines are ever made again they need the same care. Three more clips were picked by hand from other seeds: "How many centilitres is that?" (heard as "scintillators"), "Wholes with wholes, tenths with tenths." and the line that starts with "Are", the piece of land.
 
 A first try goes wrong more often for a short hint that starts with a short word ("Tel de twee sprongen op.") than for a line of the story: about one in three against one in fourteen. The second or third seed nearly always gets it.
+
+## The voices of the bosses
+
+Each was made from a description of a person, not of a monster: age, build, pitch and mood. Many takes were made of each, measured for pitch and noise, and the best were picked by ear. The takes that were picked are the ones in the game. The descriptions:
+
+- **Snurk:** "a huge soft teddy-bear giant with a low, mumbling, warm voice, just woken up and giggling"
+- **Captain Splash (Plons):** "a middle-aged man with a rich, smooth, slightly posh voice, surprised but composed, warm and friendly"
+- **The Big Cheese (Kaasbaas):** "a very large middle-aged man with a very deep, chesty bass voice, slow and clumsy, kind-hearted, speaking softly and a little sadly"
+- **Mine (Mijn):** "an eight-year-old boy with a bright, clear, cheeky voice, playful and confident, smiling while he speaks"
+- **Also-Mine (Dijn):** "a cheerful six-year-old boy with a soft high voice, thinking aloud, innocent and happy"
+- **The Evil Eraser:** "a middle-aged actor with a smooth low voice, dramatic but sheepish, confessing something silly with a smile"
+
+Three of these clips were accepted by hand: the recogniser does not write Snurk's giggle down, and writes "Uff" for "Oef".
 
 ## What was checked, and what was not
 

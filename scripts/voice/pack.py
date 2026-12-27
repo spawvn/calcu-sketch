@@ -61,6 +61,9 @@ def clean(path):
 
 
 def group(p):
+    # the bosses have a file of their own: a new voice for one of them leaves the files of Stip as they are
+    if p.get("who"):
+        return "boss"
     return "core" if p["core"] else p["from"].split(".")[0]
 
 

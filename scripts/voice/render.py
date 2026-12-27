@@ -3,7 +3,8 @@
     python render.py <lines.json> <clips folder> [--core] [--limit N] [--redo redo.json]
 
 The voice is VoxCPM2 (OpenBMB, Apache-2.0) in its 8-bit build for Apple chips, through mlx-audio. Stip's
-voice is kept by handing the model one clip of it, stip.wav, with every piece. A piece that already has its
+voice is kept by handing the model one clip of it, stip.wav, with every piece; what a boss says himself is
+made with his own clip, bosses/<who>.wav. A piece that already has its
 file is left alone, so the script can be stopped and started again. See docs/VOICE.md.
 
 --core   only the lines of the story and the play screen
@@ -69,14 +70,19 @@ signal.signal(signal.SIGINT, ask_to_stop)
 t0 = time.time()
 model = load(os.environ.get("VOX_MODEL", "mlx-community/VoxCPM2-8bit"))
 print(f"model loaded in {time.time() - t0:.0f}s", flush=True)
-ref = os.path.join(here, "stip.wav")
+
+
+def voice_of(p):
+    return os.path.join(here, "bosses", p["who"] + ".wav") if p.get("who") else os.path.join(here, "stip.wav")
+
+
 made, seconds, t0 = 0, 0.0, time.time()
 for p, out, seed in jobs:
     if stop:
         break
     mx.random.seed(seed)
     parts, sr = [], 48000
-    for r in model.generate(text=p["say"], ref_audio=ref, cfg_value=2.0, inference_timesteps=10):
+    for r in model.generate(text=p["say"], ref_audio=voice_of(p), cfg_value=2.0, inference_timesteps=10):
         parts.append(np.array(r.audio, dtype=np.float32).reshape(-1))
         sr = getattr(r, "sample_rate", sr)
     wav = np.concatenate(parts)

@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { clipId, pieces } from '../../src/i18n/clips';
 import { en } from '../../src/i18n/en';
 import { nl } from '../../src/i18n/nl';
+import { bossClipId } from '../../src/i18n/said-by';
 import { open, screenName, typeAnswer, untilReady, watchErrors } from './helpers';
 
 interface VoiceHooks {
@@ -53,6 +54,24 @@ test.describe("Stip's recorded voice", () => {
       .toBe(true);
     expect(asked).toEqual([...new Set(asked)]);
     expect(asked.length).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('what a boss says himself is heard in his own voice, between the lines of Stip', async ({ page }) => {
+    test.slow();
+    const errors = watchErrors(page);
+    await open(page, './?debug&voice');
+    const lang = await page.evaluate(() => document.documentElement.lang);
+    const lines = lang === 'en' ? en : nl;
+    await page.evaluate(() => window.__cs.go({ name: 'scene', id: 'ending' }));
+    await expect
+      .poll(async () => (await hooks(page)).said, { timeout: 20_000 })
+      .toContain(clipId(lines['ending.1']));
+    await page.getByTestId('scene-next').click();
+    await expect
+      .poll(async () => (await hooks(page)).said, { timeout: 20_000 })
+      .toContain(bossClipId('eraser', lines['ending.2']));
+    expect((await hooks(page)).said).not.toContain(clipId(lines['ending.2']));
     expect(errors).toEqual([]);
   });
 
