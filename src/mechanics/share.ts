@@ -4,17 +4,22 @@
  * boats in equal loads, how much in each? Measuring: every boat takes y, how many boats? The picture never
  * shows a count before the answer; afterwards the game acts out exactly the number that was typed.
  *
+ * In the places after the Canals the pile is something else (src/scenes/art/goods.ts), and where there is no water
+ * the player's boat gives way to a vase, a box or a basket. They are all called boats here.
+ *
  * The pile is called the monster here and in the maths core, from the time it was one.
  */
 import type { ActOut } from '../core/errors';
 import type { Rect } from '../core/layout';
+import { standIn } from '../draw/doodles';
 import { type FrameCache, Living } from '../draw/living';
 import type { Box, Drawing, Mark } from '../draw/model';
 import { isCalm } from '../engine/calm';
 import { drawText, FONT_NUM, roundRectPath } from '../engine/paper';
 import { C } from '../engine/sketch';
 import { ease, type Scope } from '../engine/tween';
-import { drawFish, FISH_ONE_BY_ONE, Food, foodColour } from '../scenes/art/food';
+import { drawGood, FISH_ONE_BY_ONE, Food, foodColour, isGoods } from '../scenes/art/food';
+import { type Goods, RISE } from '../scenes/art/goods';
 import { drawCard, drawStack, drawStrip } from './props';
 
 export interface ShareSetup {
@@ -32,8 +37,10 @@ export interface ShareSetup {
   family?: { rows: number; perRow: number } | null;
   /** 10 or 100: the cheese is dealt in stacks that count for that many (120 : 4 is 12 stacks of ten). */
   unit?: number;
-  /** What the boats lie on: water, or the cable they hang from in the mountains. */
-  look?: 'water' | 'cable';
+  /** What the boats lie on: water, the cable they hang from in the mountains, or a cloth. */
+  look?: 'water' | 'cable' | 'cloth';
+  /** What the pile is made of, when it does not come in tens. */
+  goods?: Goods;
 }
 
 /** Called as things happen, for sound. */
@@ -112,6 +119,13 @@ export function seatIn(marks: readonly Mark[], box: Box): Seat {
   };
 }
 
+/** What the goods of a place go into where there is no water for a boat, and where its rim is. */
+const HOLDER: Partial<Record<Goods, { id: string; seat: Seat }>> = {
+  tulips: { id: 'vase', seat: { rim: 0.06, mid: 0.5, wide: 0.86 } },
+  chocolates: { id: 'box', seat: { rim: 0.08, mid: 0.5, wide: 0.9 } },
+  rolls: { id: 'basket', seat: { rim: 0.08, mid: 0.5, wide: 0.9 } },
+};
+
 /** The most boats that are ever drawn: a wildly large number of boats is cut off here. */
 const MAX_BOATS = 12;
 
@@ -125,6 +139,8 @@ export class ShareView {
   private boats: Boat[] = [];
   private lumps: Lump[] = [];
   private sample: Living | null = null;
+  /** What is loaded: the player's boat, or the holder of the place. */
+  private vessel: Drawing;
   private seat: Seat = { rim: 0.5, mid: 0.5, wide: 1 };
   /** Rounds dealt by hand (sharing out), or boats filled by hand (measuring). */
   private dealt = 0;
@@ -138,7 +154,9 @@ export class ShareView {
     private frames: FrameCache,
     private drawing: Drawing,
     private area: Rect,
-  ) {}
+  ) {
+    this.vessel = drawing;
+  }
 
   setDrawing(d: Drawing): void {
     this.drawing = d;
@@ -181,7 +199,9 @@ export class ShareView {
     const a = this.area;
     const m = this.monster;
     // a cheese with its stacks beside it stands a little to the right
-    m.kind = (s.unit ?? 1) > 1 ? 'cheese' : 'fish';
+    m.kind = (s.unit ?? 1) > 1 ? 'cheese' : (s.goods ?? 'fish');
+    const holder = isGoods(m.kind) ? HOLDER[m.kind] : undefined;
+    this.vessel = holder ? standIn(holder.id, 'prop') : this.drawing;
     m.x = a.x + a.w / 2 + (this.hoard > 0 ? 50 : 0);
     m.y = a.y + 118;
     m.mood = 'awake';
@@ -191,8 +211,9 @@ export class ShareView {
     m.rot = 0;
     m.belly = String(s.whole);
     this.shape();
-    const probe = new Living(this.drawing, this.frames);
-    this.seat = probe.box ? seatIn(probe.marks, probe.box) : { rim: 0.5, mid: 0.5, wide: 1 };
+    const probe = new Living(this.vessel, this.frames);
+    if (holder) this.seat = holder.seat;
+    else this.seat = probe.box ? seatIn(probe.marks, probe.box) : { rim: 0.5, mid: 0.5, wide: 1 };
     const count = s.meaning === 'sharing' ? s.by : Math.min(MAX_BOATS, Math.max(this.answer, 1));
     this.size = this.slots(count).size;
     if (s.meaning === 'sharing') {
@@ -200,7 +221,7 @@ export class ShareView {
       this.sample = null;
     } else {
       // one boat beside the pile shows what every boat takes
-      const b = new Living(this.drawing, this.frames);
+      const b = new Living(this.vessel, this.frames);
       b.alive = false;
       b.size = 88;
       b.x = a.x + a.w - 96;
@@ -247,7 +268,7 @@ export class ShareView {
 
   private addBoat(i: number, count: number): Boat {
     const p = this.slots(count).at(i);
-    const body = new Living(this.drawing, this.frames);
+    const body = new Living(this.vessel, this.frames);
     body.alive = false;
     body.size = this.size;
     body.x = p.x;
@@ -275,7 +296,7 @@ export class ShareView {
    * that is left to the number: a boat with a dozen fish and a 24 on it would say something false.
    */
   private aboard(n: number): number {
-    return this.monster.kind === 'fish' && n <= FISH_ONE_BY_ONE ? Math.max(0, n) : 0;
+    return isGoods(this.monster.kind) && n <= FISH_ONE_BY_ONE ? Math.max(0, n) : 0;
   }
 
   /** A load leaves the pile and lands in a boat. */
@@ -287,7 +308,7 @@ export class ShareView {
     const y0 = m.y + m.ry;
     const lump: Lump = { x: x0, y: y0, r, n: boat.drops, rot: 0 };
     this.lumps.push(lump);
-    const fish = m.kind === 'fish';
+    const fish = isGoods(m.kind);
     const x1 = fish ? this.rimOf(boat).x : boat.x;
     const y1 = fish ? this.rimOf(boat).y - r * 0.5 : boat.y - boat.body.height - r * 0.4;
     await scope.run(
@@ -509,6 +530,8 @@ export class ShareView {
   async leave(scope: Scope, happy: boolean): Promise<void> {
     const away = this.area.x + this.area.w + 240;
     const boats = this.boats;
+    // a boat sails; a vase or a basket hops
+    const hops = happy && this.vessel !== this.drawing;
     await Promise.all(
       boats.map((b, i) => {
         const x0 = b.body.x;
@@ -518,6 +541,7 @@ export class ShareView {
             (k) => {
               b.body.x = x0 + (away - x0) * k;
               b.x = b.body.x;
+              if (hops && !isCalm()) b.body.y = b.y - Math.abs(Math.sin(k * Math.PI * 4)) * 24;
               if (!happy) b.body.alpha = 1 - k;
             },
             ease.inQuad,
@@ -542,6 +566,7 @@ export class ShareView {
     if (!s || this.empty) return;
     const a = this.area;
     if (s.look === 'cable') this.cable(ctx);
+    else if (s.look === 'cloth') this.cloth(ctx);
     else if (this.boats.length || s.meaning === 'measuring') this.water(ctx);
     this.stacks(ctx);
     // the strip of Half-see, taped beside the pile: ▢ × 7 = 42
@@ -580,7 +605,7 @@ export class ShareView {
     for (const b of this.boats) {
       const top = b.body.y - b.body.height;
       const unit = s.unit ?? 1;
-      if (b.drops > 0 && this.monster.kind === 'fish') this.drawAboard(ctx, b, pagePx);
+      if (b.drops > 0 && isGoods(this.monster.kind)) this.drawAboard(ctx, b, pagePx);
       else b.body.draw(ctx, pagePx);
       if (b.drops > 0 && unit > 1 && s.meaning === 'sharing') {
         // stacks of ten or a hundred, side by side over the boat
@@ -591,9 +616,10 @@ export class ShareView {
       if (b.label) {
         // over the boat, and over the fish where they stand higher than a low boat does
         const { y, step } = this.rimOf(b);
+        const kind = this.monster.kind;
         const heads =
-          b.drops > 0 && this.monster.kind === 'fish'
-            ? y - step * (0.9 + 0.75 * Math.floor((b.drops - 1) / 5))
+          b.drops > 0 && isGoods(kind)
+            ? y - step * (0.7 + RISE[kind] * 0.44 + 0.75 * Math.floor((b.drops - 1) / 5))
             : top;
         this.tag(ctx, b.body.x, Math.min(top, heads) - 30, b.label, b.labelK);
       }
@@ -603,8 +629,8 @@ export class ShareView {
     ctx.strokeStyle = C.ink;
     ctx.lineWidth = 2;
     for (const l of this.lumps) {
-      if (this.monster.kind === 'fish') {
-        drawFish(ctx, l.x, l.y, l.r * 0.72, l.n, 1, l.rot);
+      if (isGoods(this.monster.kind)) {
+        drawGood(ctx, this.monster.kind, l.x, l.y, l.r * 0.72, l.n, 1, l.rot);
         continue;
       }
       ctx.beginPath();
@@ -620,6 +646,8 @@ export class ShareView {
    * its rim; whatever the player drew, most of every fish shows. Five in a row, noses the same way, to be counted.
    */
   private drawAboard(ctx: CanvasRenderingContext2D, b: Boat, pagePx: number): void {
+    const kind = this.monster.kind;
+    if (!isGoods(kind)) return;
     const { x, y, step } = this.rimOf(b);
     // the two halves of the boat meet on a whole pixel, so that no seam shows between them
     const m = ctx.getTransform();
@@ -642,11 +670,13 @@ export class ShareView {
       // from the right, so that no tail lies over a face
       for (let i = inRow - 1; i >= 0; i--) {
         const n = row * perRow + i;
-        const bob = isCalm() ? 0 : Math.sin(this.t / 260 + n * 1.9 + b.x) * r * 0.09;
-        drawFish(
+        // fish bob on the water; a bread roll lies still
+        const bob = isCalm() || kind !== 'fish' ? 0 : Math.sin(this.t / 260 + n * 1.9 + b.x) * r * 0.09;
+        drawGood(
           ctx,
+          kind,
           x + (i - (inRow - 1) / 2) * step + r * 0.2,
-          cut - r * (0.45 + row * 1.7) + bob,
+          cut - r * (RISE[kind] + row * 1.7) + bob,
           r,
           n,
           1,
@@ -656,6 +686,26 @@ export class ShareView {
     }
     ctx.restore();
     half(cut, 1000);
+  }
+
+  /** The checked cloth that vases, boxes and baskets stand on. */
+  private cloth(ctx: CanvasRenderingContext2D): void {
+    const a = this.area;
+    const top = a.y + 250;
+    const w = a.w - 20;
+    const h = a.h - 250;
+    ctx.save();
+    ctx.globalAlpha = 0.62;
+    ctx.fillStyle = '#fffaf0';
+    roundRectPath(ctx, a.x + 10, top, w, h, 28);
+    ctx.fill();
+    ctx.clip();
+    ctx.globalAlpha = 0.13;
+    ctx.fillStyle = foodColour(this.monster.kind, C.red);
+    const step = 56;
+    for (let x = a.x + 10; x < a.x + a.w; x += step) ctx.fillRect(x, top, step / 2, h);
+    for (let y = top; y < top + h; y += step) ctx.fillRect(a.x + 10, y, w, step / 2);
+    ctx.restore();
   }
 
   /** The water the boats lie on. */

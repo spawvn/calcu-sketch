@@ -7,13 +7,20 @@
  * What is cut is long: a slab of cake, a bar of chocolate, a loaf. It gets shorter with every chunk that
  * comes off, and along what is left a cut at 400 of 584 lies where 400 is. Round food is cut into equal slices,
  * which is another sum.
- * What is dealt out one by one is a pile: a wheel of cheese, or a bucket of fish. The fish are not food: they go for
- * a trip in the boats, and nothing cuts them.
+ * What is dealt out one by one is a pile: a wheel of cheese, or a heap of small things that belong to the place
+ * (goods.ts). In the Canals it is a bucket of fish. The fish are not food: they go for a trip in the boats, and
+ * nothing cuts them.
  */
 import { drawText, FONT_NUM, roundRectPath } from '../../engine/paper';
 import { C } from '../../engine/sketch';
+import { drawThing, type Goods } from './goods';
 
-export type FoodKind = 'cake' | 'chocolate' | 'loaf' | 'fish' | 'cheese';
+export type FoodKind = 'cake' | 'chocolate' | 'loaf' | 'cheese' | Goods;
+
+const LONG: readonly FoodKind[] = ['cake', 'chocolate', 'loaf', 'cheese'];
+
+/** True for a heap of small things that are shared out one by one: fish, tulips, bread rolls. */
+export const isGoods = (kind: FoodKind): kind is Goods => !LONG.includes(kind);
 
 const SPONGE = '#f7dfa9';
 const JAM = '#d9475b';
@@ -30,7 +37,7 @@ const FISH = [
   { body: '#7fcf83', fin: '#2f9a86', belly: '#e6f8d6' },
   { body: '#c08bea', fin: '#7d4fc4', belly: '#f3e4ff' },
 ] as const;
-/** Up to this many fish are drawn one by one in the bucket, so that they can be counted; more are a heap. */
+/** Up to this many fish (or tulips, or rolls) are drawn one by one in the bucket, so that they can be counted; more are a heap. */
 export const FISH_ONE_BY_ONE = 10;
 /** The bucket the fish wait in: zinc, because a wooden one looks like one more boat. */
 const ZINC = '#b7c3ce';
@@ -56,7 +63,10 @@ export function foodColour(kind: FoodKind, icing: string): string {
   if (kind === 'chocolate') return CHOCOLATE;
   if (kind === 'loaf') return CRUST;
   if (kind === 'fish') return '#24708f';
-  if (kind === 'cheese') return '#b97a00';
+  if (kind === 'cheese' || kind === 'cheeses') return '#b97a00';
+  if (kind === 'tulips') return '#b0305c';
+  if (kind === 'chocolates') return CHOCOLATE;
+  if (kind === 'rolls') return CRUST;
   return deep(icing);
 }
 
@@ -382,6 +392,21 @@ export function drawFish(
   ctx.restore();
 }
 
+/** One of the small things a place shares out. */
+export function drawGood(
+  ctx: CanvasRenderingContext2D,
+  goods: Goods,
+  x: number,
+  y: number,
+  r: number,
+  n = 0,
+  dir: 1 | -1 = 1,
+  rot = 0,
+): void {
+  if (goods === 'fish') drawFish(ctx, x, y, r, n, dir, rot);
+  else drawThing(ctx, goods, x, y, r, n, rot);
+}
+
 /** What a fish has on its back: stripes, spots, scales or a saddle. All of it lies inside the body, so nothing is clipped. */
 function markings(ctx: CanvasRenderingContext2D, r: number, kind: number, color: string): void {
   ctx.save();
@@ -447,7 +472,7 @@ export class Food {
   /** The number written on it, if any. */
   belly = '';
   alpha = 1;
-  /** How many fish are left in a bucket of them. */
+  /** How many are left in a heap of small things. */
   count = Number.POSITIVE_INFINITY;
   /** Extra squash and stretch, set by tweens. */
   sx = 1;
@@ -498,7 +523,7 @@ export class Food {
     if (this.kind === 'cake') this.cake(ctx);
     else if (this.kind === 'chocolate') this.chocolate(ctx);
     else if (this.kind === 'loaf') this.loaf(ctx);
-    else if (this.kind === 'fish') this.fish(ctx);
+    else if (isGoods(this.kind)) this.heap(ctx, this.kind);
     else this.cheese(ctx);
     ctx.restore();
   }
@@ -686,11 +711,11 @@ export class Food {
   }
 
   /**
-   * A bucket with the fish that are waiting for a boat. While there are few enough to see one by one it holds exactly
+   * A bucket with the fish that are waiting for a boat, or a heap of what the place has instead. While there are few enough to see one by one it holds exactly
    * as many as are left (`count`); a larger number is a heap that goes down with the bucket. Which of the two it is
    * depends on the number alone, never on the size of the bucket, which changes while it fills and empties.
    */
-  private fish(ctx: CanvasRenderingContext2D): void {
+  private heap(ctx: CanvasRenderingContext2D, goods: Goods): void {
     const { rx, ry } = this;
     const rim = ry * 0.02;
     if (this.count <= FISH_ONE_BY_ONE) {
@@ -701,7 +726,7 @@ export class Food {
         // from the right, so that no tail lies over a face
         for (let i = inRow - 1; i >= 0; i--) {
           const x = (i - (inRow - 1) / 2) * rx * 0.37 + r * 0.2;
-          drawFish(ctx, x, rim - r * (0.62 + row * 1.5), r, row * 5 + i, 1, -0.12);
+          drawGood(ctx, goods, x, rim - r * (0.62 + row * 1.5), r, row * 5 + i, 1, -0.12);
         }
       }
     } else {
@@ -716,11 +741,73 @@ export class Food {
           const k = (i / (n - 1)) * 2 - 1;
           const dir = (i + row) % 2 ? 1 : -1;
           const rot = k * 0.3 + (i % 2 ? 0.2 : -0.2);
-          drawFish(ctx, k * rx * wide, rim - ry * up - (1 - k * k) * ry * 0.06, r, row * 3 + i, dir, rot);
+          const y = rim - ry * up - (1 - k * k) * ry * 0.06;
+          drawGood(ctx, goods, k * rx * wide, y, r, row * 3 + i, dir, rot);
         }
       }
     }
-    // the bucket: zinc, with a ring at each side, two ridges pressed into it and a rolled rim
+    if (goods === 'fish' || goods === 'tulips') this.bucket(ctx, rim);
+    else this.crate(ctx, rim, goods);
+    this.number(ctx, ry * 0.58, ry * 0.74, goods !== 'chocolates');
+  }
+
+  /** What the cheeses, the chocolates and the rolls wait in: a blue crate, a box with a ribbon, a bag of brown paper. */
+  private crate(ctx: CanvasRenderingContext2D, rim: number, goods: Goods): void {
+    const { rx, ry } = this;
+    const foot = ry * 1.1;
+    const w = rx * (goods === 'rolls' ? 0.9 : 1);
+    const side = (): void => {
+      ctx.beginPath();
+      if (goods === 'rolls') {
+        // torn off along a row of little teeth
+        ctx.moveTo(-w, rim);
+        for (let i = 1; i <= 16; i++) ctx.lineTo(-w + (w * 2 * i) / 16, rim + (i % 2 ? ry * 0.09 : 0));
+        ctx.lineTo(w * 0.95, foot);
+        ctx.lineTo(-w * 0.95, foot);
+        ctx.closePath();
+      } else ctx.rect(-w, rim, w * 2, foot - rim);
+    };
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = this.line;
+    side();
+    ctx.fillStyle = goods === 'cheeses' ? '#7fb6e6' : goods === 'rolls' ? '#dcb98a' : '#6b4a9e';
+    ctx.fill();
+    if (goods === 'cheeses') {
+      // two boards, with a post at each end
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-w, rim + (foot - rim) * 0.14);
+      ctx.lineTo(w, rim + (foot - rim) * 0.14);
+      ctx.stroke();
+      ctx.fillStyle = '#5b97cf';
+      for (const x of [-w, w - rx * 0.16]) {
+        ctx.beginPath();
+        ctx.rect(x, rim, rx * 0.16, foot - rim);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (goods === 'chocolates') {
+      ctx.fillStyle = '#ffc93c';
+      for (const x of [-w * 0.8, w * 0.64]) ctx.fillRect(x, rim, w * 0.16, foot - rim);
+      side();
+      ctx.stroke();
+    } else {
+      ctx.stroke();
+      // the folds of the bag
+      ctx.lineWidth = this.line * 0.6;
+      ctx.strokeStyle = '#a98352';
+      ctx.beginPath();
+      for (const x of [-0.78, 0.78]) {
+        ctx.moveTo(w * x, rim + ry * 0.24);
+        ctx.lineTo(w * x * 0.98, foot - ry * 0.12);
+      }
+      ctx.stroke();
+    }
+  }
+
+  private bucket(ctx: CanvasRenderingContext2D, rim: number): void {
+    const { rx, ry } = this;
+    // zinc, with a ring at each side, two ridges pressed into it and a rolled rim
     const foot = ry * 1.1;
     const deep = foot - rim;
     ctx.strokeStyle = C.ink;
@@ -784,7 +871,6 @@ export class Food {
     roundRectPath(ctx, -rx * 1.04, rim - ry * 0.07, rx * 2.08, ry * 0.15, ry * 0.07);
     ctx.fill();
     ctx.stroke();
-    this.number(ctx, ry * 0.58, ry * 0.74, true);
   }
 
   /** A wheel of cheese, with a wedge cut out so that its holes show. */

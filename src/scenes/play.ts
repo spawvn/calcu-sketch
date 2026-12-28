@@ -73,6 +73,7 @@ import { CheeseTower } from './art/cheesetower';
 import { Eraser, RUBBER } from './art/eraser';
 import type { FoodKind } from './art/food';
 import { LOCK, OpenGate } from './art/gate';
+import { goodsOf } from './art/goods';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
 import { TowerClimb } from './towerclimb';
 
@@ -758,6 +759,8 @@ export class PlayScene implements Scene {
           : v.picture === 'sharing' || v.picture === 'measuring'
             ? v.picture
             : this.page.pictures.div;
+      // a page that fills boats keeps its fish: the other places only ever share out
+      const goods = meaning === 'sharing' ? goodsOf(this.page.chapter) : 'fish';
       this.share.setup({
         whole: v.x,
         by: v.y,
@@ -767,19 +770,23 @@ export class PlayScene implements Scene {
         strip: v.strip,
         family: familyOf(v.beside),
         unit,
-        look: this.page.chapter === 3 ? 'cable' : 'water',
+        look: this.page.chapter === 3 ? 'cable' : goods === 'fish' || unit > 1 ? 'water' : 'cloth',
+        goods,
       });
       if (v.support !== 'bare') {
         this.prompts++;
         const byHand = v.support === 'see' && v.tools.includes('hand');
+        const placed = `prompt.${meaning}.${goods}${byHand ? '.see' : ''}`;
         const key: Key =
           unit > 1
             ? v.support === 'see'
               ? 'prompt.td.see'
               : 'prompt.tens.half'
-            : byHand
-              ? `prompt.${meaning}.see`
-              : `prompt.${meaning}`;
+            : placed in tableOf('en')
+              ? (placed as Key)
+              : byHand
+                ? `prompt.${meaning}.see`
+                : `prompt.${meaning}`;
         say(
           key,
           { x: v.x, y: v.y, n: Math.round(v.x / unit), unit },

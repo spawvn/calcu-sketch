@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { PAGES } from '../../src/content/curriculum';
 import { standIn } from '../../src/draw/doodles';
 import { bounds, type Mark, visibleMarks } from '../../src/draw/model';
+import { en } from '../../src/i18n/en';
+import { nl } from '../../src/i18n/nl';
 import { seatIn } from '../../src/mechanics/share';
-import { FISH_ONE_BY_ONE, Food } from '../../src/scenes/art/food';
+import { FISH_ONE_BY_ONE, Food, isGoods } from '../../src/scenes/art/food';
+import { goodsOf } from '../../src/scenes/art/goods';
 
 const stroke = (...pts: [number, number][]): Mark => ({
   k: 's',
@@ -78,5 +82,25 @@ describe('the bucket of fish', () => {
 
   it('is a heap when there are more, at any size', () => {
     for (const k of [0, 0.5, 1]) expect(fishIn(42, k)).toBeGreaterThan(FISH_ONE_BY_ONE);
+  });
+});
+
+describe('what is shared out in each place', () => {
+  it('belongs to the place: fish swim in the Canals alone', () => {
+    expect([2, 3, 4, 5, 6].map(goodsOf)).toEqual(['fish', 'cheeses', 'tulips', 'chocolates', 'rolls']);
+    expect(['cake', 'chocolate', 'loaf', 'cheese'].some((k) => isGoods(k as Food['kind']))).toBe(false);
+  });
+
+  it('is what the lines speak of, in both languages', () => {
+    for (const table of [nl, en] as Record<string, string>[])
+      for (const goods of ['tulips', 'chocolates', 'rolls'])
+        for (const line of [`prompt.sharing.${goods}`, `prompt.sharing.${goods}.see`]) {
+          expect(table[line], line).toBeTruthy();
+          expect(table[line], line).not.toMatch(/boot|boat|vis|fish/);
+        }
+  });
+
+  it('is only ever dealt out after the Canals, never filled by the boat: there are no lines for that', () => {
+    expect(PAGES.filter((p) => p.chapter > 2 && p.pictures.div === 'measuring')).toEqual([]);
   });
 });
