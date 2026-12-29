@@ -245,6 +245,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 45 | Practice sums share out cheeses, tulips, chocolates or bread rolls, by place, with their own spoken questions (258). |
 | 46 | One detour is enough: the next place opens after it, also in a game that was waiting (259). |
 | 47 | The lock has gates, which open, and the player's fish is captain of the first boat out (260). |
+| 48 | The player's fish lives in the canal on the map and leaps when it is tapped (261). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 

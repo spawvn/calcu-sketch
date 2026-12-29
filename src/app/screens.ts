@@ -16,6 +16,7 @@ import { HomeworkScene } from '../scenes/homework';
 import { LabScene } from '../scenes/lab';
 import { MapScene } from '../scenes/map';
 import { PlayScene } from '../scenes/play';
+import { POND_PAGE } from '../scenes/pond';
 import { SpeedScene } from '../scenes/speed';
 import { StudioScene } from '../scenes/studio';
 import { WorkshopScene } from '../scenes/workshop';
@@ -116,6 +117,7 @@ function makeScene(s: Screen): Scene {
         isReleased,
         (c) => t(`place.${c}` as Key),
         s.news,
+        own(PAGE_DRAWINGS[POND_PAGE]?.id ?? 'c2.fish', 'prop'),
       );
       const line = mapLine(s.news, scene.canGo, story.peek().ended && story.peek().next === null);
       say(line.key, line.place ? { place: t(`place.${line.place}` as Key) } : undefined);

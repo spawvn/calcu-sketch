@@ -16,7 +16,8 @@ export type Sfx =
   | 'win'
   | 'pop'
   | 'hint'
-  | 'wake';
+  | 'wake'
+  | 'splash';
 
 type Ctx = AudioContext;
 
@@ -192,6 +193,10 @@ export function sfx(name: Sfx, n = 0): void {
       case 'hint':
         tone(c, 660, 0.12, { type: 'sine', gain: 0.18 });
         tone(c, 880, 0.18, { type: 'sine', gain: 0.18, at: 0.1 });
+        break;
+      case 'splash':
+        noise(c, 0.26, { gain: 0.16, from: 1900, to: 420, q: 0.8 });
+        tone(c, 340, 0.12, { type: 'sine', gain: 0.16, to: 720 });
         break;
       case 'wake':
         for (let i = 0; i < 6; i++) tone(c, note(i, 440), 0.16, { gain: 0.16, at: i * 0.05, type: 'sine' });
