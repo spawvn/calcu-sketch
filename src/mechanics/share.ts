@@ -700,11 +700,18 @@ export class ShareView {
     roundRectPath(ctx, a.x + 10, top, w, h, 28);
     ctx.fill();
     ctx.clip();
-    ctx.globalAlpha = 0.13;
     ctx.fillStyle = foodColour(this.monster.kind, C.red);
-    const step = 56;
-    for (let x = a.x + 10; x < a.x + a.w; x += step) ctx.fillRect(x, top, step / 2, h);
-    for (let y = top; y < top + h; y += step) ctx.fillRect(a.x + 10, y, w, step / 2);
+    // No square is painted twice: Safari on the iPad does not darken the second of two stripes that cross.
+    const side = 28;
+    for (const both of [false, true]) {
+      ctx.globalAlpha = both ? 0.24 : 0.13;
+      for (let i = 0; i * side < w; i++) {
+        for (let j = 0; j * side < h; j++) {
+          const lines = Number(i % 2 === 0) + Number(j % 2 === 0);
+          if (lines === (both ? 2 : 1)) ctx.fillRect(a.x + 10 + i * side, top + j * side, side, side);
+        }
+      }
+    }
     ctx.restore();
   }
 
