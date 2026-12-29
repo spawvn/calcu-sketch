@@ -1,5 +1,6 @@
 /** The Canals (chapter 2): water where the Polder had grass, tall narrow houses on the quay. */
 import { C, ellipsePts, type Pt, smoothPath } from '../../engine/sketch';
+import { lockGates } from './lock';
 import type { Art } from './scenery';
 
 /** The quay: where the houses stand and the water begins. */
@@ -46,16 +47,6 @@ function bridge(art: Art, cx: number, y: number, w: number, rise = 90): void {
   art.shape(pts, { fill: '#c96a4a', gap: 8, w: 8, angle: 35 });
 }
 
-function gate(art: Art, x: number, y: number, h: number): void {
-  const pts: Pt[] = [
-    [x - 16, y - h],
-    [x + 16, y - h],
-    [x + 16, y],
-    [x - 16, y],
-  ];
-  art.shape(pts, { fill: '#7a5a3a', gap: 6, w: 7, angle: 80, smooth: false });
-}
-
 /** A market stall on the quay: two poles and a striped awning. */
 function stall(art: Art, x: number, y: number, color: string): void {
   const awning: Pt[] = [
@@ -92,16 +83,17 @@ function bridgePage(art: Art): void {
   bridge(art, 500, QUAY + 4, 420);
 }
 
+/** The gates are shut here; they open when the page is painted (lock.ts). */
 function lock(art: Art): void {
   art.sky(QUAY);
-  art.cloud(220, 80, 0.7);
-  art.sun(840, 80, 38);
-  houses(art, 300, 720);
-  art.tree(110, QUAY - 10, 120);
-  art.tree(900, QUAY - 10, 100);
+  art.cloud(520, 84, 0.7);
+  art.sun(905, 84, 36);
+  houses(art, 170, 340);
+  houses(art, 650, 800);
+  art.tree(90, QUAY - 10, 120);
+  art.tree(905, QUAY - 10, 84);
   water(art);
-  gate(art, 40, QUAY + 150, 150);
-  gate(art, 960, QUAY + 150, 150);
+  lockGates(art);
 }
 
 function market(art: Art): void {

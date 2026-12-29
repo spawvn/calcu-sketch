@@ -76,6 +76,7 @@ import { LOCK, OpenGate } from './art/gate';
 import { goodsOf } from './art/goods';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
 import { TowerClimb } from './towerclimb';
+import { Voyage } from './voyage';
 
 const AREA: Rect = { x: 70, y: 286, w: 860, h: 560 };
 /** Stip has said, since the game was opened, that he can be asked for a tip, or the player has asked him. */
@@ -425,8 +426,12 @@ export class PlayScene implements Scene {
   /** What the player drew for this page, in its own place in the finished picture. */
   private placed: Living | null = null;
   private asked: Drawing;
+  /** The player's boat, where this page has one. */
+  private boat: Drawing;
   /** The castle gate, once the key has turned. */
   private gate: OpenGate | null = null;
+  /** The boats that come out of the lock, with what the player drew as their captain. */
+  private voyage: Voyage | null = null;
   /** The crown on the hero's head, once it is earned. */
   crown: Living | null = null;
   private spots: Spot[] = [];
@@ -472,9 +477,10 @@ export class PlayScene implements Scene {
       this.sleeper = w;
     }
     this.asked = drawings.stamp;
+    this.boat = drawings.boat ?? drawings.stamp;
     this.stamp = new StampView(this.frames, drawings.stamp, AREA);
     this.stamp.clear();
-    this.share = new ShareView(this.frames, drawings.boat ?? drawings.stamp, AREA);
+    this.share = new ShareView(this.frames, this.boat, AREA);
     this.split = new SplitView(this.frames, drawings.stamp, AREA);
     // the ones who eat are the player's creatures; in the Monster Workshop, the monster and its family
     this.cut = new CutView(this.frames, drawings.foe ?? drawings.helper, AREA);
@@ -1421,7 +1427,8 @@ export class PlayScene implements Scene {
     if (!crowning) void this.hero?.react(scope, 'cheer');
     void this.helper.react(scope, 'cheer');
     // on a mini page the woken drawing has the page to itself, and so has a tamed monster
-    if (!this.sleeper && !this.foe)
+    // and the fleet of the lock needs the water
+    if (!this.sleeper && !this.foe && this.page.id !== 'c2p3')
       void this.stamp.celebrate(scope, this.page.theme === 'cows' ? 'herd' : 'crowd');
     this.bits.confetti(CONFETTI);
     // the page is over when what was drawn for it has done what it was drawn for
@@ -1431,7 +1438,9 @@ export class PlayScene implements Scene {
         ? this.crownTheHero(scope)
         : this.page.id === 'c5p1'
           ? this.unlockTheGate(scope)
-          : this.putInPlace(scope),
+          : this.page.id === 'c2p3'
+            ? this.openTheLock(scope)
+            : this.putInPlace(scope),
     ]);
     this.done.value = { cutShort };
   }
@@ -1523,6 +1532,18 @@ export class PlayScene implements Scene {
       it.turn = (Math.PI / 2) * (1 - k);
     });
     await it.pop(scope);
+  }
+
+  /** The lock opens, and the boats sail out of it. What the player drew stands in the first one. */
+  private async openTheLock(scope: Scope): Promise<void> {
+    const voyage = new Voyage(this.boat, this.asked, this.frames);
+    // the open gates are drawn over the painted ones: the paint comes first
+    await scope.wait(1300);
+    this.voyage = voyage;
+    await voyage.sail(scope, { open: () => sfx('key'), boat: (n) => sfx('row', n - 1) });
+    sfx('win');
+    this.bits.splash(500, 800, CHAPTER_COLOUR[2] ?? C.blue, 14);
+    await voyage.cheer(scope);
   }
 
   /** The hero comes to the middle of the page, and the crown the player drew comes down on their head. */
@@ -1831,6 +1852,7 @@ export class PlayScene implements Scene {
     this.hero?.update(dt);
     this.helper.update(dt);
     this.placed?.update(dt);
+    this.voyage?.update(dt);
     this.sleeper?.update(dt);
     this.towerClimb?.update(dt);
     this.foe?.update(dt);
@@ -1842,6 +1864,7 @@ export class PlayScene implements Scene {
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
     this.layers?.draw(ctx);
     this.gate?.draw(ctx);
+    this.voyage?.draw(ctx, stage.pagePixelScale);
     this.placed?.draw(ctx, stage.pagePixelScale);
     this.towerClimb?.draw(ctx, stage.pagePixelScale);
     const b = this.boss;
