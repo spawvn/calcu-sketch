@@ -6,10 +6,9 @@ _Updated 2026-12-27 CET_
 
 A session that picks the work up starts here. Newest first.
 
-### 1. Two things the story walkthrough turned up
+### 1. One thing left from the story walkthrough
 
 - **What the player draws for a page does what it was asked for** in four places: the scarecrow, the flag, the key and the crown (decisions 252 and 256). The player's fish is still only stamped and seen in the crowd at the end.
-- **Sums that come back for practice bring fish and boats into the cheese cave and the castle.** They could wear what belongs to the place.
 
 ### 2. Nobody has heard the English voice on a real iPad
 

@@ -119,7 +119,7 @@ Three of these clips were accepted by hand: the recogniser does not write Snurk'
 
 ## What was checked, and what was not
 
-- A speech recogniser heard the right words in every clip that is packed, by the strict rule above: all 1,526 Dutch pieces and all 1,525 English ones.
+- A speech recogniser heard the right words in every clip that is packed, by the strict rule above: all 1,533 Dutch pieces and all 1,532 English ones.
   - Dutch: three in four were right the first time, and none needed more than five tries once the words above were changed. Two were accepted by hand: the recogniser writes "hebt de" where the line has "hebt het", and "tiende of honderdste" for "tienden of honderdsten", whose last n nobody says.
   - English: more than nine in ten were right the first time. Seven were accepted by hand, where the recogniser wrote a word that sounds the same: "R" for "are" (the piece of land), "60s" for "sixties" and "sense" for "cents". It also writes "tents" for "tenths" in two short lines, in every take; in the ten other lines with that word it writes "tenths".
 - The game was played in Chromium and WebKit with the recorded voice: lines play from their files, with and without a network, and each file is fetched once (`tests/e2e/recorded-voice.spec.ts`).
