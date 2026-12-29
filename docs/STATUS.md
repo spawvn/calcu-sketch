@@ -6,19 +6,15 @@ _Updated 2026-12-27 CET_
 
 A session that picks the work up starts here. Newest first.
 
-### 1. One thing left from the story walkthrough
-
-- **What the player draws for a page does what it was asked for** in four places: the scarecrow, the flag, the key and the crown (decisions 252 and 256). The player's fish is still only stamped and seen in the crowd at the end.
-
-### 2. Nobody has heard the English voice on a real iPad
+### 1. Nobody has heard the English voice on a real iPad
 
 Every clip's words were checked by a speech recogniser ([VOICE.md](VOICE.md)), not by ear. Sample lines in both languages were heard before the voice was built; the whole set was not. A clip that sounds odd is made again with another seed, or its line gets other words.
 
-### 3. Play by real players of the three groups
+### 2. Play by real players of the three groups
 
 [HANDOVER.md](HANDOVER.md), sections 1 and 9. What comes out of it goes in as small pull requests, one for each change.
 
-### 4. An idea for later: a mini-eraser that jumps in
+### 3. An idea for later: a mini-eraser that jumps in
 
 Not started, and not to be started without talking it through first.
 

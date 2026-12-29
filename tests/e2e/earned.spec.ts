@@ -1,4 +1,4 @@
-/** The flag, the key and the crown do what they were drawn for once their page is painted. */
+/** The flag, the key, the crown and the fish do what they were drawn for once their page is painted. */
 import { expect, type Page, test } from '@playwright/test';
 import { fastForward, open, playPage, screenName, speedUp, watchErrors } from './helpers';
 
@@ -81,5 +81,43 @@ test('the crown lands on the head of the one who won it', async ({ page }) => {
   await playPage(page);
   await fastForward(page, 6000);
   expect((await look(page)).worn).toEqual([{ mine: true, lift: 0, alpha: 1 }]);
+  expect(errors).toEqual([]);
+});
+
+test('the fish is the captain of the first boat out of the lock', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page);
+  await start(page, 'c2p3');
+  const fleet = () =>
+    page.evaluate(() => {
+      type L = { drawing: { id: string }; x: number; y: number; size: number; height: number; alpha: number };
+      const s = window.__cs.showing.value?.scene as unknown as {
+        asked: { id: string };
+        boat: { id: string };
+        voyage: { lock: { open: number }; fleet: { boat: L; captain: L | null; k: number }[] } | null;
+      };
+      return (
+        s.voyage && {
+          open: s.voyage.lock.open,
+          arrived: s.voyage.fleet.every((f) => f.k === 1 && f.boat.alpha === 1),
+          mine: s.voyage.fleet.every((f) => f.boat.drawing.id === s.boat.id),
+          captains: s.voyage.fleet.map((f) => f.captain?.drawing.id === s.asked.id),
+          boat: { x: s.voyage.fleet[0]?.boat.x ?? 0, size: s.voyage.fleet[0]?.boat.size ?? 0 },
+          captain: s.voyage.fleet[0]?.captain && {
+            x: s.voyage.fleet[0].captain.x,
+            top: s.voyage.fleet[0].captain.y - s.voyage.fleet[0].captain.height,
+            size: s.voyage.fleet[0].captain.size,
+          },
+        }
+      );
+    });
+  expect(await fleet()).toBeNull();
+  await playPage(page);
+  await fastForward(page, 3000);
+  const it = await fleet();
+  expect(it).toMatchObject({ open: 1, arrived: true, mine: true, captains: [true, false, false, false] });
+  // in the boat, and large enough to be seen
+  expect(Math.abs((it?.captain?.x ?? 0) - (it?.boat.x ?? 0))).toBeLessThan((it?.boat.size ?? 0) / 2);
+  expect(it?.captain?.size ?? 0).toBeGreaterThan(120);
   expect(errors).toEqual([]);
 });

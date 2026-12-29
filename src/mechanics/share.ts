@@ -119,6 +119,32 @@ export function seatIn(marks: readonly Mark[], box: Box): Seat {
   };
 }
 
+/**
+ * Draws a boat with someone in it: what is above the rim, then who sits there, then the hull in front of them.
+ * `rim` is the height of the rim on the page; `load` gets it on a whole pixel, so that no seam shows between the halves.
+ */
+export function inBoat(
+  ctx: CanvasRenderingContext2D,
+  boat: Living,
+  rim: number,
+  pagePx: number,
+  load: (cut: number) => void,
+): void {
+  const m = ctx.getTransform();
+  const cut = m.d ? (Math.round(m.d * rim + m.f) - m.f) / m.d : rim;
+  const half = (top: number): void => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(boat.x - 1000, top, 2000, 1000);
+    ctx.clip();
+    boat.draw(ctx, pagePx);
+    ctx.restore();
+  };
+  half(cut - 1000);
+  load(cut);
+  half(cut);
+}
+
 /** What the goods of a place go into where there is no water for a boat, and where its rim is. */
 const HOLDER: Partial<Record<Goods, { id: string; seat: Seat }>> = {
   tulips: { id: 'vase', seat: { rim: 0.06, mid: 0.5, wide: 0.86 } },
@@ -649,43 +675,32 @@ export class ShareView {
     const kind = this.monster.kind;
     if (!isGoods(kind)) return;
     const { x, y, step } = this.rimOf(b);
-    // the two halves of the boat meet on a whole pixel, so that no seam shows between them
-    const m = ctx.getTransform();
-    const cut = m.d ? (Math.round(m.d * y + m.f) - m.f) / m.d : y;
-    const half = (top: number, h: number): void => {
+    inBoat(ctx, b.body, y, pagePx, (cut) => {
+      const r = step * 0.44;
+      const perRow = 5;
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(b.body.x - 1000, top, 2000, h);
-      ctx.clip();
-      b.body.draw(ctx, pagePx);
-      ctx.restore();
-    };
-    half(cut - 1000, 1000);
-    const r = step * 0.44;
-    const perRow = 5;
-    ctx.save();
-    ctx.globalAlpha *= b.body.alpha;
-    for (let row = Math.ceil(b.drops / perRow) - 1; row >= 0; row--) {
-      const inRow = Math.min(perRow, b.drops - row * perRow);
-      // from the right, so that no tail lies over a face
-      for (let i = inRow - 1; i >= 0; i--) {
-        const n = row * perRow + i;
-        // fish bob on the water; a bread roll lies still
-        const bob = isCalm() || kind !== 'fish' ? 0 : Math.sin(this.t / 260 + n * 1.9 + b.x) * r * 0.09;
-        drawGood(
-          ctx,
-          kind,
-          x + (i - (inRow - 1) / 2) * step + r * 0.2,
-          cut - r * (RISE[kind] + row * 1.7) + bob,
-          r,
-          n,
-          1,
-          -0.1,
-        );
+      ctx.globalAlpha *= b.body.alpha;
+      for (let row = Math.ceil(b.drops / perRow) - 1; row >= 0; row--) {
+        const inRow = Math.min(perRow, b.drops - row * perRow);
+        // from the right, so that no tail lies over a face
+        for (let i = inRow - 1; i >= 0; i--) {
+          const n = row * perRow + i;
+          // fish bob on the water; a bread roll lies still
+          const bob = isCalm() || kind !== 'fish' ? 0 : Math.sin(this.t / 260 + n * 1.9 + b.x) * r * 0.09;
+          drawGood(
+            ctx,
+            kind,
+            x + (i - (inRow - 1) / 2) * step + r * 0.2,
+            cut - r * (RISE[kind] + row * 1.7) + bob,
+            r,
+            n,
+            1,
+            -0.1,
+          );
+        }
       }
-    }
-    ctx.restore();
-    half(cut, 1000);
+      ctx.restore();
+    });
   }
 
   /** The checked cloth that vases, boxes and baskets stand on. */
