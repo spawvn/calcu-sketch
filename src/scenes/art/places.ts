@@ -1,6 +1,6 @@
 /** Pictures of places seen from afar: the Ink Castle for the story scenes, and the map of Scribbleland. */
 import { createRng } from '../../core/rng';
-import { C, ellipsePts, type Pt, Sketcher } from '../../engine/sketch';
+import { C, ellipsePts, type Pt, polyPath, Sketcher } from '../../engine/sketch';
 import { Art } from './scenery';
 
 const rect = (x: number, y: number, w: number, h: number): Pt[] => [
@@ -46,6 +46,52 @@ export function castle(art: Art, cx: number, base: number, s = 1): void {
   }
 }
 
+/**
+ * The hill the castle stands on: a broad top, wider than the castle, and slopes that run out into the land on both
+ * sides. A path winds up to the gate.
+ */
+function hill(art: Art): void {
+  const [top, foot] = [486, 668];
+  const slope: Pt[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const x = -10 + i * 25.5;
+    // flat for 300 to either side of the middle, then down in one soft bend
+    const k = Math.min(1, Math.max(0, (Math.abs(x - 500) - 290) / 220));
+    slope.push([x, top + (foot - top) * (0.5 - 0.5 * Math.cos(k * Math.PI)) + Math.sin(x / 60) * 2]);
+  }
+  const p = art.prop();
+  // below, its colour ends in an uneven sweep and without a line: a hill grows out of the ground
+  const body: Pt[] = [...slope];
+  for (let i = 30; i >= 0; i--) {
+    const k = i / 30;
+    body.push([-10 + k * 1020, 668 + Math.sin(k * Math.PI) * 58 + Math.sin(k * 21) * 7]);
+  }
+  p.paper.push(polyPath(body));
+  p.solid.push({ d: polyPath(body), fill: C.green, op: 0.6 });
+  p.fills.push({
+    d: art.sk.hachure([body], { angle: -30, gap: 11, jit: 4 }),
+    color: C.greenDark,
+    w: 11,
+    op: 0.62,
+  });
+  p.lines.push(art.sk.smooth(slope, { amp: 1.2, passes: 2, step: 40 }));
+  const path: Pt[] = [
+    [474, 490],
+    [526, 490],
+    [548, 530],
+    [514, 572],
+    [520, 616],
+    [600, 668],
+    [640, 740],
+    [520, 740],
+    [476, 672],
+    [430, 618],
+    [444, 562],
+    [486, 524],
+  ];
+  art.shape(path, { fill: C.sand, gap: 9, w: 10, angle: -12, smooth: true, thin: true });
+}
+
 /** The Evil Eraser's castle on its hill, for the end of the prologue. The eraser himself is drawn by the scene. */
 export function castleArt(): Art {
   const art = new Art(new Sketcher(createRng(936)));
@@ -53,16 +99,27 @@ export function castleArt(): Art {
   art.cloud(170, 150, 0.8);
   art.cloud(840, 230, 0.6);
   art.ground(560, C.green);
-  const hill: Pt[] = [];
-  for (let i = 0; i <= 20; i++) {
-    const k = i / 20;
-    hill.push([120 + k * 760, 640 - Math.sin(k * Math.PI) * 190]);
-  }
-  hill.push([880, 660], [120, 660]);
-  art.shape(hill, { fill: C.greenDark, gap: 10, w: 11, angle: -30, smooth: false });
+  hill(art);
   castle(art, 500, 492, 1.3);
-  art.tree(90, 562, 120);
-  art.tree(930, 562, 104);
+  // bushes against the foot of the wall, so that it stands in the grass and not on it
+  for (const [x, r] of [
+    [246, 24],
+    [284, 17],
+    [420, 15],
+    [588, 16],
+    [716, 18],
+    [756, 25],
+  ] as const)
+    art.shape(art.sk.blob(x, 492, r * 1.25, r * 0.8, 12, [[3, 0.08]]), {
+      fill: '#3f9150',
+      gap: 6,
+      w: 7,
+      angle: -40,
+      smooth: true,
+      thin: true,
+    });
+  art.tree(92, 640, 132);
+  art.tree(914, 636, 118);
   art.tufts(26, { x: 20, y: 700, w: 960, h: 300 });
   return art;
 }

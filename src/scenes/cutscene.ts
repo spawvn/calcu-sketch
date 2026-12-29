@@ -55,7 +55,8 @@ export class CutScene implements Scene {
       // small, tame, and relieved
       const b = new Eraser(936);
       b.x = 500;
-      b.y = 256;
+      // sitting on the wall between his towers
+      b.y = 270;
       b.rx = 92;
       b.ry = 56;
       b.mood = 'giggle';

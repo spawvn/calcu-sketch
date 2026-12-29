@@ -1429,7 +1429,12 @@ export class PlayScene implements Scene {
     // on a mini page the woken drawing has the page to itself, and so has a tamed monster
     // and the fleet of the lock needs the water
     if (!this.sleeper && !this.foe && this.page.id !== 'c2p3')
-      void this.stamp.celebrate(scope, this.page.theme === 'cows' ? 'herd' : 'crowd');
+      void this.stamp.celebrate(
+        scope,
+        this.page.theme === 'cows' ? 'herd' : 'crowd',
+        // in the castle the helpers dance: a key or a crown is a thing, and has its own part to play
+        this.page.chapter === 5 ? this.helper.drawing : undefined,
+      );
     this.bits.confetti(CONFETTI);
     // the page is over when what was drawn for it has done what it was drawn for
     await Promise.all([

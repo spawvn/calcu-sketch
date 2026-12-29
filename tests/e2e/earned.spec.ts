@@ -121,3 +121,39 @@ test('the fish is the captain of the first boat out of the lock', async ({ page 
   expect(it?.captain?.size ?? 0).toBeGreaterThan(120);
   expect(errors).toEqual([]);
 });
+
+test('in the castle the helpers dance, not what was drawn for the page', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page);
+  await start(page, 'c5p2');
+  await playPage(page);
+  await fastForward(page, 2000);
+  const dancers = await page.evaluate(() => {
+    const s = window.__cs.showing.value?.scene as unknown as {
+      helper: { drawing: { id: string } };
+      stamp: { stamps: { drawing: { id: string } }[] };
+    };
+    return { helper: s.helper.drawing.id, ids: s.stamp.stamps.map((x) => x.drawing.id) };
+  });
+  expect(dancers.ids).toHaveLength(12);
+  expect(new Set(dancers.ids)).toEqual(new Set([dancers.helper]));
+  expect(errors).toEqual([]);
+});
+
+test('after the ending the whole map has its colour, up to its corners', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page);
+  const colour = (ended: boolean) =>
+    page.evaluate((e) => {
+      const g = window.__cs.game as unknown as { story: { value: Record<string, unknown> } };
+      const done = [1, 2, 3, 4, 5].flatMap((c) => ['p1', 'p2', 'p3', 'p4', 'boss'].map((p) => `c${c}${p}`));
+      g.story.value = { ...g.story.value, ended: e, next: e ? null : 'c5boss', done };
+      window.__cs.go({ name: 'cover' });
+      window.__cs.go({ name: 'map' });
+      const s = window.__cs.showing.value?.scene as unknown as { layers: { all: number } } | undefined;
+      return s?.layers.all;
+    }, ended);
+  expect(await colour(false)).toBe(0);
+  expect(await colour(true)).toBe(1);
+  expect(errors).toEqual([]);
+});

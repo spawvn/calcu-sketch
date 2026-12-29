@@ -30,6 +30,7 @@ export class MapScene implements Scene {
   /** The player's own fish in the canal, once its page is painted. */
   readonly pond: Pond | null = null;
   private time = 0;
+  private ended: boolean;
 
   constructor(
     story: StoryState,
@@ -44,6 +45,7 @@ export class MapScene implements Scene {
     fish: Drawing | null = null,
   ) {
     this.done = new Set(story.done);
+    this.ended = story.ended;
     const next = story.next;
     if (next && /^c\d+detour$/.test(next)) {
       const d = detourNode(Number(next.slice(1, 2)));
@@ -80,7 +82,8 @@ export class MapScene implements Scene {
       // cut down to size: small, tame, and laughing
       b.rx = 56;
       b.ry = 34;
-      b.y = 56;
+      // sitting on the wall between his towers
+      b.y = 82;
       b.mood = 'giggle';
       b.belly = '';
       b.tamed = true;
@@ -94,6 +97,8 @@ export class MapScene implements Scene {
     const layers = new RevealLayers(stage, mapArt().props, 12);
     this.layers = layers;
     const fresh = this.news?.from;
+    // the story is over: all the colour is back, also in the sky and along the edges, where no page lies
+    if (this.ended) layers.set(true);
     layers.restore(
       this.nodes
         .filter((n) => this.done.has(n.id) && n.id !== fresh)

@@ -1,5 +1,6 @@
 /** The Canals (chapter 2): water where the Polder had grass, tall narrow houses on the quay. */
 import { C, ellipsePts, type Pt, smoothPath } from '../../engine/sketch';
+import { bridge } from './bridge';
 import { lockGates } from './lock';
 import type { Art } from './scenery';
 
@@ -31,20 +32,6 @@ function water(art: Art, y = QUAY): void {
     [-10, y + 4],
   ];
   art.shape(edge, { fill: '#c9a27a', gap: 6, w: 6, angle: 20, smooth: false });
-}
-
-/** A humpback bridge over the water. */
-function bridge(art: Art, cx: number, y: number, w: number, rise = 90): void {
-  const pts: Pt[] = [];
-  for (let i = 0; i <= 14; i++) {
-    const k = i / 14;
-    pts.push([cx - w / 2 + k * w, y - Math.sin(k * Math.PI) * rise - 26]);
-  }
-  for (let i = 14; i >= 0; i--) {
-    const k = i / 14;
-    pts.push([cx - w * 0.36 + k * w * 0.72, y - Math.sin(k * Math.PI) * rise * 0.62 + 18]);
-  }
-  art.shape(pts, { fill: '#c96a4a', gap: 8, w: 8, angle: 35 });
 }
 
 /** A market stall on the quay: two poles and a striped awning. */
@@ -80,7 +67,7 @@ function bridgePage(art: Art): void {
   houses(art, 10, 300);
   houses(art, 700, 990);
   water(art);
-  bridge(art, 500, QUAY + 4, 420);
+  bridge(art, { cx: 500, y: QUAY + 24, w: 520, rise: 88, lamps: true, bike: true, duck: true });
 }
 
 /** The gates are shut here; they open when the page is painted (lock.ts). */
@@ -233,11 +220,13 @@ function duckCaptain(art: Art, x: number, y: number): void {
 
 function detour(art: Art): void {
   art.sky(QUAY);
-  art.cloud(420, 70, 0.7);
-  houses(art, 560, 990);
+  art.cloud(180, 92, 0.5);
+  houses(art, 410, 560);
+  art.tree(945, QUAY - 10, 118);
   water(art);
-  bridge(art, 230, QUAY + 4, 360, 76);
-  bridge(art, 700, 960, 420, 70);
+  // two of them, one after the other on the same quay
+  bridge(art, { cx: 236, y: QUAY + 24, w: 380, rise: 66, lamps: true });
+  bridge(art, { cx: 740, y: QUAY + 24, w: 320, rise: 54, bike: true });
 }
 
 export const CANAL_THEMES: Record<string, (art: Art) => void> = {
