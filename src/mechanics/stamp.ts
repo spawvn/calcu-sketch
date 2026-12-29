@@ -232,8 +232,8 @@ export class StampView {
     return this.cell * (this.setupNow.look === 'cow' && this.groups.length > 0 ? SPOT_SIZE : 0.76);
   }
 
-  private newStamp(x: number, y: number): Living {
-    const s = new Living(this.drawing, this.frames);
+  private newStamp(x: number, y: number, what = this.drawing): Living {
+    const s = new Living(what, this.frames);
     s.size = this.size;
     s.x = x;
     s.y = y;
@@ -553,7 +553,12 @@ export class StampView {
    * The page is painted: a small crowd comes back and bounces about on it. On the cows' page the stamp is a
    * spot, and spots do not walk about on their own: there a herd comes back, with its spots on.
    */
-  async celebrate(scope: Scope, who: 'crowd' | 'herd' = 'crowd', n = 12): Promise<void> {
+  async celebrate(
+    scope: Scope,
+    who: 'crowd' | 'herd' = 'crowd',
+    dancer = this.drawing,
+    n = 12,
+  ): Promise<void> {
     this.setup({ rows: 0, perRow: 0, support: 'bare', picture: 'rows' });
     this.empty = false;
     this.seatsShown = 0;
@@ -564,7 +569,7 @@ export class StampView {
       // scattered, but the same every time: two unrelated sequences for across and down
       const across = (i * 0.618034 + 0.13) % 1;
       const down = Math.abs((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1);
-      const s = this.newStamp(a.x + across * a.w, a.y + a.h * (0.3 + down * 0.65));
+      const s = this.newStamp(a.x + across * a.w, a.y + a.h * (0.3 + down * 0.65), dancer);
       s.size = size;
       s.alpha = 0;
       const y0 = s.y;

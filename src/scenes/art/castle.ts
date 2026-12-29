@@ -70,17 +70,169 @@ function gate(art: Art): void {
   art.ground(FLOOR, '#cdbfe6');
 }
 
+/** A portrait of the Evil Eraser in a gold frame, hung a little crooked. `s` is its size, `tilt` in radians. */
+function portrait(art: Art, x: number, y: number, s: number, tilt: number): void {
+  const at = (pts: readonly Pt[]): Pt[] =>
+    pts.map(([a, b]) => [
+      x + (a * Math.cos(tilt) - b * Math.sin(tilt)) * s,
+      y + (a * Math.sin(tilt) + b * Math.cos(tilt)) * s,
+    ]);
+  art.shape(at(box(-34, -30, 34, 30)), { fill: C.yellow, gap: 5, w: 6, angle: 40, amp: 0.6 });
+  art.shape(at(box(-26, -22, 26, 22)), { fill: '#cfe3f5', gap: 6, w: 6, angle: 20, thin: true, amp: 0.5 });
+  for (const k of [-1, 1])
+    art.shape(
+      at([
+        [k * 7, -9],
+        [k * 17, -18],
+        [k * 15, -7],
+      ]),
+      { fill: DARK, gap: 3, w: 4, thin: true, amp: 0.3 },
+    );
+  art.shape(at(box(-18, -9, 18, 16)), { fill: '#e0566e', gap: 4, w: 5, angle: 0, amp: 0.5 });
+  art.shape(at(box(-19, 5, 19, 13)), { fill: '#3d2466', gap: 3, w: 4, angle: 0, thin: true, amp: 0.4 });
+  // very pleased with himself
+  const face = art.prop();
+  for (const k of [-1, 1]) {
+    face.solid.push({ d: smoothPath(at(ellipsePts(k * 7, -2.5, 1.9, 2.3, 8)), true), fill: C.ink });
+    face.thin.push(
+      art.sk.seg(
+        ...(at([
+          [k * 3, -5.4],
+          [k * 11, -8],
+        ]) as [Pt, Pt]),
+        0.2,
+        0,
+      ),
+    );
+  }
+}
+
+/** A candle on an iron arm. */
+function candle(art: Art, x: number, y: number): void {
+  art.shape(box(x - 13, y, x + 13, y + 5), { fill: C.yellow, gap: 3, w: 4, angle: 0, thin: true, amp: 0.4 });
+  art.shape(box(x - 5, y - 20, x + 5, y), { fill: C.white, gap: 4, w: 4, angle: 80, thin: true, amp: 0.4 });
+  art.shape(
+    [
+      [x, y - 38],
+      [x + 6, y - 27],
+      [x, y - 21],
+      [x - 6, y - 27],
+    ],
+    { fill: C.orange, gap: 3, w: 4, angle: 80, smooth: true, thin: true, amp: 0.3 },
+  );
+}
+
+/**
+ * The great staircase, grand and a little worn: no two steps are quite alike. A red runner goes up it to the door of
+ * the next floor, a horned knob guards the foot of the banister, and the Evil Eraser hangs on the wall three times,
+ * larger each time. Under the stairs is a very small door that nobody has explained.
+ */
 function stairs(art: Art): void {
+  const STEPS = 9;
+  const [from, tread, rise] = [300, 54, 12];
+  const landing = FLOOR - STEPS * rise;
+  const end = from + STEPS * tread;
   art.sky(FLOOR, C.violet);
   wall(art, 0, 1000, 170);
-  for (let i = 0; i < 7; i++)
-    art.shape(box(120 + i * 110, FLOOR - 22 - i * 22, 240 + i * 110, FLOOR - i * 22), {
-      fill: '#d9cdef',
-      gap: 7,
-      w: 6,
-      angle: 0,
-      smooth: false,
+  portrait(art, 72, 172, 0.72, -0.06);
+  portrait(art, 164, 146, 0.92, 0.05);
+  portrait(art, 268, 116, 1.1, -0.05);
+  candle(art, 372, 128);
+  candle(art, 560, 112);
+  // the door on the landing
+  const door: Pt[] = [[872, landing]];
+  for (let i = 0; i <= 12; i++) {
+    const a = Math.PI * (1 - i / 12);
+    door.push([904 + Math.cos(a) * 32, landing - 22 - Math.sin(a) * 26]);
+  }
+  door.push([936, landing]);
+  art.shape(door, { fill: '#a86f3f', gap: 5, w: 6, angle: 88, amp: 0.6 });
+  art.shape(ellipsePts(924, landing - 20, 3.4, 3.4, 8), {
+    fill: C.yellow,
+    gap: 2,
+    w: 3,
+    thin: true,
+    amp: 0.2,
+  });
+  // where every step begins and how high it is: worn, so never quite even
+  const step = Array.from({ length: STEPS }, (_, i) => ({
+    x: from + i * tread + (i ? art.sk.rs(5) : 0),
+    y: i === STEPS - 1 ? landing : FLOOR - (i + 1) * rise + art.sk.rs(1.6),
+  }));
+  const profile: Pt[] = [[from, FLOOR]];
+  step.forEach((p, i) => {
+    profile.push([p.x, p.y], [step[i + 1]?.x ?? 1010, p.y]);
+  });
+  profile.push([1010, FLOOR]);
+  art.shape(profile, { fill: '#f1eafb', gap: 7, w: 8, angle: 20, amp: 0.7 });
+  // the stones under it
+  const stones = art.prop();
+  for (let row = 1; row < STEPS; row++) {
+    const y = FLOOR - row * rise;
+    for (let x = from + (row + 1) * tread + (row % 2) * 24; x < 990; x += 52)
+      if (art.sk.rnd(1) > 0.35) stones.thin.push(art.sk.seg([x, y + 2], [x + 25, y + 2], 0.6, 0));
+  }
+  // the runner, over the edge of every step, with a brass rod in every corner
+  const runner = art.prop();
+  const line: Pt[] = [];
+  step.forEach((p, i) => {
+    line.push([p.x - 1, p.y + rise], [p.x - 1, p.y - 1], [(step[i + 1]?.x ?? 860) - 1, p.y - 1]);
+  });
+  runner.strokes.push({
+    d: `M${line.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`,
+    color: '#d9475b',
+    w: 9,
+  });
+  for (const p of step.slice(1))
+    runner.solid.push({ d: smoothPath(ellipsePts(p.x - 5, p.y + rise - 5, 3, 3, 8), true), fill: C.yellow });
+  // the banister: turned posts, a rail on top, and the horned knob at the foot
+  const HIGH = 36;
+  const posts = art.prop();
+  for (const [i, p] of step.entries()) {
+    const x = p.x + tread * 0.55;
+    if (i < STEPS - 1) posts.lines.push(art.sk.seg([x, p.y - 2], [x, p.y - HIGH + 3], 0.5, 0));
+  }
+  const railFrom: Pt = [from + 6, FLOOR - HIGH - 12];
+  const railTo: Pt = [end - tread * 0.4, landing - HIGH + 8];
+  art.shape([railFrom, railTo, [railTo[0], railTo[1] + 8], [railFrom[0], railFrom[1] + 8]], {
+    fill: '#a86f3f',
+    gap: 4,
+    w: 5,
+    angle: -14,
+    amp: 0.8,
+  });
+  for (const [x, foot, top] of [
+    [from - 4, FLOOR, FLOOR - 56],
+    [railTo[0] + 4, landing, landing - 40],
+  ] as const) {
+    art.shape(box(x - 9, top, x + 9, foot), { fill: '#a86f3f', gap: 5, w: 5, angle: 85, amp: 0.6 });
+    for (const k of [-1, 1])
+      art.shape(
+        [
+          [x + k * 4, top - 16],
+          [x + k * 16, top - 29],
+          [x + k * 12, top - 11],
+        ],
+        { fill: C.yellow, gap: 3, w: 4, thin: true, amp: 0.4 },
+      );
+    art.shape(ellipsePts(x, top - 9, 13, 12, 12), {
+      fill: C.yellow,
+      gap: 4,
+      w: 5,
+      angle: 30,
+      smooth: true,
+      amp: 0.5,
     });
+  }
+  // the very small door
+  const small: Pt[] = [[770, FLOOR]];
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI * (1 - i / 10);
+    small.push([786 + Math.cos(a) * 16, FLOOR - 20 - Math.sin(a) * 15]);
+  }
+  small.push([802, FLOOR]);
+  art.shape(small, { fill: '#a86f3f', gap: 4, w: 5, angle: 88, amp: 0.5 });
+  art.shape(ellipsePts(796, FLOOR - 15, 2.4, 2.4, 8), { fill: C.yellow, gap: 2, w: 3, thin: true, amp: 0.2 });
   art.ground(FLOOR, '#cdbfe6');
 }
 
@@ -138,8 +290,8 @@ function banner(art: Art, x: number): void {
 }
 
 /**
- * The throne room. The throne is the Evil Eraser's taste through and through: horns on top, two gems that glare like
- * eyes, a row of teeth under them, armrests that end in claws, and a cushion as soft as he pretends not to like.
+ * The throne room. The throne is the Evil Eraser's taste through and through: horns on top, buttons of gold in red
+ * cloth, armrests that end in claws, and a cushion as soft as he pretends not to like. It has no face: it is a chair.
  */
 function throne(art: Art): void {
   art.sky(FLOOR, C.violet);
@@ -201,37 +353,30 @@ function throne(art: Art): void {
     ],
     { fill: C.red, gap: 7, w: 7, angle: 70, smooth: true },
   );
-  // gems that glare, under heavy brows
-  const glare = art.prop();
-  for (const s of [-1, 1]) {
-    art.shape(ellipsePts(500 + s * 21, seat - 118, 13, 11, 12), {
-      fill: C.green,
-      gap: 4,
-      w: 5,
-      angle: 20,
+  // buttons in the cloth, with the folds that run between them. They lie in a net and never in a pair: two of
+  // anything side by side up here would look back at you
+  const buttons: Pt[] = [];
+  for (const [n, up] of [
+    [3, 134],
+    [4, 112],
+    [3, 90],
+    [4, 68],
+  ] as const)
+    for (let i = 0; i < n; i++) buttons.push([500 + (i - (n - 1) / 2) * 26, seat - up]);
+  const folds = art.prop();
+  for (const [i, a] of buttons.entries())
+    for (const b of buttons.slice(i + 1))
+      if (Math.abs(a[0] - b[0]) === 13 && Math.abs(a[1] - b[1]) === 22)
+        folds.thin.push(art.sk.seg(a, b, 0.6, 0));
+  for (const [x, y] of buttons)
+    art.shape(ellipsePts(x, y, 4, 4, 8), {
+      fill: C.yellow,
+      gap: 2,
+      w: 3,
       smooth: true,
+      thin: true,
+      amp: 0.3,
     });
-    glare.solid.push({ d: smoothPath(ellipsePts(500 + s * 18, seat - 116, 4, 6, 10), true), fill: C.ink });
-    art.shape(
-      [
-        [500 + s * 6, seat - 126],
-        [500 + s * 10, seat - 134],
-        [500 + s * 40, seat - 142],
-        [500 + s * 38, seat - 132],
-      ],
-      { fill: C.yellow, gap: 4, w: 4, angle: 0 },
-    );
-  }
-  // teeth
-  for (let i = 0; i < 5; i++)
-    art.shape(
-      [
-        [470 + i * 12, seat - 96],
-        [482 + i * 12, seat - 96],
-        [476 + i * 12, seat - 82],
-      ],
-      { fill: C.white, gap: 5, w: 4, thin: true },
-    );
   // the cushion with a tassel at each corner, and armrests that end in claws
   art.shape(
     [

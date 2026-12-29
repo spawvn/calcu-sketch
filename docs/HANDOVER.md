@@ -247,6 +247,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 47 | The lock has gates, which open, and the player's fish is captain of the first boat out (260). |
 | 48 | The player's fish lives in the canal on the map and leaps when it is tapped (261). |
 | 49 | Android tablets: the back gesture, a page about installing and words that fit the device (262). |
+| 50 | Better pictures: the winking cow, the bridges, the castle stairs, the throne, the castle hill; the finished map is painted to its corners (263). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 

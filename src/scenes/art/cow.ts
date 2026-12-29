@@ -104,18 +104,12 @@ export function drawCow(
   ctx.rotate(Math.sin(t / 1300) * 0.04 + ([-0.08, 0.1, -0.03, 0.14, 0][kind] as number));
   ctx.scale(u, u);
   ctx.lineWidth = 3 / u;
-  head(ctx, kind, t, paint, hidden > 0);
+  head(ctx, kind, t, paint);
   ctx.restore();
 }
 
 /** Her head, drawn round its middle in hundredths of the box. */
-function head(
-  ctx: CanvasRenderingContext2D,
-  kind: number,
-  t: number,
-  paint: (fill: string) => void,
-  hidden: boolean,
-): void {
+function head(ctx: CanvasRenderingContext2D, kind: number, t: number, paint: (fill: string) => void): void {
   const oval = (x: number, y: number, rx: number, ry: number, rot = 0): void => {
     ctx.beginPath();
     ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
@@ -169,17 +163,16 @@ function head(
     oval(s * 7, 11.5, 2.3, 3, s * 0.4);
     ctx.fill();
   }
-  // big eyes. A blink now and then; the dreamer's lids hang half over them, the cheeky one winks
+  // big eyes. A blink now and then; the dreamer's lids hang half over them
   const blink = t > 0 && t % 3900 < 130;
   const eye = (x: number, r: number, lookX: number, lookY: number, lid: number): void => {
     ctx.lineWidth *= 0.8;
-    if (blink || lid >= 1) {
-      // shut: a pale lid, so that it also shows on a dark patch
-      oval(x, -7, r * 0.96, r);
-      ctx.fillStyle = hidden ? C.greyWash : '#f3d9d3';
-      ctx.fill();
+    if (blink) {
+      // shut: a lid as large as the eye it covers, with the lashes lying along its lower edge
+      oval(x, -7, r, r * 1.15);
+      paint('#f3d9d3');
       ctx.beginPath();
-      ctx.arc(x, -9, r * 0.8, 1.12 * Math.PI, 1.88 * Math.PI);
+      ctx.ellipse(x, -8.4, r * 0.72, r * 0.62, 0, 0.12 * Math.PI, 0.88 * Math.PI);
       ctx.stroke();
     } else {
       oval(x, -7, r, r * 1.15);
@@ -228,15 +221,43 @@ function head(
     ctx.fill();
   } else if (kind === 1) {
     eye(-8, 6.8, 1.6, -0.6, 0);
-    eye(8, 6.6, 0, 0, 1);
-    // her tongue out
+    // the other one winks: squeezed shut into a bow by the cheek under it
+    const w0 = ctx.lineWidth;
+    ctx.lineWidth = w0 * 1.25;
+    mouth(() => {
+      ctx.moveTo(2.4, -4.4);
+      ctx.quadraticCurveTo(8.2, -13.4, 14, -4.8);
+    });
+    ctx.lineWidth = w0 * 0.8;
+    mouth(() => {
+      ctx.moveTo(12.4, -7.8);
+      ctx.lineTo(16, -10.2);
+      ctx.moveTo(10.2, -9.6);
+      ctx.lineTo(12.4, -13);
+    });
+    ctx.lineWidth = w0;
+    // her tongue hangs out of her smile: it begins on the line of the mouth, and the mouth is drawn over it
+    const lip = { x: 0, y: 11.5, r: 10 };
+    const on = (a: number): [number, number] => [
+      lip.x + Math.cos(a * Math.PI) * lip.r,
+      lip.y + Math.sin(a * Math.PI) * lip.r,
+    ];
+    const [rx, ry] = on(0.3);
+    const [lx, ly] = on(0.62);
     ctx.beginPath();
-    ctx.moveTo(1, 20);
-    ctx.quadraticCurveTo(2, 33, 8, 31);
-    ctx.quadraticCurveTo(13, 28, 9, 18.6);
+    ctx.moveTo(lx, ly);
+    ctx.bezierCurveTo(lx - 1, ly + 7, lx - 0.4, ly + 13.4, (lx + rx) / 2 + 0.3, ly + 13.4);
+    ctx.bezierCurveTo(rx + 1.2, ly + 13.4, rx + 1.4, ry + 7, rx, ry);
+    ctx.arc(lip.x, lip.y, lip.r, 0.3 * Math.PI, 0.62 * Math.PI);
     ctx.closePath();
     paint('#ef6f86');
-    mouth(() => ctx.arc(0, 13, 10, 0.12 * Math.PI, 0.88 * Math.PI));
+    ctx.lineWidth *= 0.7;
+    mouth(() => {
+      ctx.moveTo((lx + rx) / 2, ly + 2.4);
+      ctx.lineTo((lx + rx) / 2 + 0.2, ly + 8);
+    });
+    ctx.lineWidth /= 0.7;
+    mouth(() => ctx.arc(lip.x, lip.y, lip.r, 0.12 * Math.PI, 0.88 * Math.PI));
   } else if (kind === 2) {
     eye(-8, 6.4, -1.6, 0.4, 0);
     eye(8, 6.4, -1.6, 0.4, 0);
