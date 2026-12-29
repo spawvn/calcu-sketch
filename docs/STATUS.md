@@ -14,7 +14,11 @@ Every clip's words were checked by a speech recogniser ([VOICE.md](VOICE.md)), n
 
 [HANDOVER.md](HANDOVER.md), sections 1 and 9. What comes out of it goes in as small pull requests, one for each change.
 
-### 3. An idea for later: a mini-eraser that jumps in
+### 3. Nobody has played it on a real Android tablet
+
+It runs in Chrome at the sizes of Android tablets, and decision 262 says what was fitted to them. Only a real one can show how fast it is (the speed test of the grown-ups page), whether a resting hand is told from a finger beside a pen, and how the back gesture feels.
+
+### 4. An idea for later: a mini-eraser that jumps in
 
 Not started, and not to be started without talking it through first.
 

@@ -3,6 +3,8 @@
  * where it has always been on a page of sums. It goes one step back, to the screen this one was opened from,
  * and it costs nothing: what was half done waits where it was left.
  */
+import { useEffect } from 'preact/hooks';
+import { arrow } from '../app/goback';
 import { layout } from '../app/state';
 import { t } from '../i18n';
 import { SkButton } from './Button';
@@ -26,6 +28,14 @@ export function BackButton({
   disabled?: boolean;
 }) {
   const l = layout.value;
+  // the back gesture of an Android tablet presses the arrow that is showing
+  useEffect(() => {
+    const press = disabled ? null : onPress;
+    arrow.press = press;
+    return () => {
+      if (arrow.press === press) arrow.press = null;
+    };
+  }, [onPress, disabled]);
   return (
     <div
       class="abs back-corner"

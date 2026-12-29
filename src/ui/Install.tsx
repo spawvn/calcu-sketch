@@ -1,9 +1,10 @@
-/** Shown in a Safari tab on an iPad: how to add the game to the Home Screen, where drawings are kept. */
+/** Shown in a browser tab on a tablet: how to add the game to the home screen, where drawings are kept best. */
 import { firstScreen } from '../app/flow';
 import { go } from '../app/nav';
 import { lookingAround } from '../app/services';
 import { layout } from '../app/state';
 import { type Key, lang, t } from '../i18n';
+import { isAndroid } from '../platform/install';
 import { SkButton } from './Button';
 import { Icon } from './Icons';
 import { Bubble, Stip } from './Stip';
@@ -24,6 +25,8 @@ export function Install() {
           width: `${l.page.w}px`,
           height: `${l.page.h}px`,
           padding: `${pad}px`,
+          // on a small page the words shrink along, so that all of them stay on it
+          fontSize: `${Math.min(26, 39 * l.scale)}px`,
         }}
       >
         <h1 class="num">{t('install.title')}</h1>
@@ -31,7 +34,13 @@ export function Install() {
           <li>
             <span class="step num">1</span>
             <span>{t('install.step1')}</span>
-            <Icon name="share" size={40} />
+            {isAndroid() ? (
+              <span class="num" aria-hidden="true" style={{ fontSize: '36px', lineHeight: 1 }}>
+                ⋮
+              </span>
+            ) : (
+              <Icon name="share" size={40} />
+            )}
           </li>
           <li>
             <span class="step num">2</span>
@@ -83,7 +92,8 @@ export function Install() {
           label={t('install.look')}
           testid="install-look"
           onPress={() => {
-            lookingAround.value = true;
+            // on Android a tab keeps what is drawn in it, and the installed game finds it there
+            lookingAround.value = !isAndroid();
             go(firstScreen());
           }}
         >

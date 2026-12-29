@@ -9,6 +9,7 @@ import '@fontsource/patrick-hand';
 import './ui/styles.css';
 import { effect } from '@preact/signals';
 import { render } from 'preact';
+import { followBackGesture } from './app/goback';
 import { go, screen } from './app/nav';
 import { runScreens, showing } from './app/screens';
 import { boot, getStore, settings, trouble, updateSettings } from './app/services';
@@ -17,11 +18,12 @@ import { hush } from './app/talk';
 import { screenAfterUpdate, watchForUpdate } from './app/update';
 import { musicLayers } from './core/music';
 import { Stage } from './engine/stage';
+import { onAndroid } from './i18n';
 import { initAudio } from './platform/audio';
 import { APP_VERSION, watchPointers } from './platform/device';
 import { blockBrowserGestures } from './platform/gestures';
 import { readInsets } from './platform/insets';
-import { needsInstall } from './platform/install';
+import { isAndroid, needsInstall } from './platform/install';
 import { musicState, setMusic } from './platform/music';
 import { initPwa, pretendNewVersion, pretendUpdate, updateReady } from './platform/pwa';
 import { taps, watchTaps } from './platform/taps';
@@ -62,6 +64,7 @@ if (hooks) {
 }
 
 async function start(): Promise<void> {
+  onAndroid(isAndroid());
   // Which lines Stip's recorded voice has, in both languages: known before the first line is said, or the
   // device's voice would say it. The lists come with the game; a slow one is not waited for.
   // A test that drives the game has the device's voice, which it can replace by one that keeps a diary, and
@@ -90,7 +93,7 @@ async function start(): Promise<void> {
   effect(() =>
     setMusic(settings.value.music && screen.value.name !== 'install', musicLayers(game.story.value.done)),
   );
-  // Where to begin. In a Safari tab on an iPad the first thing shown is how to install the game.
+  // Where to begin. In a browser tab on a tablet the first thing shown is how to install the game.
   const jump = debugOn ? param('page') : null;
   if (debugOn && param('screen') === 'demo') go({ name: 'demo' });
   else if (debugOn && param('screen') === 'gallery') {
@@ -107,7 +110,7 @@ async function start(): Promise<void> {
     // `?debug&page=c2p1`: straight into a page, for looking at it on a device. The first ten minutes are skipped.
     updateSettings({ lang: settings.peek().lang ?? 'nl', intro: INTRO.done });
     go({ name: 'play', page: jump });
-  } else if (needsInstall() && !debugOn) go({ name: 'install' });
+  } else if (needsInstall(settings.peek().lang === null) && !debugOn) go({ name: 'install' });
   else {
     const first = firstScreen();
     // an update that was put in on the map comes back to the map
@@ -115,6 +118,7 @@ async function start(): Promise<void> {
     go(back === 'map' && first.name === 'cover' ? { name: 'map' } : first);
   }
   runScreens(stage);
+  if (isAndroid()) followBackGesture();
   watchForUpdate();
   render(<App stage={stage} />, ui);
   if (hooks) {
