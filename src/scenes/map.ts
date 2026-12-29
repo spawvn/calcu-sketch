@@ -13,6 +13,7 @@ import { sfx } from '../platform/audio';
 import { Eraser } from './art/eraser';
 import { detourNode, type MapNode, mapArt, mapNodes, ROW_Y } from './art/places';
 import { CHAPTER_COLOUR } from './art/polder';
+import { POND_PAGE, Pond } from './pond';
 
 const SPOT = 132;
 
@@ -26,6 +27,8 @@ export class MapScene implements Scene {
   private frames = new FrameCache();
   private hero: Living;
   private villain = new Eraser(936);
+  /** The player's own fish in the canal, once its page is painted. */
+  readonly pond: Pond | null = null;
   private time = 0;
 
   constructor(
@@ -37,6 +40,8 @@ export class MapScene implements Scene {
     private open: (chapter: number) => boolean,
     private placeName: (chapter: number) => string,
     private news: MapNews | undefined,
+    /** What was drawn for the page of the lock. */
+    fish: Drawing | null = null,
   ) {
     this.done = new Set(story.done);
     const next = story.next;
@@ -54,6 +59,15 @@ export class MapScene implements Scene {
       this.nodes.find((n) => n.id === news?.from) ?? this.current ?? last ?? (this.nodes[0] as MapNode);
     this.hero.x = at.x - 52;
     this.hero.y = at.y + 26;
+    if (fish && this.done.has(POND_PAGE)) {
+      // in the open water between two places; a place further on while the hero stands there
+      this.pond = new Pond(
+        fish,
+        this.frames,
+        this.current?.x === 675 && this.current.chapter === 2 ? 762 : 587,
+      );
+      this.pond.here = news?.from !== POND_PAGE;
+    }
     const b = this.villain;
     b.x = 800;
     // on top of his castle, horns and all inside the page
@@ -91,6 +105,10 @@ export class MapScene implements Scene {
         await scope.wait(350);
         sfx('dab');
         await layers.reveal(scope, from.x, from.y - 22, SPOT, 800);
+        if (from.id === POND_PAGE && this.pond) {
+          sfx('splash');
+          void this.pond.leap(scope);
+        }
       }
       const to = this.current;
       if (to && from && to !== from) await this.hero.travel(scope, to.x - 52, to.y + 26, 1.4);
@@ -119,6 +137,12 @@ export class MapScene implements Scene {
     this.time += dt;
     this.hero.update(dt);
     this.villain.update(dt);
+    this.pond?.update(dt, this.scope);
+  }
+
+  /** The fish leaps when it is tapped. The way on is a button above the page. */
+  tap(x: number, y: number): void {
+    if (this.scope && this.pond?.hit(x, y)) this.pond.poke(this.scope);
   }
 
   draw(ctx: CanvasRenderingContext2D, stage: Stage): void {
@@ -156,6 +180,7 @@ export class MapScene implements Scene {
       ctx.restore();
     }
     for (const n of this.nodes) this.drawNode(ctx, n);
+    this.pond?.draw(ctx, stage.pagePixelScale);
     this.hero.draw(ctx, stage.pagePixelScale);
   }
 
