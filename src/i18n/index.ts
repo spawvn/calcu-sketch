@@ -20,9 +20,20 @@ export function fill(text: string, params?: Params): string {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
 }
 
+/**
+ * What the game runs on, for the lines that name it. Set once, at the start: an iPad, unless it is told that this
+ * is an Android tablet. Some lines are different altogether there: they have a twin whose key ends in `.android`.
+ */
+let android = false;
+export function onAndroid(v: boolean): void {
+  android = v;
+}
+
 /** The text for a key in the current language (or the one given). */
 export function t(key: Key, params?: Params, l: Lang = lang.value): string {
-  return fill(tables[l][key], params);
+  const table: Record<string, string> = tables[l];
+  const twin = android ? table[`${key}.android`] : undefined;
+  return fill(twin ?? tables[l][key], { device: android ? 'tablet' : 'iPad', ...params });
 }
 
 /**

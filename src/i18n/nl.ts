@@ -65,13 +65,26 @@ export const nl: Record<Key, string> = {
   'install.look': 'Alleen even kijken',
   'install.ribbon':
     'Alleen even kijken: wat je hier tekent wordt niet bewaard. Zet het spel eerst op het beginscherm.',
+  // on an Android tablet these take the place of the lines of the same name (src/i18n/index.ts)
+  'install.title.android': 'Zet het spel eerst op het startscherm',
+  'install.step1.android': 'Open het menu van de browser: de drie puntjes',
+  'install.step2.android': 'Kies "Toevoegen aan startscherm" of "App installeren"',
+  'install.step3.android': 'Open Calcu-Sketch met het nieuwe icoon',
+  'install.why.android':
+    'Zo krijgt het spel het hele scherm en blijven tekeningen het best bewaard. Wie de gegevens van de browser wist, is ze kwijt.',
+  'install.stip.android': 'Op het startscherm heb ik het hele scherm voor mezelf!',
+  'install.look.android': 'In de browser spelen',
+  'parent.backup.why.android':
+    'Tekeningen en voortgang staan alleen op deze tablet. Een reservekopie is één bestand dat je in Bestanden of Google Drive kunt bewaren. Wordt het spel verwijderd of worden de gegevens van de browser gewist, dan kan alles wat erbij hoort weg zijn. Maak dus eerst een reservekopie.',
+  'parent.sound.device.why.android':
+    'Een proef: het spel geeft alleen de taal door en het apparaat kiest zelf de stem. Op een Android-tablet kies je die in Instellingen: zoek daar op "tekst-naar-spraak". Tik daarna hieronder op de spraaktest en luister of de stem anders klinkt.',
   'cover.parent': 'Voor volwassenen (houd drie seconden vast)',
   'cover.music': 'Muziek aan of uit',
   'parent.title': 'Voor volwassenen',
   'parent.stip': 'Hier staan dingen voor grote mensen. Ik wacht wel buiten!',
   'parent.backup': 'Reservekopie',
   'parent.backup.why':
-    'Tekeningen en voortgang staan alleen op deze iPad. Een reservekopie is één bestand dat je in Bestanden of iCloud Drive kunt bewaren. Wordt het icoon van het beginscherm gehaald, dan wist de iPad alles wat erbij hoort. Maak dus eerst een reservekopie.',
+    'Tekeningen en voortgang staan alleen op deze {device}. Een reservekopie is één bestand dat je in Bestanden of iCloud Drive kunt bewaren. Wordt het icoon van het beginscherm gehaald, dan wist de iPad alles wat erbij hoort. Maak dus eerst een reservekopie.',
   'parent.backup.export': 'Reservekopie bewaren',
   'parent.backup.import': 'Reservekopie terugzetten',
   'parent.backup.undo': 'Terugzetten ongedaan maken',
@@ -98,16 +111,16 @@ export const nl: Record<Key, string> = {
   'parent.import.problem.newer':
     'Deze reservekopie komt uit een nieuwere versie van het spel. Werk het spel eerst bij.',
   'parent.import.problem.broken': 'Deze reservekopie is beschadigd en kan niet worden gelezen.',
-  'parent.about': 'Over deze iPad',
+  'parent.about': 'Over deze {device}',
   'parent.about.version': 'Versie: {version}',
   'parent.about.kept.yes': 'Opslag beschermd tegen automatisch opruimen: ja',
   'parent.about.kept.no':
     'Opslag beschermd tegen automatisch opruimen: niet beloofd door deze browser. Bewaar af en toe een reservekopie.',
   'parent.about.kept.unknown': 'Opslag beschermd tegen automatisch opruimen: onbekend',
   'parent.about.failed':
-    'Opslaan is een keer mislukt. Maak nu een reservekopie en kijk hoeveel ruimte er nog vrij is op deze iPad.',
+    'Opslaan is een keer mislukt. Maak nu een reservekopie en kijk hoeveel ruimte er nog vrij is op deze {device}.',
   'parent.about.toonew':
-    'Op deze iPad staan gegevens uit een nieuwere versie van het spel. Er wordt niets opgeslagen tot het spel is bijgewerkt.',
+    'Op deze {device} staan gegevens uit een nieuwere versie van het spel. Er wordt niets opgeslagen tot het spel is bijgewerkt.',
   'parent.about.update': 'Nu bijwerken',
   'parent.about.speech': 'Spraaktest',
   'parent.about.speech.line': 'Hallo! Hier beneden. Zes keer zeven is tweeënveertig.',
@@ -127,7 +140,7 @@ export const nl: Record<Key, string> = {
   'parent.story': 'Het verhaal',
   'parent.backup.due':
     'De laatste reservekopie is meer dan twee weken oud (of er is er nog geen). Bewaar er hieronder een: het kost een paar seconden.',
-  'parent.kept': 'Kopieën op deze iPad',
+  'parent.kept': 'Kopieën op deze {device}',
   'parent.kept.why':
     'Vóór het terugzetten van een reservekopie, vóór opnieuw beginnen en vóór een verandering van het opslagformaat bewaart het spel een kopie van wat er was. Een kopie kan als bestand worden bewaard of worden teruggezet.',
   'parent.kept.reason.import': 'vóór het terugzetten van een reservekopie',
@@ -245,12 +258,12 @@ export const nl: Record<Key, string> = {
   'parent.startover.why':
     'Opnieuw beginnen zet het verhaal en alle rekenvoortgang terug naar het begin. Alle tekeningen blijven.',
   'parent.startover.sure':
-    'Opnieuw beginnen? Het verhaal en alle rekenvoortgang gaan terug naar het begin. Alle tekeningen blijven, de instellingen ook. Van wat er nu is wordt een kopie op deze iPad bewaard; die kan onder Reservekopie worden teruggezet.',
+    'Opnieuw beginnen? Het verhaal en alle rekenvoortgang gaan terug naar het begin. Alle tekeningen blijven, de instellingen ook. Van wat er nu is wordt een kopie op deze {device} bewaard; die kan onder Reservekopie worden teruggezet.',
   'parent.startover.yes': 'Ja, opnieuw beginnen',
   'parent.startover.done':
     'Het verhaal en de rekenvoortgang staan weer aan het begin. De tekeningen zijn er allemaal nog.',
   'parent.startover.nocopy':
-    'Er is niets veranderd: de kopie van wat er nu is kon niet worden bewaard, en zonder die kopie is er geen weg terug. Bewaar eerst een reservekopie en kijk hoeveel ruimte er nog vrij is op deze iPad.',
+    'Er is niets veranderd: de kopie van wat er nu is kon niet worden bewaard, en zonder die kopie is er geen weg terug. Bewaar eerst een reservekopie en kijk hoeveel ruimte er nog vrij is op deze {device}.',
   'parent.kept.ask.startover': 'Tekeningen die daarna zijn gemaakt blijven.',
   'parent.language': 'Taal',
   'play.leave': 'Terug naar de kaft',

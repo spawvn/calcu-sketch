@@ -62,13 +62,26 @@ export const en = {
   'install.stip': "I'd love to keep your drawings. In here I can't!",
   'install.look': 'Just look around',
   'install.ribbon': 'Just looking: what you draw here is not kept. Add the game to the Home Screen first.',
+  // on an Android tablet these take the place of the lines of the same name (src/i18n/index.ts)
+  'install.title.android': 'First, put the game on the home screen',
+  'install.step1.android': 'Open the menu of the browser: the three dots',
+  'install.step2.android': 'Choose "Add to home screen" or "Install app"',
+  'install.step3.android': 'Open Calcu-Sketch from its new icon',
+  'install.why.android':
+    "The game gets the whole screen, and drawings are kept best there. Clearing the browser's data deletes them.",
+  'install.stip.android': 'On the home screen I have the whole screen to myself!',
+  'install.look.android': 'Play in the browser',
+  'parent.backup.why.android':
+    "Drawings and progress live on this tablet only. A backup is one file that can be kept in Files or Google Drive. When the game is removed or the browser's data is cleared, everything that belongs to it can be deleted. So make a backup first.",
+  'parent.sound.device.why.android':
+    'A trial: the game only names the language, and the device takes its own voice. On an Android tablet you choose it in Settings: search there for "text-to-speech". Then tap the speech test below and listen whether the voice sounds different.',
   'cover.parent': 'For grown-ups (hold for three seconds)',
   'cover.music': 'Music on or off',
   'parent.title': 'For grown-ups',
   'parent.stip': 'Grown-up things in here. I will wait outside!',
   'parent.backup': 'Backup',
   'parent.backup.why':
-    'Drawings and progress live on this iPad only. A backup is one file that can be kept in Files or iCloud Drive. When the icon is removed from the Home Screen, the iPad deletes everything that belongs to it. So make a backup first.',
+    'Drawings and progress live on this {device} only. A backup is one file that can be kept in Files or iCloud Drive. When the icon is removed from the Home Screen, the iPad deletes everything that belongs to it. So make a backup first.',
   'parent.backup.export': 'Save a backup',
   'parent.backup.import': 'Restore a backup',
   'parent.backup.undo': 'Undo the restore',
@@ -93,16 +106,16 @@ export const en = {
   'parent.import.problem.not-a-save': 'This is not a Calcu-Sketch backup.',
   'parent.import.problem.newer': 'This backup comes from a newer version of the game. Update the game first.',
   'parent.import.problem.broken': 'This backup is damaged and cannot be read.',
-  'parent.about': 'About this iPad',
+  'parent.about': 'About this {device}',
   'parent.about.version': 'Version: {version}',
   'parent.about.kept.yes': 'Storage protected from automatic clean-up: yes',
   'parent.about.kept.no':
     'Storage protected from automatic clean-up: not promised by this browser. Save a backup now and then.',
   'parent.about.kept.unknown': 'Storage protected from automatic clean-up: unknown',
   'parent.about.failed':
-    'A save to storage failed. Make a backup now, and check the free space on this iPad.',
+    'A save to storage failed. Make a backup now, and check the free space on this {device}.',
   'parent.about.toonew':
-    'This iPad holds data from a newer version of the game. Nothing is being saved until the game is updated.',
+    'This {device} holds data from a newer version of the game. Nothing is being saved until the game is updated.',
   'parent.about.update': 'Update now',
   'parent.about.speech': 'Speech test',
   'parent.about.speech.line': 'Hello! Down here. Six times seven is forty-two.',
@@ -122,7 +135,7 @@ export const en = {
   'parent.story': 'The story',
   'parent.backup.due':
     'The last backup is more than two weeks old (or there is none yet). Save one below: it takes a few seconds.',
-  'parent.kept': 'Copies kept on this iPad',
+  'parent.kept': 'Copies kept on this {device}',
   'parent.kept.why':
     'Before a backup is brought back, before a start-over and before the save format changes, the game keeps a copy of what was there. A copy can be saved as a file or put back.',
   'parent.kept.reason.import': 'before a backup was brought back',
@@ -238,12 +251,12 @@ export const en = {
   'parent.startover.why':
     'Start over puts the story and all maths progress back to the beginning. Every drawing stays.',
   'parent.startover.sure':
-    'Start over? The story and all maths progress go back to the beginning. Every drawing stays, and so do the settings. A copy of what is here now is kept on this iPad and can be put back under Backup.',
+    'Start over? The story and all maths progress go back to the beginning. Every drawing stays, and so do the settings. A copy of what is here now is kept on this {device} and can be put back under Backup.',
   'parent.startover.yes': 'Yes, start over',
   'parent.startover.done':
     'The story and the maths progress are back at the beginning. The drawings are all still here.',
   'parent.startover.nocopy':
-    'Nothing was changed: the copy of what is here now could not be kept, and without it there is no way back. Save a backup first, and check the free space on this iPad.',
+    'Nothing was changed: the copy of what is here now could not be kept, and without it there is no way back. Save a backup first, and check the free space on this {device}.',
   'parent.kept.ask.startover': 'Drawings made since then stay.',
   'parent.language': 'Language',
   'play.leave': 'Back to the cover',
