@@ -414,6 +414,18 @@ export const nl: Record<Key, string> = {
   'prompt.measuring': 'In elk bootje gaan {y} vissen. Hoeveel bootjes zijn er nodig voor {x} vissen?',
   'prompt.sharing.see':
     '{x} eerlijk over {y} bootjes. Tik op de vissen om ze uit te delen en tel wat elk bootje krijgt.',
+  'prompt.sharing.cheeses.see':
+    '{x} eerlijk over {y} bootjes. Tik op de kaasjes om ze uit te delen en tel wat elk bootje krijgt.',
+  'prompt.sharing.tulips': '{x} tulpen eerlijk verdelen over {y} vazen. Hoeveel krijgt elke vaas?',
+  'prompt.sharing.tulips.see':
+    '{x} eerlijk over {y} vazen. Tik op de tulpen om ze uit te delen en tel wat elke vaas krijgt.',
+  'prompt.sharing.chocolates':
+    '{x} chocolaatjes eerlijk verdelen over {y} doosjes. Hoeveel krijgt elk doosje?',
+  'prompt.sharing.chocolates.see':
+    '{x} eerlijk over {y} doosjes. Tik op de chocolaatjes om ze uit te delen en tel wat elk doosje krijgt.',
+  'prompt.sharing.rolls': '{x} broodjes eerlijk verdelen over {y} mandjes. Hoeveel krijgt elk mandje?',
+  'prompt.sharing.rolls.see':
+    '{x} eerlijk over {y} mandjes. Tik op de broodjes om ze uit te delen en tel wat elk mandje krijgt.',
   'prompt.measuring.see':
     'In elk bootje gaan {y} vissen. Tik om een bootje te vullen en tel hoeveel bootjes er komen.',
   'play.wrong.shareTooSmall': 'Er is nog wat over! Alles moet op.',

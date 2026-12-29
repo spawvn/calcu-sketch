@@ -1030,6 +1030,80 @@ export function vegetable(seed: number | string = 'vegetable', vary = false): Do
   return carrot(rng);
 }
 
+/** A closed outline, coloured in twice so that little shows through, with `more` drawn on it. */
+const holder = (rng: Rng, ring: readonly Pt[], color: number, more: Mark[]): Doodle => ({
+  marks: [
+    scribble(rng, ring, color, 34, 0.1),
+    scribble(rng, ring, color, 34, 1.5),
+    ...more,
+    loop(rng, ring, INK, 11),
+  ],
+  move: 'float',
+});
+
+/** A wide vase for tulips. */
+function vase(seed: number | string): Doodle {
+  const rng = createRng(seed);
+  const ring: Pt[] = [
+    [290, 440],
+    [710, 440],
+    [676, 500],
+    [716, 580],
+    [670, 690],
+    [600, 740],
+    [400, 740],
+    [330, 690],
+    [284, 580],
+    [324, 500],
+  ];
+  const band: Pt[] = Array.from({ length: 13 }, (_, i): Pt => [318 + i * 30, 600 + (i % 2 ? 24 : -14)]);
+  return holder(rng, ring, 9, [line(rng, band, 'pen', 10, 13)]);
+}
+
+/** An open box for chocolates, with a ribbon round it. */
+function box(seed: number | string): Doodle {
+  const rng = createRng(seed);
+  const ring: Pt[] = [
+    [260, 470],
+    [740, 470],
+    [716, 730],
+    [284, 730],
+  ];
+  const across: Pt[] = [
+    [276, 604],
+    [724, 604],
+  ];
+  const bow: Pt[] = [
+    [500, 604],
+    [420, 556],
+    [414, 650],
+    [500, 604],
+    [586, 556],
+    [580, 650],
+    [500, 604],
+  ];
+  return holder(rng, ring, 12, [line(rng, across, 'pen', 3, 18), line(rng, bow, 'pen', 3, 16)]);
+}
+
+/** A low basket for bread rolls. */
+function basket(seed: number | string): Doodle {
+  const rng = createRng(seed);
+  const ring: Pt[] = [
+    [250, 480],
+    [750, 480],
+    [690, 730],
+    [310, 730],
+  ];
+  const weave = [0, 1, 2].map((row) => {
+    const half = 222 - row * 18;
+    const pts = Array.from({ length: 15 }, (_, i): Pt => {
+      return [500 - half + (half * 2 * i) / 14, 532 + row * 68 + (i % 2 ? 14 : -14)];
+    });
+    return line(rng, pts, 'pen', 2, 10);
+  });
+  return holder(rng, ring, 5, weave);
+}
+
 /** The prompts that have a doodle of their own. Anything else (the helper, a free page, a monster) is a creature. */
 const OWN: Record<string, (seed: number | string, vary: boolean) => Doodle> = {
   hero,
@@ -1044,6 +1118,10 @@ const OWN: Record<string, (seed: number | string, vary: boolean) => Doodle> = {
   'c4.scarecrow': scarecrow,
   'c5.key': key,
   'c5.crown': crown,
+  // never asked for: what the game shares things out into where no boat can go
+  vase,
+  box,
+  basket,
 };
 
 /** True when the prompt has a doodle of its own, so "surprise me" draws what the prompt asks for. */

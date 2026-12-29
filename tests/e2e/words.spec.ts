@@ -30,6 +30,31 @@ const board = (page: Page) =>
   });
 
 test.describe('what Stip says fits what is on the page', () => {
+  test('a long line keeps clear of the edge of the bubble, upright and sideways', async ({ page }) => {
+    await open(page);
+    for (const size of [
+      { width: 1180, height: 820 },
+      { width: 820, height: 1050 },
+    ]) {
+      await page.setViewportSize(size);
+      for (const id of ['c1p1', 'c4p4', 'c5p1', 'c6p1']) {
+        await page.evaluate((p) => window.__cs.go({ name: 'play', page: p }), id);
+        await expect(page.getByTestId('caption')).not.toBeEmpty();
+        // how far the words stay from the top and the bottom, before the bubble's little rise is counted
+        const room = await page.getByTestId('caption').evaluate(async (el) => {
+          await document.fonts.ready;
+          await Promise.all(el.getAnimations().map((a) => a.finished));
+          const words = document.createRange();
+          words.selectNodeContents(el);
+          const w = words.getBoundingClientRect();
+          const b = el.getBoundingClientRect();
+          return Math.min(w.top - b.top, b.bottom - w.bottom);
+        });
+        expect(room, `${id} at ${size.width} wide`).toBeGreaterThan(5);
+      }
+    }
+  });
+
   test('a wrong number is talked about with the picture that is there, and with none when there is none', async ({
     page,
   }) => {

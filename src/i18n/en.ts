@@ -407,6 +407,17 @@ export const en = {
   'prompt.measuring': 'Every boat takes {y} fish. How many boats are needed for {x} fish?',
   'prompt.sharing.see':
     '{x} shared fairly between {y} boats. Tap the fish to deal them out and count what each boat gets.',
+  'prompt.sharing.cheeses.see':
+    '{x} shared fairly between {y} boats. Tap the cheeses to deal them out and count what each boat gets.',
+  'prompt.sharing.tulips': 'Share {x} tulips fairly between {y} vases. How many does each vase get?',
+  'prompt.sharing.tulips.see':
+    '{x} shared fairly between {y} vases. Tap the tulips to deal them out and count what each vase gets.',
+  'prompt.sharing.chocolates': 'Share {x} chocolates fairly between {y} boxes. How many does each box get?',
+  'prompt.sharing.chocolates.see':
+    '{x} shared fairly between {y} boxes. Tap the chocolates to deal them out and count what each box gets.',
+  'prompt.sharing.rolls': 'Share {x} bread rolls fairly between {y} baskets. How many does each basket get?',
+  'prompt.sharing.rolls.see':
+    '{x} shared fairly between {y} baskets. Tap the rolls to deal them out and count what each basket gets.',
   'prompt.measuring.see': 'Every boat takes {y} fish. Tap to fill a boat and count how many boats come.',
   'play.wrong.shareTooSmall': 'There is still some left! It all has to go.',
   'play.wrong.shareTooBig': 'It runs out before everyone has a share. That number is too big.',

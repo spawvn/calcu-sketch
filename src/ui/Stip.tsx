@@ -126,12 +126,18 @@ export function Bubble({
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
+    // As tall as its words and its margins, for as long as it is measured. In the middle of a box of a fixed
+    // height, words grow into the margins on both sides before the box says that they do not fit.
+    el.style.display = 'block';
+    el.style.bottom = 'auto';
     let size = 23;
     el.style.fontSize = `${size}px`;
-    while (size > 14 && el.scrollHeight > el.clientHeight) {
+    while (size > 14 && el.offsetHeight > h) {
       size -= 1;
       el.style.fontSize = `${size}px`;
     }
+    el.style.display = '';
+    el.style.bottom = '';
   }, [text, Math.round(w), Math.round(h)]);
   return (
     <div class={`bubble sk shadow ${tail}`} style={{ width: `${w}px`, height: `${h}px` }}>
