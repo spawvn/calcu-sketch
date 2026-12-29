@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PAGES } from '../../src/content/curriculum';
 import { standIn } from '../../src/draw/doodles';
+import { FrameCache } from '../../src/draw/living';
 import { bounds, type Mark, visibleMarks } from '../../src/draw/model';
 import { en } from '../../src/i18n/en';
 import { nl } from '../../src/i18n/nl';
-import { seatIn } from '../../src/mechanics/share';
+import { ShareView, seatIn } from '../../src/mechanics/share';
 import { FISH_ONE_BY_ONE, Food, isGoods } from '../../src/scenes/art/food';
 import { goodsOf } from '../../src/scenes/art/goods';
 
@@ -116,5 +117,31 @@ describe('what is shared out in each place', () => {
 
   it('is only ever dealt out after the Canals, never filled by the boat: there are no lines for that', () => {
     expect(PAGES.filter((p) => p.chapter > 2 && p.pictures.div === 'measuring')).toEqual([]);
+  });
+});
+
+describe('the cable in the mountains', () => {
+  const heights = (look: 'cable' | 'water', by: number): number[] => {
+    const view = new ShareView(new FrameCache(), standIn('c3.cabin', 'prop'), {
+      x: 70,
+      y: 286,
+      w: 860,
+      h: 560,
+    });
+    view.setup({ whole: by * 30, by, meaning: 'sharing', support: 'see', unit: 10, look });
+    return (view as unknown as { boats: { y: number }[] }).boats.map((b) => b.y);
+  };
+
+  it('goes up: every cabin hangs higher than the one on its left', () => {
+    for (const by of [2, 4, 6, 7, 9, 12]) {
+      const perRow = by <= 6 ? by : Math.ceil(by / 2);
+      const ys = heights('cable', by);
+      for (let i = 1; i < by; i++)
+        if (i % perRow) expect(ys[i], `${by} cabins`).toBeLessThan(ys[i - 1] as number);
+    }
+  });
+
+  it('is the only thing that does: boats lie level on the water', () => {
+    expect(new Set(heights('water', 4)).size).toBe(1);
   });
 });

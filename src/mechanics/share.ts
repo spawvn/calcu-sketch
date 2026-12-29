@@ -209,6 +209,9 @@ const HOLDER: Partial<Record<Goods, { id: string; seat: Seat }>> = {
 /** The most boats that are ever drawn: a wildly large number of boats is cut off here. */
 const MAX_BOATS = 12;
 
+/** How much higher a cable of the mountains ends than it begins: one cable, or two with less room for each. */
+const CLIMB = [120, 76] as const;
+
 export class ShareView {
   setupNow: ShareSetup | null = null;
   /** True when nothing is set up: the page shows no pile. */
@@ -350,8 +353,15 @@ export class ShareView {
     };
   }
 
+  /** How far the cable has climbed at `x`, from the height it has in the middle of the page; 0 where there is none. */
+  private climb(x: number, count: number): number {
+    if (this.setupNow?.look !== 'cable') return 0;
+    return ((x - this.area.x) / this.area.w - 0.5) * CLIMB[count <= 6 ? 0 : 1];
+  }
+
   private addBoat(i: number, count: number): Boat {
     const p = this.slots(count).at(i);
+    p.y -= this.climb(p.x, count);
     const body = new Living(this.vessel, this.frames);
     body.alive = false;
     body.size = this.size;
@@ -614,17 +624,20 @@ export class ShareView {
   async leave(scope: Scope, happy: boolean): Promise<void> {
     const away = this.area.x + this.area.w + 240;
     const boats = this.boats;
-    // a boat sails; a vase or a basket hops
+    // a boat sails; a vase or a basket hops; a cabin goes up along its cable
     const hops = happy && this.vessel !== this.drawing;
     await Promise.all(
       boats.map((b, i) => {
         const x0 = b.body.x;
+        const y0 = b.y + this.climb(x0, boats.length);
         return scope.wait(happy ? i * 50 : 0).then(() =>
           scope.run(
             happy ? 620 : 420,
             (k) => {
               b.body.x = x0 + (away - x0) * k;
               b.x = b.body.x;
+              b.y = y0 - this.climb(b.x, boats.length);
+              b.body.y = b.y;
               if (hops && !isCalm()) b.body.y = b.y - Math.abs(Math.sin(k * Math.PI * 4)) * 24;
               if (!happy) b.body.alpha = 1 - k;
             },
@@ -827,20 +840,25 @@ export class ShareView {
     ctx.lineCap = 'round';
     for (let row = 0; row < rows; row++) {
       const y = slots.at(row * Math.ceil(count / rows)).y - this.size * 0.78 - 84;
-      // two posts and the cable between them, sagging a little
+      // two posts and the cable between them, going up to the right and sagging a little
       ctx.strokeStyle = '#8a5a34';
       ctx.lineWidth = 9;
-      for (const x of [a.x + 14, a.x + a.w - 14]) {
+      const [x0, x1] = [a.x + 14, a.x + a.w - 14];
+      const [y0, y1] = [y - this.climb(x0, count), y - this.climb(x1, count)];
+      for (const [px, py] of [
+        [x0, y0],
+        [x1, y1],
+      ] as const) {
         ctx.beginPath();
-        ctx.moveTo(x, y - 14);
-        ctx.lineTo(x, y + 44);
+        ctx.moveTo(px, py - 14);
+        ctx.lineTo(px, py + 44);
         ctx.stroke();
       }
       ctx.strokeStyle = 'rgba(34, 29, 43, 0.75)';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(a.x + 14, y);
-      ctx.quadraticCurveTo(a.x + a.w / 2, y + 16, a.x + a.w - 14, y);
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(a.x + a.w / 2, y + 16, x1, y1);
       ctx.stroke();
     }
     ctx.restore();
