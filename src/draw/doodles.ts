@@ -601,6 +601,177 @@ export function snack(seed: number | string = 'snack', vary = false): Doodle {
   };
 }
 
+/**
+ * What hangs on the cable up the mountain: a plain cabin with a window, or for a surprise a bathtub full of foam, a
+ * shoe or a teapot. All of them have room to look out of at the top.
+ */
+export function cabin(seed: number | string = 'cabin', vary = false): Doodle {
+  const rng = createRng(seed);
+  const pick = chooser(rng, vary);
+  const kind = pick(['cabin', 'tub', 'shoe', 'teapot'] as const);
+  const color = pick([3, 10, 7, 11, 4]);
+  const foam = (x: number, y: number, r: number): StrokeMark => loop(rng, ellipsePts(x, y, r, r, 16), INK, 8);
+  if (kind === 'tub') {
+    const tub: Pt[] = [
+      [220, 470],
+      [780, 470],
+      [745, 620],
+      [670, 690],
+      [330, 690],
+      [255, 620],
+    ];
+    const foot = (x: number): StrokeMark =>
+      line(
+        rng,
+        [
+          [x, 690],
+          [x - 10, 740],
+          [x + 26, 740],
+        ],
+        'pen',
+        INK,
+        13,
+      );
+    return {
+      marks: [
+        scribble(rng, tub, color === 4 ? 12 : 9, 34, 0.1),
+        foam(330, 430, 36),
+        foam(400, 415, 44),
+        foam(610, 424, 40),
+        foam(684, 436, 30),
+        loop(rng, tub, INK, 11),
+        foot(350),
+        foot(640),
+      ],
+      move: 'float',
+    };
+  }
+  if (kind === 'shoe') {
+    const shoe: Pt[] = [
+      [260, 330],
+      [500, 330],
+      [512, 500],
+      [640, 545],
+      [756, 610],
+      [768, 690],
+      [256, 690],
+    ];
+    const sole: Pt[] = [
+      [250, 722],
+      [772, 722],
+    ];
+    const laces = [0, 1, 2].map((i) =>
+      line(
+        rng,
+        [
+          [410 + i * 14, 400 + i * 52],
+          [506 + i * 22, 384 + i * 58],
+        ],
+        'pen',
+        INK,
+        9,
+      ),
+    );
+    return {
+      marks: [
+        scribble(rng, shoe, color, 34, 0.3),
+        loop(rng, shoe, INK, 11),
+        line(rng, sole, 'pen', 2, 30),
+        ...laces,
+      ],
+      move: 'float',
+    };
+  }
+  if (kind === 'teapot') {
+    const pot = ellipsePts(490, 560, 190, 150, 28);
+    const spout: Pt[] = [
+      [664, 600],
+      [740, 540],
+      [770, 440],
+      [806, 446],
+      [780, 580],
+      [668, 650],
+    ];
+    const handle: Pt[] = [
+      [310, 500],
+      [216, 480],
+      [204, 600],
+      [316, 640],
+    ];
+    const lid: Pt[] = [
+      [388, 426],
+      [430, 386],
+      [550, 386],
+      [592, 426],
+    ];
+    return {
+      marks: [
+        scribble(rng, pot, color, 34, 0.4),
+        line(rng, handle, 'pen', INK, 18),
+        loop(rng, spout, INK, 10),
+        loop(rng, pot, INK, 11),
+        line(rng, lid, 'pen', INK, 12),
+        loop(rng, ellipsePts(490, 360, 22, 22, 14), INK, 10),
+      ],
+      move: 'float',
+    };
+  }
+  const body: Pt[] = [
+    [270, 330],
+    [730, 330],
+    [744, 690],
+    [712, 730],
+    [288, 730],
+    [256, 690],
+  ];
+  const glass: Pt[] = [
+    [312, 376],
+    [688, 376],
+    [688, 520],
+    [312, 520],
+  ];
+  return {
+    marks: [
+      scribble(rng, glass, 9, 28, 0.6),
+      scribble(
+        rng,
+        [
+          [262, 540],
+          [738, 540],
+          [736, 716],
+          [264, 716],
+        ],
+        color,
+        34,
+        0.1,
+      ),
+      loop(rng, body, INK, 11),
+      loop(rng, glass, INK, 9),
+      line(
+        rng,
+        [
+          [226, 326],
+          [774, 326],
+        ],
+        'pen',
+        INK,
+        22,
+      ),
+      line(
+        rng,
+        [
+          [266, 624],
+          [734, 624],
+        ],
+        'pen',
+        15,
+        18,
+      ),
+    ],
+    move: 'float',
+  };
+}
+
 /** A flag on a pole, for the summit. */
 export function flag(seed: number | string = 'flag', vary = false): Doodle {
   const rng = createRng(seed);
@@ -1113,6 +1284,7 @@ const OWN: Record<string, (seed: number | string, vary: boolean) => Doodle> = {
   'c2.boat': boat,
   'c2.fish': fish,
   'c3.snack': snack,
+  'c3.cabin': cabin,
   'c3.flag': flag,
   'c4.tulip': tulip,
   'c4.scarecrow': scarecrow,

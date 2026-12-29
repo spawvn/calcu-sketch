@@ -80,19 +80,18 @@ function makeScene(s: Screen): Scene {
       return new GalleryScene(s.only, s.from, s.fill, s.seed, s.big);
     case 'play': {
       const helper = own('helper', 'helper');
+      const page = resolvePage(s.page);
       const ask = PAGE_DRAWINGS[s.page];
-      return new PlayScene(resolvePage(s.page), {
+      const stamp = PAGE_STAMPS[s.page];
+      return new PlayScene(page, {
         // the Ink Tower always has a climber: the hero, or the ready-made one while none is drawn
         hero: s.page === 'tower' || getDrawing('hero') ? own('hero', 'hero') : null,
         helper,
-        stamp: ask
-          ? own(ask.id, ask.kind)
-          : PAGE_STAMPS[s.page]
-            ? own(PAGE_STAMPS[s.page] as string, 'prop')
-            : helper,
+        stamp: stamp ? own(stamp, 'prop') : ask ? own(ask.id, ask.kind) : helper,
         wake: (s.wake && getDrawing(s.wake)) || null,
         foe: (s.foe && getDrawing(s.foe)) || null,
-        boat: own('c2.boat', 'prop'),
+        // there is no water in the mountains: there it is what hangs on the cable
+        boat: own(page.chapter === 3 ? 'c3.cabin' : 'c2.boat', 'prop'),
         crown: earnedCrown(),
       });
     }

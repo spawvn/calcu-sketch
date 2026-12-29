@@ -120,26 +120,16 @@ function cableCar(art: Art): void {
   wedge(art, 150, 300, 120);
   wedge(art, 800, 440, 210, FOOT, '#ffd76a');
   art.ground(FOOT, C.sand);
-  // the valley station: a hut with the cable running up from its roof
+  // the valley station: a hut with the cable running up from its roof, and nothing on it: what hangs there is the player's
   art.house(110, FOOT - 4, 96, 80, '#f7b9a0');
   art.shape(
     [
       [150, 116],
       [832, 34],
-      [834, 40],
-      [152, 122],
+      [832, 36],
+      [150, 118],
     ],
     { fill: C.ink, gap: 3, w: 2, angle: 0, smooth: false, thin: true },
-  );
-  // one gondola on its way up
-  art.shape(
-    [
-      [430, 98],
-      [500, 90],
-      [504, 132],
-      [434, 140],
-    ],
-    { fill: C.red, gap: 7, w: 7, angle: 80, smooth: false },
   );
 }
 

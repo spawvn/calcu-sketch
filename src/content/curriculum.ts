@@ -178,6 +178,7 @@ const cheeseMountains: PageDef[] = [
       { type: 'tens', op: 'div', zeros: 2, examples: [tensDivId(800, 4), tensDivId(4500, 9)] },
     ],
     ceiling: { support: 'half', small: 1, big: 1 },
+    drawing: true,
     examples: [tensDivId(120, 4), tensDivId(800, 4), tensDivId(4500, 9)],
   }),
   pageDef({
