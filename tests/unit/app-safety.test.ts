@@ -178,7 +178,7 @@ describe('one page opened over another', () => {
 });
 
 describe('the app goes away between the last answer and "turn the page"', () => {
-  it('a detour that leads to another detour is counted once', async () => {
+  it('a detour is counted once, and the next place is open', async () => {
     await fresh({
       story: { ...newStory(), next: 'c1detour', done: [...before('c2p1')] },
       learner: newLearner(),
@@ -186,17 +186,27 @@ describe('the app goes away between the last answer and "turn the page"', () => 
     game.beginPage(pageById('c1detour'));
     finish();
     expect(open().finished).toBe(true);
-    // the gate is still shut, so the same detour is next once more: the case that was counted twice
-    expect(game.story.value.next).toBe('c1detour');
-    const counted = game.story.value.detours[1];
-    expect(counted).toBe(1);
+    expect(game.story.value.next).toBe('c2p1');
+    expect(game.story.value.detours[1]).toBe(1);
     const done = game.story.value.done.length;
+    for (let i = 0; i < 2; i++) {
+      await relaunch();
+      expect(game.story.value).toMatchObject({ next: 'c2p1', detours: { 1: 1 } });
+      expect(game.story.value.done.length).toBe(done);
+      expect(game.session.value).toBeNull();
+    }
+  });
+
+  it('a kept game that waits at a detour for the third time opens the next place, and stays so', async () => {
+    await fresh({
+      story: { ...newStory(), next: 'c2detour', done: ['c2boss', 'c2detour', 'c2detour'], detours: { 2: 2 } },
+      learner: newLearner(),
+    });
     await relaunch();
-    expect(game.story.value.detours[1]).toBe(counted);
-    expect(game.story.value.done.length).toBe(done);
-    expect(game.session.value).toBeNull();
+    expect(game.story.value).toMatchObject({ next: 'c3p1', detours: { 2: 2 }, moreSupport: [3] });
+    expect(game.learner.value.moreSupport).toBe(true);
     await relaunch();
-    expect(game.story.value.detours[1]).toBe(counted);
+    expect(game.story.value.next).toBe('c3p1');
   });
 
   it('the last boss: the story has ended, the trick is learned, and the ending still plays', async () => {

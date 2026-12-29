@@ -160,8 +160,9 @@ export class MapScene implements Scene {
   }
 
   private drawNode(ctx: CanvasRenderingContext2D, n: MapNode): void {
-    const done = this.done.has(n.id);
     const here = n === this.current;
+    // where the story goes on is never ticked off, also when that page was painted before
+    const done = this.done.has(n.id) && !here;
     const r = (n.boss ? 42 : n.detour ? 28 : 32) * (here ? 1 + Math.sin(this.time / 260) * 0.07 : 1);
     const colour = CHAPTER_COLOUR[n.chapter] ?? C.green;
     ctx.save();

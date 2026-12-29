@@ -15,6 +15,7 @@ import {
   nextChapter6Page,
   openChapter6Early,
   openPages,
+  passDetours,
   START_OVER_LEAVES,
   START_OVER_RESETS,
   type StoryState,
@@ -192,7 +193,7 @@ describe('story progress', () => {
     expect(result.learner.moreSupport).toBe(false);
   });
 
-  it('finishing a boss always moves the story on; an unmet gate puts a detour first, up to three', () => {
+  it('finishing a boss always moves the story on; an unmet gate puts one detour first', () => {
     const weak = newLearner();
     let result = finishStoryPage(upToBoss(1), weak, 'c1boss');
     expect(result.story.next).toBe('c1detour');
@@ -200,19 +201,33 @@ describe('story progress', () => {
       { type: 'gate', status: expect.objectContaining({ chapter: 1, met: false }) },
       { type: 'detour', chapter: 1, count: 1 },
     ]);
-    result = finishStoryPage(result.story, weak, 'c1detour');
-    expect(result.events.at(-1)).toEqual({ type: 'detour', chapter: 1, count: 2 });
-    result = finishStoryPage(result.story, weak, 'c1detour');
-    expect(result.events.at(-1)).toEqual({ type: 'detour', chapter: 1, count: 3 });
+    // whatever became of its sums, a detour leads to the next place
     result = finishStoryPage(result.story, weak, 'c1detour');
     expect(result.story.next).toBe('c2p1');
-    expect(result.story.detours).toEqual({ 1: 3 });
+    expect(result.story.detours).toEqual({ 1: 1 });
     expect(result.story.moreSupport).toEqual([2]);
     expect(result.events.at(-1)).toEqual({ type: 'chapterOpened', chapter: 2, moreSupport: true });
     expect(result.learner.moreSupport).toBe(true);
   });
 
-  it('checks the gate again after every detour', () => {
+  it('a game that waits at a detour it has played already goes on to the next place', () => {
+    const at = (n: number) => ({
+      ...finishStoryPage(upToBoss(2), newLearner(), 'c2boss').story,
+      detours: { 2: n },
+    });
+    for (const n of [1, 2]) {
+      const passed = passDetours(at(n), newLearner());
+      expect(passed?.story).toMatchObject({ next: 'c3p1', detours: { 2: n }, moreSupport: [3] });
+      expect(passed?.learner.moreSupport).toBe(true);
+    }
+    // the first one is still to be played, and nothing else is touched
+    expect(passDetours(at(0), newLearner())).toBeNull();
+    expect(passDetours(upToBoss(2), newLearner())).toBeNull();
+    expect(passDetours(newStory(), newLearner())).toBeNull();
+    expect(passDetours({ ...newStory(), next: null, ended: true }, newLearner())).toBeNull();
+  });
+
+  it('checks the gate again after the detour', () => {
     const first = finishStoryPage(upToBoss(3), newLearner(), 'c3boss');
     expect(first.story.next).toBe('c3detour');
     const second = finishStoryPage(first.story, passes(3), 'c3detour');
@@ -221,9 +236,9 @@ describe('story progress', () => {
     expect(second.learner.moreSupport).toBe(false);
   });
 
-  it('more support lasts for the chapter that follows the three detours', () => {
+  it('more support lasts for the chapter that follows an unmet gate', () => {
     let result = finishStoryPage(upToBoss(1), newLearner(), 'c1boss');
-    for (let i = 0; i < 3; i++) result = finishStoryPage(result.story, newLearner(), 'c1detour');
+    result = finishStoryPage(result.story, newLearner(), 'c1detour');
     let story = result.story;
     let learner = result.learner;
     for (const id of ['c2p1', 'c2p2', 'c2p3', 'c2p4'])
