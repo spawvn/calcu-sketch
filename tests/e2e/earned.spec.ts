@@ -157,3 +157,64 @@ test('after the ending the whole map has its colour, up to its corners', async (
   expect(await colour(true)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('what the player drew hangs on the cable, and takes the hero and the helper to the top', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await open(page);
+  const at = () =>
+    page.evaluate(() => {
+      type L = { drawing: { id: string }; x: number; y: number; alpha: number };
+      const s = window.__cs.showing.value?.scene as unknown as {
+        asked: { id: string };
+        boat: { id: string };
+        ride: {
+          aboard: boolean;
+          own: { body: L; u: number };
+          cheese: { alpha: number }[];
+          riders: L[];
+        } | null;
+      };
+      return {
+        stamp: s.asked.id.replace('builtin-', ''),
+        vessel: s.boat.id.replace('builtin-', ''),
+        ride: s.ride && {
+          aboard: s.ride.aboard,
+          up: s.ride.own.u,
+          hangs: s.ride.own.body.drawing.id === s.boat.id,
+          cheese: s.ride.cheese.map((c) => c.alpha),
+          off: s.ride.riders.map((r) => Math.abs(r.x - (s.ride?.own.body.x ?? 0))),
+        },
+      };
+    });
+  // elsewhere the boat is still the boat
+  await start(page, 'c2p1');
+  expect((await at()).vessel).toBe('c2.boat');
+  await start(page, 'c3p2');
+  expect(await at()).toEqual({ stamp: 'c3.snack', vessel: 'c3.cabin', ride: null });
+  await playPage(page);
+  await fastForward(page, 6000);
+  const { ride } = await at();
+  expect(ride).toMatchObject({ aboard: true, hangs: true, cheese: [0, 0] });
+  expect(ride?.up).toBeGreaterThan(0.8);
+  // everybody is in the cabin, not left behind at the foot of the page
+  expect(ride?.off.length).toBeGreaterThan(0);
+  for (const d of ride?.off ?? []) expect(d).toBeLessThan(150);
+  expect(errors).toEqual([]);
+});
+
+test('the page of the cable car asks for its drawing first', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const { story } = window.__cs.game;
+    const done = ['p0'];
+    for (const c of [1, 2]) for (const p of ['p1', 'p2', 'p3', 'p4', 'boss']) done.push(`c${c}${p}`);
+    story.value = { ...story.value, next: 'c3p2', done: [...done, 'c3p1'] };
+    window.__cs.go({ name: 'map' });
+  });
+  await page.getByTestId('map-next').click();
+  await expect
+    .poll(() => page.evaluate(() => window.__cs.showing.value?.screen))
+    .toMatchObject({ name: 'studio', id: 'c3.cabin' });
+});

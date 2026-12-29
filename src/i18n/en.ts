@@ -385,6 +385,7 @@ export const en = {
   'drawing.c2.boat': 'Boat',
   'drawing.c2.fish': 'Fish',
   'drawing.c3.snack': 'Snack',
+  'drawing.c3.cabin': 'Your cabin',
   'drawing.c3.flag': 'Your flag',
   'drawing.c4.tulip': 'Tulip',
   'drawing.c4.scarecrow': 'Scarecrow',
@@ -420,8 +421,9 @@ export const en = {
   'prompt.measuring': 'Every boat takes {y} fish. How many boats are needed for {x} fish?',
   'prompt.sharing.see':
     '{x} shared fairly between {y} boats. Tap the fish to deal them out and count what each boat gets.',
+  'prompt.sharing.cheeses': 'Share {x} cheeses fairly between {y} cabins. How many does each cabin get?',
   'prompt.sharing.cheeses.see':
-    '{x} shared fairly between {y} boats. Tap the cheeses to deal them out and count what each boat gets.',
+    '{x} shared fairly between {y} cabins. Tap the cheeses to deal them out and count what each cabin gets.',
   'prompt.sharing.tulips': 'Share {x} tulips fairly between {y} vases. How many does each vase get?',
   'prompt.sharing.tulips.see':
     '{x} shared fairly between {y} vases. Tap the tulips to deal them out and count what each vase gets.',
@@ -440,8 +442,8 @@ export const en = {
     'The Cheese Mountains! The cheese market is grey and empty. Here cheese comes in stacks of ten, and in stacks of a hundred.',
   'page.c3p1.done': 'The cheese market is yellow again! You can almost smell it.',
   'page.c3p2.intro':
-    'The cable car to the top. We had no cable cars, only boats. So we hung those up. The cheese goes up in stacks here!',
-  'page.c3p2.done': 'All the cheese is at the top. And the boats? They love the view.',
+    'The cable car to the top. Your cabin hangs on the cable, and it holds! The cheese goes up in stacks here.',
+  'page.c3p2.done': "All the cheese is at the top, and so are we! Don't look down. Oh dear, I looked down.",
   'page.c3p3.intro':
     'The cheese cave. These sums are too big to know by heart. So we split them: first the tens, then the rest.',
   'page.c3p3.done': 'See? A big sum is just two smaller sums in one coat.',
@@ -456,6 +458,8 @@ export const en = {
   'prompt.tm.see': '{x} rows of {n} stacks. Every stack is {unit}. How many is that altogether?',
   'prompt.td.see':
     '{x} is {n} stacks of {unit}. Share the stacks between {y} boats: tap! How much does each boat get?',
+  'prompt.td.cabins.see':
+    '{x} is {n} stacks of {unit}. Share the stacks between {y} cabins: tap! How much does each cabin get?',
   'prompt.tens.half': 'The small sum on the strip helps you. Mind the zeros!',
   'prompt.split': '{x} × {y} is too big to know by heart. So we split it. First the tens: {x} × {tens}.',
   'prompt.split.rest': 'And now the rest: {x} × {ones}.',
@@ -463,6 +467,7 @@ export const en = {
   'prompt.ladder': 'This is my ladder for {y}. Fill in the rungs, from the bottom up.',
   'prompt.ladder.big': 'Now the big rungs! 100 × {y} is just {y} with two zeros.',
   'studio.c3p1': 'Climbing makes you hungry. Draw a snack!',
+  'studio.c3p2': 'The cable is still empty! What shall we ride up in? Draw it! A bathtub is fine too.',
   'studio.c3p4': 'Every summit needs a flag. Draw yours!',
   'page.c4p1.intro':
     'The Tulip Fields! Time for a picnic. But this cake is too big to share out in one go. So we cut it into chunks first.',

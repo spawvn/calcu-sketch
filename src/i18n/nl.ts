@@ -392,6 +392,7 @@ export const nl: Record<Key, string> = {
   'drawing.c2.boat': 'Bootje',
   'drawing.c2.fish': 'Vis',
   'drawing.c3.snack': 'Iets lekkers',
+  'drawing.c3.cabin': 'Je cabine',
   'drawing.c3.flag': 'Je vlag',
   'drawing.c4.tulip': 'Tulp',
   'drawing.c4.scarecrow': 'Vogelverschrikker',
@@ -427,8 +428,9 @@ export const nl: Record<Key, string> = {
   'prompt.measuring': 'In elk bootje gaan {y} vissen. Hoeveel bootjes zijn er nodig voor {x} vissen?',
   'prompt.sharing.see':
     '{x} eerlijk over {y} bootjes. Tik op de vissen om ze uit te delen en tel wat elk bootje krijgt.',
+  'prompt.sharing.cheeses': '{x} kaasjes eerlijk verdelen over {y} cabines. Hoeveel krijgt elke cabine?',
   'prompt.sharing.cheeses.see':
-    '{x} eerlijk over {y} bootjes. Tik op de kaasjes om ze uit te delen en tel wat elk bootje krijgt.',
+    '{x} eerlijk over {y} cabines. Tik op de kaasjes om ze uit te delen en tel wat elke cabine krijgt.',
   'prompt.sharing.tulips': '{x} tulpen eerlijk verdelen over {y} vazen. Hoeveel krijgt elke vaas?',
   'prompt.sharing.tulips.see':
     '{x} eerlijk over {y} vazen. Tik op de tulpen om ze uit te delen en tel wat elke vaas krijgt.',
@@ -449,8 +451,9 @@ export const nl: Record<Key, string> = {
     'De Kaasbergen! De kaasmarkt is grijs en leeg. Hier gaat kaas in stapels van tien, en in stapels van honderd.',
   'page.c3p1.done': 'De kaasmarkt is weer geel! Je kunt hem bijna ruiken.',
   'page.c3p2.intro':
-    'De kabelbaan naar de top. Kabelbanen hadden we niet, alleen bootjes. Dus die hebben we opgehangen. De kaas gaat hier in stapels omhoog!',
-  'page.c3p2.done': 'Alle kaas is boven. En de bootjes? Die vinden het uitzicht prachtig.',
+    'De kabelbaan naar de top. Jouw cabine hangt aan de kabel, en hij houdt het! De kaas gaat hier in stapels omhoog.',
+  'page.c3p2.done':
+    'Alle kaas is boven, en wij ook! Niet naar beneden kijken. O jee, nu heb ik toch gekeken.',
   'page.c3p3.intro':
     'De kaasgrot. Deze sommen zijn te groot om uit je hoofd te weten. Dus splitsen we ze: eerst de tientallen, dan de rest.',
   'page.c3p3.done': 'Zie je? Een grote som is gewoon twee kleinere sommen in één jas.',
@@ -464,6 +467,8 @@ export const nl: Record<Key, string> = {
   'prompt.tm.see': '{x} rijen van {n} stapels. Elke stapel is {unit}. Hoeveel is dat samen?',
   'prompt.td.see':
     '{x} is {n} stapels van {unit}. Verdeel de stapels over {y} bootjes: tik! Hoeveel krijgt elk bootje?',
+  'prompt.td.cabins.see':
+    '{x} is {n} stapels van {unit}. Verdeel de stapels over {y} cabines: tik! Hoeveel krijgt elke cabine?',
   'prompt.tens.half': 'De kleine som op het strookje helpt je. Let op de nullen!',
   'prompt.split':
     '{x} × {y} is te groot om uit je hoofd te weten. Dus splitsen we. Eerst de tientallen: {x} × {tens}.',
@@ -472,6 +477,7 @@ export const nl: Record<Key, string> = {
   'prompt.ladder': 'Dit is mijn ladder voor {y}. Vul de sporten in, van onder naar boven.',
   'prompt.ladder.big': 'Nu de grote sporten! 100 × {y} is gewoon {y} met twee nullen.',
   'studio.c3p1': 'Van klimmen krijg je honger. Teken iets lekkers!',
+  'studio.c3p2': 'De kabel is nog leeg! Waarin gaan we omhoog? Teken maar. Een badkuip mag ook!',
   'studio.c3p4': 'Op elke top hoort een vlag. Teken die van jou!',
   'page.c4p1.intro':
     'De Tulpenvelden! Tijd voor een picknick. Maar deze taart is te groot om in één keer te verdelen. Dus snijden we hem eerst in stukken.',

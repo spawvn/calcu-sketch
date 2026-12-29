@@ -75,6 +75,7 @@ import type { FoodKind } from './art/food';
 import { LOCK, OpenGate } from './art/gate';
 import { goodsOf } from './art/goods';
 import { CHAPTER_COLOUR, pageArt } from './art/polder';
+import { CableRide } from './ride';
 import { TowerClimb } from './towerclimb';
 import { Voyage } from './voyage';
 
@@ -295,7 +296,7 @@ export interface PlayDrawings {
   stamp: Drawing;
   /** A still picture from the player's own pages that this page brings to life. */
   wake?: Drawing | null;
-  /** What a pile of pancakes or cheese is shared out to: the player's boat. Defaults to the stamp. */
+  /** What a pile is shared out to: the player's boat, or their cabin in the mountains. Defaults to the stamp. */
   boat?: Drawing;
   /** The crown, once it has been earned: the hero wears it. */
   crown?: Drawing | null;
@@ -432,6 +433,7 @@ export class PlayScene implements Scene {
   private gate: OpenGate | null = null;
   /** The boats that come out of the lock, with what the player drew as their captain. */
   private voyage: Voyage | null = null;
+  private ride: CableRide | null = null;
   /** The crown on the hero's head, once it is earned. */
   crown: Living | null = null;
   private spots: Spot[] = [];
@@ -786,7 +788,9 @@ export class PlayScene implements Scene {
         const key: Key =
           unit > 1
             ? v.support === 'see'
-              ? 'prompt.td.see'
+              ? this.page.chapter === 3
+                ? 'prompt.td.cabins.see'
+                : 'prompt.td.see'
               : 'prompt.tens.half'
             : placed in tableOf('en')
               ? (placed as Key)
@@ -1421,14 +1425,16 @@ export class PlayScene implements Scene {
     if (this.sleeper) await this.wakes(this.sleeper, scope);
     if (this.foe) await this.tamed(this.foe, scope);
     sfx('win');
-    // at the castle gate the line starts with the click of the key: `unlockTheGate` says it
-    if (this.page.id !== 'c5p1') this.closingLine();
+    // at the castle gate the line starts with the click of the key: `unlockTheGate` says it; and on the cable
+    // car when they are at the top: `rideToTheTop`
+    const riding = this.page.id === 'c3p2';
+    if (this.page.id !== 'c5p1' && !riding) this.closingLine();
     const crowning = this.page.id === 'c5boss';
-    if (!crowning) void this.hero?.react(scope, 'cheer');
-    void this.helper.react(scope, 'cheer');
+    if (!crowning && !riding) void this.hero?.react(scope, 'cheer');
+    if (!riding) void this.helper.react(scope, 'cheer');
     // on a mini page the woken drawing has the page to itself, and so has a tamed monster
-    // and the fleet of the lock needs the water
-    if (!this.sleeper && !this.foe && this.page.id !== 'c2p3')
+    // and the fleet of the lock needs the water; at the cable car the crowd comes to wave them off
+    if (!this.sleeper && !this.foe && this.page.id !== 'c2p3' && !riding)
       void this.stamp.celebrate(
         scope,
         this.page.theme === 'cows' ? 'herd' : 'crowd',
@@ -1445,7 +1451,9 @@ export class PlayScene implements Scene {
           ? this.unlockTheGate(scope)
           : this.page.id === 'c2p3'
             ? this.openTheLock(scope)
-            : this.putInPlace(scope),
+            : riding
+              ? this.rideToTheTop(scope)
+              : this.putInPlace(scope),
     ]);
     this.done.value = { cutShort };
   }
@@ -1549,6 +1557,26 @@ export class PlayScene implements Scene {
     sfx('win');
     this.bits.splash(500, 800, CHAPTER_COLOUR[2] ?? C.blue, 14);
     await voyage.cheer(scope);
+  }
+
+  /** The cheese goes up the mountain, and then the hero and the helper, in what the player drew to hang on the cable. */
+  private async rideToTheTop(scope: Scope): Promise<void> {
+    const riders = this.hero ? [this.hero, this.helper] : [this.helper];
+    // the cable is drawn over the page: the paint comes first
+    await scope.wait(700);
+    const ride = new CableRide(this.boat, riders, this.frames);
+    this.ride = ride;
+    await ride.go(scope, {
+      cabin: (n) => sfx('row', n - 1),
+      board: () => sfx('pop'),
+      // once the cabin is off the ground there is room for a crowd to wave it off: helpers, for all the cheese is up
+      leave: () => void this.stamp.celebrate(scope, 'crowd', this.helper.drawing),
+    });
+    sfx('win');
+    this.closingLine();
+    const top = ride.own.body;
+    this.bits.splash(top.x, top.y - top.height, CHAPTER_COLOUR[3] ?? C.yellow, 14);
+    await Promise.all(riders.map((r) => r.react(scope, 'cheer')));
   }
 
   /** The hero comes to the middle of the page, and the crown the player drew comes down on their head. */
@@ -1858,6 +1886,7 @@ export class PlayScene implements Scene {
     this.helper.update(dt);
     this.placed?.update(dt);
     this.voyage?.update(dt);
+    this.ride?.update(dt);
     this.sleeper?.update(dt);
     this.towerClimb?.update(dt);
     this.foe?.update(dt);
@@ -1870,6 +1899,7 @@ export class PlayScene implements Scene {
     this.layers?.draw(ctx);
     this.gate?.draw(ctx);
     this.voyage?.draw(ctx, stage.pagePixelScale);
+    this.ride?.draw(ctx, stage.pagePixelScale);
     this.placed?.draw(ctx, stage.pagePixelScale);
     this.towerClimb?.draw(ctx, stage.pagePixelScale);
     const b = this.boss;
@@ -1936,8 +1966,11 @@ export class PlayScene implements Scene {
     this.cut.draw(ctx, stage.pagePixelScale);
     this.model.draw(ctx);
     if (this.strip && this.mech === 'stamp') drawStrip(ctx, this.strip, AREA.x + AREA.w - 18, AREA.y + 20);
-    this.helper.draw(ctx, stage.pagePixelScale);
-    this.hero?.draw(ctx, stage.pagePixelScale);
+    // on the cable car they are drawn in their cabin
+    if (!this.ride) {
+      this.helper.draw(ctx, stage.pagePixelScale);
+      this.hero?.draw(ctx, stage.pagePixelScale);
+    }
     this.bits.draw(ctx);
   }
 }

@@ -5,7 +5,8 @@
  * shows a count before the answer; afterwards the game acts out exactly the number that was typed.
  *
  * In the places after the Canals the pile is something else (src/scenes/art/goods.ts), and where there is no water
- * the player's boat gives way to a vase, a box or a basket. They are all called boats here.
+ * the player's boat gives way to a vase, a box or a basket; in the mountains it is what the player drew to hang on the
+ * cable. They are all called boats here.
  *
  * The pile is called the monster here and in the maths core, from the time it was one.
  */
@@ -119,6 +120,59 @@ export function seatIn(marks: readonly Mark[], box: Box): Seat {
   };
 }
 
+/** Where the two lines from a cable are tied to a drawing: as shares of its box, from its left and from its top. */
+export type Hooks = { x: number; y: number }[];
+
+/**
+ * Finds what the lines of a cable can be tied to in the player's own drawing: the highest ink a little left and a
+ * little right of its middle. Where there is none (a stick, a ring that is open there), the middle of the drawing is.
+ */
+export function hooksIn(marks: readonly Mark[], box: Box): Hooks {
+  return [0.24, 0.76].map((x) => {
+    const at = box.x + box.w * x;
+    let top = Number.POSITIVE_INFINITY;
+    for (const m of marks) {
+      if (m.k !== 's' || m.tool === 'eraser') continue;
+      for (let i = 3; i + 2 < m.p.length; i += 3) {
+        const [x0, y0, x1, y1] = [m.p[i - 3], m.p[i - 2], m.p[i], m.p[i + 1]] as [
+          number,
+          number,
+          number,
+          number,
+        ];
+        if (Math.min(x0, x1) > at || Math.max(x0, x1) < at) continue;
+        top = Math.min(top, x0 === x1 ? Math.min(y0, y1) : y0 + ((y1 - y0) * (at - x0)) / (x1 - x0));
+      }
+    }
+    return Number.isFinite(top) ? { x, y: (top - box.y) / box.h } : { x: 0.5, y: 0.5 };
+  });
+}
+
+/** The lines a drawing hangs by, from one point of the cable, with the wheel that runs on it. */
+export function drawHangers(
+  ctx: CanvasRenderingContext2D,
+  body: Living,
+  hooks: Hooks,
+  from: { x: number; y: number },
+): void {
+  ctx.save();
+  ctx.globalAlpha *= body.alpha;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(34, 29, 43, 0.7)';
+  ctx.lineWidth = Math.max(2.5, body.size * 0.013);
+  ctx.beginPath();
+  for (const h of hooks) {
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(body.x + (h.x - 0.5) * body.width, body.y - body.height * (1 - h.y));
+  }
+  ctx.stroke();
+  ctx.fillStyle = C.ink;
+  ctx.beginPath();
+  ctx.arc(from.x, from.y, Math.max(6, body.size * 0.03), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 /**
  * Draws a boat with someone in it: what is above the rim, then who sits there, then the hull in front of them.
  * `rim` is the height of the rim on the page; `load` gets it on a whole pixel, so that no seam shows between the halves.
@@ -168,6 +222,7 @@ export class ShareView {
   /** What is loaded: the player's boat, or the holder of the place. */
   private vessel: Drawing;
   private seat: Seat = { rim: 0.5, mid: 0.5, wide: 1 };
+  private hooks: Hooks = [];
   /** Rounds dealt by hand (sharing out), or boats filled by hand (measuring). */
   private dealt = 0;
   private dealing = false;
@@ -240,6 +295,7 @@ export class ShareView {
     const probe = new Living(this.vessel, this.frames);
     if (holder) this.seat = holder.seat;
     else this.seat = probe.box ? seatIn(probe.marks, probe.box) : { rim: 0.5, mid: 0.5, wide: 1 };
+    this.hooks = s.look === 'cable' && probe.box ? hooksIn(probe.marks, probe.box) : [];
     const count = s.meaning === 'sharing' ? s.by : Math.min(MAX_BOATS, Math.max(this.answer, 1));
     this.size = this.slots(count).size;
     if (s.meaning === 'sharing') {
@@ -278,16 +334,18 @@ export class ShareView {
     const perRow = count <= 6 ? Math.max(count, 1) : Math.ceil(count / 2);
     const rows = count <= 6 ? 1 : 2;
     // a few boats on the water are drawn larger, so that the fish in them are too
-    const roomy = rows === 1 && this.setupNow?.look !== 'cable';
+    const hung = this.setupNow?.look === 'cable';
+    const roomy = rows === 1 && !hung;
     const cell = Math.min(roomy ? 200 : 168, a.w / perRow);
-    const size = Math.min(roomy ? 152 : 128, cell * (roomy ? 0.78 : 0.74));
+    // two cables one above the other: a cabin of the upper one must end where the lower one runs
+    const size = Math.min(roomy ? 152 : hung && rows === 2 ? 100 : 128, cell * (roomy ? 0.78 : 0.74));
     const left = a.x + (a.w - cell * perRow) / 2;
-    const top = a.y + (rows === 1 ? 430 : 368);
+    const top = a.y + (rows === 1 ? 430 : hung ? 400 : 368);
     return {
       size,
       at: (i) => ({
         x: left + cell * ((i % perRow) + 0.5),
-        y: top + Math.floor(i / perRow) * 158,
+        y: top + Math.floor(i / perRow) * (hung ? 176 : 158),
       }),
     };
   }
@@ -757,7 +815,7 @@ export class ShareView {
     ctx.restore();
   }
 
-  /** In the mountains the boats hang from a cable: one cable for every row of them. */
+  /** In the mountains the cabins hang from a cable: one cable for every row of them. */
   private cable(ctx: CanvasRenderingContext2D): void {
     const s = this.setupNow;
     if (!s) return;
@@ -785,25 +843,13 @@ export class ShareView {
       ctx.quadraticCurveTo(a.x + a.w / 2, y + 16, a.x + a.w - 14, y);
       ctx.stroke();
     }
-    // every boat hangs from its cable by two lines
-    ctx.strokeStyle = 'rgba(34, 29, 43, 0.6)';
-    ctx.lineWidth = 2.5;
+    ctx.restore();
+    // every cabin hangs from its cable by two lines
     for (const b of this.boats) {
       const k = (b.body.x - a.x) / a.w;
       const cy = b.y - this.size * 0.78 - 84 + 16 * 4 * k * (1 - k) * 0.5;
-      const top = b.body.y - b.body.height * 0.55;
-      for (const dx of [-0.3, 0.3]) {
-        ctx.beginPath();
-        ctx.moveTo(b.body.x, cy);
-        ctx.lineTo(b.body.x + dx * b.body.width, top);
-        ctx.stroke();
-      }
-      ctx.fillStyle = C.ink;
-      ctx.beginPath();
-      ctx.arc(b.body.x, cy, 6, 0, Math.PI * 2);
-      ctx.fill();
+      drawHangers(ctx, b.body, this.hooks, { x: b.body.x, y: cy });
     }
-    ctx.restore();
   }
 
   /** The stacks of cheese at See, in rows of one for every boat: 120 : 4 is 12 stacks of ten, 4 in a row. */

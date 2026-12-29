@@ -189,13 +189,17 @@ export interface Ask {
   title: Key;
 }
 
-/** Drawings a page asks for before its sums. What is drawn is what the page stamps. */
+/**
+ * Drawings a page asks for before its sums. What is drawn is what the page stamps, unless `PAGE_STAMPS` names
+ * something else for it: the cabin of the cable car is hung up, not stamped.
+ */
 export const PAGE_DRAWINGS: Record<string, Ask> = {
   c1p2: { id: 'c1.spot', kind: 'prop', prompt: 'studio.c1p2', title: 'drawing.c1.spot' },
   c1p3: { id: 'c1.vegetable', kind: 'prop', prompt: 'studio.c1p3', title: 'drawing.c1.vegetable' },
   c2p1: { id: 'c2.boat', kind: 'prop', prompt: 'studio.c2p1', title: 'drawing.c2.boat' },
   c2p3: { id: 'c2.fish', kind: 'prop', prompt: 'studio.c2p3', title: 'drawing.c2.fish' },
   c3p1: { id: 'c3.snack', kind: 'prop', prompt: 'studio.c3p1', title: 'drawing.c3.snack' },
+  c3p2: { id: 'c3.cabin', kind: 'prop', prompt: 'studio.c3p2', title: 'drawing.c3.cabin' },
   c3p4: { id: 'c3.flag', kind: 'prop', prompt: 'studio.c3p4', title: 'drawing.c3.flag' },
   c4p1: { id: 'c4.tulip', kind: 'prop', prompt: 'studio.c4p1', title: 'drawing.c4.tulip' },
   c4p3: { id: 'c4.scarecrow', kind: 'prop', prompt: 'studio.c4p3', title: 'drawing.c4.scarecrow' },

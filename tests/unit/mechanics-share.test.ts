@@ -100,6 +100,20 @@ describe('what is shared out in each place', () => {
         }
   });
 
+  it('goes up the mountain in cabins: no line of the mountains speaks of a boat', () => {
+    for (const table of [nl, en] as Record<string, string>[]) {
+      const lines = Object.keys(table).filter((k) => /^(page|studio)\.c3|cheeses|\.cabins/.test(k));
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          'prompt.sharing.cheeses',
+          'prompt.sharing.cheeses.see',
+          'prompt.td.cabins.see',
+        ]),
+      );
+      for (const line of lines) expect(table[line], line).not.toMatch(/boot|boat/);
+    }
+  });
+
   it('is only ever dealt out after the Canals, never filled by the boat: there are no lines for that', () => {
     expect(PAGES.filter((p) => p.chapter > 2 && p.pictures.div === 'measuring')).toEqual([]);
   });
