@@ -1438,8 +1438,9 @@ export class PlayScene implements Scene {
       void this.stamp.celebrate(
         scope,
         this.page.theme === 'cows' ? 'herd' : 'crowd',
-        // in the castle the helpers dance: a key or a crown is a thing, and has its own part to play
-        this.page.chapter === 5 ? this.helper.drawing : undefined,
+        // where what was drawn has a part of its own to play, the helpers dance: there is one flag, and it is on the
+        // summit. So it is in the whole castle, where a key or a crown is a thing
+        this.page.chapter === 5 || this.page.id in PLACED ? this.helper.drawing : undefined,
       );
     this.bits.confetti(CONFETTI);
     // the page is over when what was drawn for it has done what it was drawn for

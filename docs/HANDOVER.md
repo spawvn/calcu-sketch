@@ -249,6 +249,7 @@ The game has grown since the run that built it. This section is the map of what 
 | 49 | Android tablets: the back gesture, a page about installing and words that fit the device (262). |
 | 50 | Better pictures: the winking cow, the bridges, the castle stairs, the throne, the castle hill; the finished map is painted to its corners (263). |
 | 51 | The player draws what hangs on the cable in the mountains, and the hero and the helper ride up in it (264). |
+| 52 | Helpers dance under the flag and round the scarecrow, not copies of them (265). |
 
 **What is open.** [STATUS.md](STATUS.md) starts with it. In short:
 
