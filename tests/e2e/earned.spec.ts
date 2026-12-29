@@ -122,23 +122,28 @@ test('the fish is the captain of the first boat out of the lock', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('in the castle the helpers dance, not what was drawn for the page', async ({ page }) => {
-  const errors = watchErrors(page);
-  await open(page);
-  await start(page, 'c5p2');
-  await playPage(page);
-  await fastForward(page, 2000);
-  const dancers = await page.evaluate(() => {
-    const s = window.__cs.showing.value?.scene as unknown as {
-      helper: { drawing: { id: string } };
-      stamp: { stamps: { drawing: { id: string } }[] };
-    };
-    return { helper: s.helper.drawing.id, ids: s.stamp.stamps.map((x) => x.drawing.id) };
+for (const [where, id] of [
+  ['on the summit', 'c3p4'],
+  ['in the field of the scarecrow', 'c4p3'],
+  ['in the castle', 'c5p2'],
+] as const)
+  test(`${where} the helpers dance, not what was drawn for the page`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await start(page, id);
+    await playPage(page);
+    await fastForward(page, 2000);
+    const dancers = await page.evaluate(() => {
+      const s = window.__cs.showing.value?.scene as unknown as {
+        helper: { drawing: { id: string } };
+        stamp: { stamps: { drawing: { id: string } }[] };
+      };
+      return { helper: s.helper.drawing.id, ids: s.stamp.stamps.map((x) => x.drawing.id) };
+    });
+    expect(dancers.ids).toHaveLength(12);
+    expect(new Set(dancers.ids)).toEqual(new Set([dancers.helper]));
+    expect(errors).toEqual([]);
   });
-  expect(dancers.ids).toHaveLength(12);
-  expect(new Set(dancers.ids)).toEqual(new Set([dancers.helper]));
-  expect(errors).toEqual([]);
-});
 
 test('after the ending the whole map has its colour, up to its corners', async ({ page }) => {
   const errors = watchErrors(page);
