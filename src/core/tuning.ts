@@ -141,8 +141,8 @@ export const TUNING = {
     tensRight: 15,
     /** Chapter 4: small splits at this method level or higher. */
     smallSplitLevel: 2,
-    /** After this many detours the next chapter opens anyway, with more support. */
-    maxDetours: 3,
+    /** After this many detours the next chapter opens anyway, with more support. One: a way round leads somewhere. */
+    maxDetours: 1,
   },
 
   steering: {

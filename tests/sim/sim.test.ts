@@ -14,9 +14,9 @@ const LONG = env.SIM_RUNS !== undefined;
 const RUNS = Math.max(2, Number(env.SIM_RUNS ?? 60));
 const TIMEOUT = LONG ? 60 * 60_000 : 60_000;
 
-/** The story has 26 pages, and each of the four gates can add three detours. */
+/** The story has 26 pages, and each of the four gates can add a detour. */
 const STORY_PAGES = 26;
-const MOST_PAGES = STORY_PAGES + 12;
+const MOST_PAGES = STORY_PAGES + 4;
 
 /** The band the first-try rate of a page should sit in (§6.5), around the 85% the engine steers for. */
 const BAND = { low: 0.75, high: 0.92 };
@@ -107,11 +107,11 @@ describe('simulated learners', () => {
   );
 
   it(
-    'guesser: never stuck, no fact ever leaves box 0 or 1, three detours at every gate',
+    'guesser: never stuck, no fact ever leaves box 0 or 1, a detour at every gate',
     () => {
       const { runs, stats } = play('guesser');
       expect(stats.topBox).toBeLessThanOrEqual(1);
-      expect(stats.minDetoursPerGate).toEqual([3, 3, 3, 3]);
+      expect(stats.minDetoursPerGate).toEqual([1, 1, 1, 1]);
       expect(stats.pagesMin).toBe(MOST_PAGES);
       expect(stats.pagesMax).toBe(MOST_PAGES);
       for (const run of runs) expect(run.story.ended).toBe(true);
@@ -141,7 +141,7 @@ describe('simulated learners', () => {
       expect(stats.maxSecureSkills).toBe(0);
       expect(stats.topSmallLevel).toBe(1);
       expect(stats.topBigLevel).toBe(1);
-      expect(stats.minDetoursPerGate).toEqual([3, 3, 3, 3]);
+      expect(stats.minDetoursPerGate).toEqual([1, 1, 1, 1]);
       const ratio = stats.answersPerPage / typical.answersPerPage;
       expect(ratio).toBeGreaterThan(1.5);
       expect(ratio).toBeLessThan(2.5);

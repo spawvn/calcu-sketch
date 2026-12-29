@@ -52,6 +52,7 @@ import {
   newStory,
   openChapter6Early,
   PROLOGUE,
+  passDetours,
   type StoryEvent,
   type StoryState,
   startOver,
@@ -185,6 +186,13 @@ export async function loadGame(): Promise<boolean> {
     if (slot !== 'trip' && story.value.done.at(-1) !== open.page.id) settle(slot, open, kv);
     left[slot] = null;
     kv[slot] = null;
+  }
+  const passed = passDetours(story.value, learner.value);
+  if (passed) {
+    story.value = passed.story;
+    learner.value = passed.learner;
+    kv.story = passed.story;
+    kv.learner = passed.learner;
   }
   news = [];
   if (Object.keys(kv).length > 0) void store.commit(kv);

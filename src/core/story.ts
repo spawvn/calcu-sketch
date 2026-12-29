@@ -34,7 +34,7 @@ export interface StoryState {
   done: string[];
   /** Detours played after each chapter's boss, by chapter. */
   detours: Record<string, number>;
-  /** Chapters that opened after three detours, with more support. */
+  /** Chapters that opened after a detour with the gate still not met, with more support. */
   moreSupport: number[];
   ended: boolean;
   /** A parent has opened chapter 6 before the ending. */
@@ -108,9 +108,9 @@ export function gateStatus(l: Learner, chapter: number): GateStatus {
 export type StoryEvent =
   /** The gate after a boss or a detour was checked. */
   | { type: 'gate'; status: GateStatus }
-  /** A detour page appears on the map before the next place. `count` is which one: 1, 2 or 3. */
+  /** A detour page appears on the map before the next place. `count` is which one: 1, 2 … */
   | { type: 'detour'; chapter: number; count: number }
-  /** The next place opens. `moreSupport` after three detours. */
+  /** The next place opens. `moreSupport` when the gate was not met. */
   | { type: 'chapterOpened'; chapter: number; moreSupport: boolean }
   | { type: 'storyEnded' }
   | { type: 'chapter6Finished' };
@@ -183,6 +183,21 @@ export function finishStoryPage(story: StoryState, learner: Learner, id: string)
     const page = Number(/p(\d)$/.exec(id)?.[1] ?? 0);
     s.next = page >= PAGES_PER_CHAPTER ? bossId(chapter) : pageId(chapter, page + 1);
   }
+  return { story: s, learner: l, events };
+}
+
+/**
+ * A game that waits at a detour it does not need to play any more: it was kept when more of them were asked for.
+ * The next place opens, as it would have after that detour. Null when there is nothing to put right.
+ */
+export function passDetours(story: StoryState, learner: Learner): StoryResult | null {
+  const chapter = story.next ? chapterOf(story.next) : 0;
+  if (!chapter || story.next !== detourId(chapter)) return null;
+  if ((story.detours[chapter] ?? 0) < TUNING.gates.maxDetours) return null;
+  const s: StoryState = { ...story, moreSupport: story.moreSupport.slice() };
+  const l = draftLearner(learner);
+  const events: StoryEvent[] = [];
+  openChapter(s, l, chapter + 1, !gateStatus(l, chapter).met, events);
   return { story: s, learner: l, events };
 }
 

@@ -120,7 +120,7 @@ export interface Learner {
    * been played are stored. A learner saved before skills existed has none.
    */
   skills: Record<string, SkillState>;
-  /** After three detours: fewer new items and slower fading. Set by the story for the chapter that follows. */
+  /** After a detour that did not meet the gate: fewer new items and slower fading. Set by the story for the chapter that follows. */
   moreSupport: boolean;
   /**
    * The player's own pace: a running average of their answer time over the time the timing table assumes.

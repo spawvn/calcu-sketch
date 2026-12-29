@@ -254,7 +254,7 @@ Every prompt has a built-in default doodle, so the game is complete even if a dr
 | 4 | The Tulip Fields (red) | Two-chunk monsters, the small splits (52 : 4, 104 : 8), levels 1 to 4 | **Mijn & Dijn** (Mine & Also-Mine), twins who cannot share anything, including one hat | A tulip, a scarecrow |
 | 5 | The Ink Castle (purple, then everything) | Big monsters, the big splits (156 : 4, 252 : 6), then three chunks (536 : 4); everything mixed | **The Evil Eraser.** Stamp to climb, share to open the locks, then cut him: 936 : 4. He ends up small, tame and relieved. "All that colour in my belly made me SO mean." | A key, a crown for whoever earned it |
 
-Each chapter is four pages and a boss page: 26 pages with the prologue. That is about two weeks of daily play at two or three pages a day, and three weeks with detours or on school days only. Pages adapt, and bosses take as long as they take.
+Each chapter is four pages and a boss page: 26 pages with the prologue. That is about two weeks of daily play at two or three pages a day, and a little more with detours or on school days only. Pages adapt, and bosses take as long as they take.
 
 **The first ten minutes** (the prologue), beat by beat:
 
@@ -450,7 +450,7 @@ After three shown answers in one page, the rest of that page is easy wins and it
 | Chapter 3 | At least 15 of the last 20 tens and hundreds sums right on the first try |
 | Chapter 4 | Small splits at method level 2 or higher |
 
-If the gate is not met, a **detour page** appears on the map first: a real scene with its own joke ("Stip knows a shortcut. It is not short."), built from the weakest items of that skill. The gate is checked again after every detour. After three detours the next chapter opens anyway, with more support: two new items a page, not three, and support fades after three clean answers, not two. Facts that are still unlearned carry on in later pages' review slots and in the daily page. Nobody is held for long, and nobody is told they failed.
+If the gate is not met, a **detour page** appears on the map first: a real scene with its own joke ("Stip knows a shortcut. It is not short."), built from the weakest items of that skill. After the detour the next chapter opens, whatever the gate says; when it is still not met, with more support: two new items a page, not three, and support fades after three clean answers, not two. Facts that are still unlearned carry on in later pages' review slots and in the daily page. Nobody is held for long, and nobody is told they failed.
 
 **Steering.** The first-try rate over the last 30 first tries, repairs left out, should sit near 85%. Below 75% the builder leans easier: fewer new items, more easy wins. Above 92% it leans harder: new items up to the cap, earlier fading.
 
@@ -653,7 +653,7 @@ The simulated learners:
 | Knows everything | Always right, in 2 to 3 seconds | Every table placed by the probes; no detours; the story takes exactly its 26 pages |
 | Typical | Knows the easy tables and about three in four of the hard facts, and learns from every answer and act-out; 3 to 8 seconds; slips are next-door facts, small gaps and now and then swapped digits | First-try rate per page between 75% and 92% after placement; median page time between 2.5 and 4.5 minutes; no fact page over 6 minutes, no Cut & Share page over 8 |
 | Struggler | Knows about half the facts, learns half as fast, takes 6 to 15 seconds, counts when there is a picture | The same band from the third page on; more picture support and more repairs than the typical one; the story still ends, within 26 + 12 pages |
-| Guesser | Types a random number within a second, every time | Never stuck; no fact ever leaves box 0 or 1; three detours at every gate |
+| Guesser | Types a random number within a second, every time | Never stuck; no fact ever leaves box 0 or 1; a detour at every gate |
 | Echo | Types something wrong first, copies what the act-out showed, and repeats that on the repair | No fact passes box 1; nothing becomes secure |
 | Copier | Types only what Stip has shown | Never stuck; no mastery; about twice the actions per page |
 | Digit-swapper | As typical, with one two-digit answer in six reversed | The slip is recognised as swapped digits; never stuck |
